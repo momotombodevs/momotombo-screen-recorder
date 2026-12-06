@@ -6,7 +6,7 @@ import {
   desktopCapturer,
   screen,
   type BrowserWindow,
-  type IpcMainInvokeEvent,
+  type WebContents,
 } from "electron";
 import type { MediaSource, SourceKind } from "@momotombo/project-model";
 import { msToTicks } from "@momotombo/timing";
@@ -129,10 +129,9 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
     super();
   }
 
-  /** True if the IPC event comes from this backend's capture window. */
-  owns(e: IpcMainInvokeEvent): boolean {
+  owns(sender: WebContents): boolean {
     return (
-      !!this.win && !this.win.isDestroyed() && e.sender === this.win.webContents
+      !!this.win && !this.win.isDestroyed() && sender === this.win.webContents
     );
   }
 
