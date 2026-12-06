@@ -26,7 +26,7 @@ export function buildAvCheck() {
   if (existsSync(bin)) return bin;
   mkdirSync(dirname(bin), { recursive: true });
   const sdk = execFileSync('xcrun', ['--show-sdk-path'], { encoding: 'utf8' }).trim();
-  execFileSync('swiftc', ['-O', '-swift-version', '5', '-sdk', sdk, '-target', `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macos13.0`,
+  execFileSync('xcrun', ['swiftc', '-O', '-swift-version', '5', '-sdk', sdk, '-target', `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macos13.0`,
     '-framework', 'AVFoundation', '-framework', 'CoreMedia', '-framework', 'CoreVideo', SOURCE, '-o', bin], { stdio: ['ignore', 'ignore', 'pipe'] });
   return bin;
 }

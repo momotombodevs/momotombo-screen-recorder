@@ -91,7 +91,7 @@ func decodeAudio(_ asset: AVAsset, _ track: AVAssetTrack) -> [String: Any] {
             guard let block = CMSampleBufferGetDataBuffer(sb) else { continue }
             var length = 0
             var ptr: UnsafeMutablePointer<CChar>?
-            if CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: nil, totalLengthOut: &length, dataPointerOut: &ptr) == kCMBlockBufferNoErr, let ptr {
+            if CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: nil, totalLengthOut: &length, dataPointerOut: &ptr) == kCMBlockBufferNoErr, let ptr = ptr {
                 ptr.withMemoryRebound(to: Float.self, capacity: length / 4) { f in
                     for i in 0..<(length / 4) { peak = max(peak, abs(f[i])) }
                 }
@@ -164,7 +164,7 @@ if require == "h264-aac" {
     }
     if (report["playable"] as? Bool) != true { problems.append("AVFoundation does not consider the file playable") }
 }
-if let expected, abs(duration - expected) > 0.15 {
+if let expected = expected, abs(duration - expected) > 0.15 {
     problems.append(String(format: "duration %.3f s, expected %.3f s", duration, expected))
 }
 report["problems"] = problems
