@@ -10,6 +10,8 @@
   },
   "packageManager": "pnpm@12.21.0",
   "scripts": {
+    "check": "pnpm typecheck && pnpm test",
+    "check:fast": "pnpm typecheck && pnpm test",
     "dev": "pnpm --filter @momotombo/desktop dev",
     "build": "pnpm --filter @momotombo/desktop build",
     "start": "pnpm --filter @momotombo/desktop start",
