@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorize, roleOf } from './ipc-guard';
+import { allows, authorize, roleOf } from './ipc-guard';
 
 describe('roleOf', () => {
   const main = { id: 1 };
@@ -17,6 +17,22 @@ describe('roleOf', () => {
     expect(roleOf(main, { main: undefined, hud: undefined, isCapture: noCapture })).toBeNull();
     expect(roleOf({ id: 9 }, { main, hud, isCapture: noCapture })).toBeNull();
     expect(roleOf(undefined, { main: undefined, hud: undefined, isCapture: noCapture })).toBeNull();
+  });
+});
+
+describe('allows', () => {
+  it('sends the recording controls only the recording state and settings', () => {
+    expect(allows('capture:state', 'hud')).toBe(true);
+    expect(allows('settings:changed', 'hud')).toBe(true);
+    expect(allows('projects:changed', 'hud')).toBe(false);
+    expect(allows('export:cliRequest', 'hud')).toBe(false);
+  });
+
+  it('sends the capture window only settings, the main window everything, an unknown window nothing', () => {
+    expect(allows('settings:changed', 'capture')).toBe(true);
+    expect(allows('capture:state', 'capture')).toBe(false);
+    expect(allows('projects:changed', 'main')).toBe(true);
+    expect(allows('settings:changed', null)).toBe(false);
   });
 });
 

@@ -19,7 +19,7 @@ import { CaptureManager } from './capture/manager';
 import { runCodecProbe } from './codec-probe';
 import { extractImportAudio } from './import-audio';
 import { exists } from './fsutil';
-import { authorize, roleOf } from './ipc-guard';
+import { allows, authorize, roleOf, type WindowRole } from './ipc-guard';
 import { MfExports } from './mf-export';
 import { displayFolder, ExportTargets, ExportWriter, safeBaseName, uniquePath, writableFolder, writeErrorMessage } from './export-writer';
 import { handleMediaProtocol, mediaBase, registerMediaScheme } from './media-protocol';
@@ -149,12 +149,18 @@ function requestOpenProject(id: string): void {
   broadcast('projects:openRequest', null);
 }
 
+function windowRole(contents: Electron.WebContents): WindowRole | null {
+  return roleOf(contents, { main: mainWindow?.webContents, hud: hudWindow()?.webContents, isCapture: (s) => capture?.web.owns(s) ?? false });
+}
+
 function broadcast(channel: string, data: unknown): void {
-  for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(channel, data);
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (!w.isDestroyed() && allows(channel, windowRole(w.webContents))) w.webContents.send(channel, data);
+  }
 }
 
 function authorizeSender(e: IpcMainInvokeEvent, channel: string): void {
-  authorize(channel, roleOf(e.sender, { main: mainWindow?.webContents, hud: hudWindow()?.webContents, isCapture: (s) => capture.web.owns(s) }));
+  authorize(channel, windowRole(e.sender));
 }
 
 /** Registers a validated handler. Payloads that fail the schema never reach `fn`. */

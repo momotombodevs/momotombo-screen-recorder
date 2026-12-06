@@ -1,9 +1,11 @@
+import { randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { Readable } from 'node:stream';
 import { protocol } from 'electron';
 import { MEDIA_SCHEME } from '../shared/brand';
+import { mediaBaseFor, parseMediaUrl } from './media-url';
 import type { ProjectStore } from './projects';
 
 const TYPES: Record<string, string> = {
@@ -19,17 +21,14 @@ export function registerMediaScheme(): void {
   ]);
 }
 
-/**
- * momotombo-media://<projectId>/<relative path>. Serves only files inside a known project
- * folder and supports byte ranges so <video> can seek.
- */
+const MAIN_WINDOW_TOKEN = randomBytes(16).toString('hex');
+
 export function handleMediaProtocol(store: ProjectStore): void {
   protocol.handle(MEDIA_SCHEME, async (req) => {
     try {
-      const url = new URL(req.url);
-      const projectId = url.hostname.startsWith('prj_') ? url.hostname : decodeURIComponent(url.host);
-      const rel = decodeURIComponent(url.pathname.replace(/^\/+/, ''));
-      const file = store.resolve(projectId, rel);
+      const target = parseMediaUrl(req.url, MAIN_WINDOW_TOKEN);
+      if (!target) return new Response('Not found', { status: 404 });
+      const file = store.resolve(target.projectId, target.rel);
       const info = await stat(file);
       if (!info.isFile()) return new Response('Not found', { status: 404 });
       const type = TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream';
@@ -63,5 +62,5 @@ export function handleMediaProtocol(store: ProjectStore): void {
 }
 
 export function mediaBase(projectId: string): string {
-  return `${MEDIA_SCHEME}://${projectId}/`;
+  return mediaBaseFor(projectId, MAIN_WINDOW_TOKEN);
 }
