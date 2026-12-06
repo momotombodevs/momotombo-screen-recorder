@@ -19,7 +19,7 @@ import { CaptureManager } from './capture/manager';
 import { runCodecProbe } from './codec-probe';
 import { extractImportAudio } from './import-audio';
 import { exists } from './fsutil';
-import { requireSender } from './ipc-guard';
+import { authorize, roleOf } from './ipc-guard';
 import { MfExports } from './mf-export';
 import { displayFolder, ExportTargets, ExportWriter, safeBaseName, uniquePath, writableFolder, writeErrorMessage } from './export-writer';
 import { handleMediaProtocol, mediaBase, registerMediaScheme } from './media-protocol';
@@ -153,10 +153,15 @@ function broadcast(channel: string, data: unknown): void {
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(channel, data);
 }
 
+function authorizeSender(e: IpcMainInvokeEvent, channel: string): void {
+  authorize(channel, roleOf(e.sender, { main: mainWindow?.webContents, hud: hudWindow()?.webContents, isCapture: (s) => capture.web.owns(s) }));
+}
+
 /** Registers a validated handler. Payloads that fail the schema never reach `fn`. */
 function handle<C extends Channel>(channel: C, fn: (payload: ReturnType<(typeof Schemas)[C]['parse']>, e: IpcMainInvokeEvent) => unknown): void {
   const schema = Schemas[channel] as ZodType;
   ipcMain.handle(channel, async (e, payload) => {
+    authorizeSender(e, channel);
     const parsed = schema.safeParse(payload);
     if (!parsed.success) throw new Error(`Invalid request (${channel})`);
     return fn(parsed.data as never, e);
@@ -164,7 +169,17 @@ function handle<C extends Channel>(channel: C, fn: (payload: ReturnType<(typeof 
 }
 
 function handleNoArgs(channel: string, fn: (e: IpcMainInvokeEvent) => unknown): void {
-  ipcMain.handle(channel, (e) => fn(e));
+  ipcMain.handle(channel, (e) => {
+    authorizeSender(e, channel);
+    return fn(e);
+  });
+}
+
+function handleSmoke<P>(channel: string, fn: (e: IpcMainInvokeEvent, payload: P) => unknown): void {
+  ipcMain.handle(channel, (e, payload: P) => {
+    authorizeSender(e, channel);
+    return fn(e, payload);
+  });
 }
 
 function registerIpc(): void {
@@ -204,9 +219,8 @@ function registerIpc(): void {
   });
   handle('projects:reveal', ({ id }) => shell.showItemInFolder(join(store.dirOf(id), 'project.json')));
   handle('projects:readText', async ({ id, path }) => readFile(store.resolve(id, path), 'utf8'));
-  const fromMainWindow = (e: IpcMainInvokeEvent) => requireSender(e.sender, mainWindow?.webContents);
-  handle('projects:readPeaks', ({ id, file }, e) => { fromMainWindow(e); return store.readPeaks(id, file); });
-  handle('projects:writePeaks', ({ id, file, stamp, data }, e) => { fromMainWindow(e); return store.writePeaks(id, file, stamp, data); });
+  handle('projects:readPeaks', ({ id, file }) => store.readPeaks(id, file));
+  handle('projects:writePeaks', ({ id, file, stamp, data }) => store.writePeaks(id, file, stamp, data));
   handle('projects:setThumbnail', async ({ id, dataUrl }) => {
     await store.setThumbnail(id, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
   });
@@ -238,7 +252,7 @@ function registerIpc(): void {
   // Messages from the hidden capture window (only that window may send them).
   const fromWorker = <T>(channel: string, schema: ZodType<T>, fn: (p: T) => unknown) => {
     ipcMain.handle(channel, (e, payload) => {
-      if (!capture.web.owns(e)) throw new Error('Unauthorized sender');
+      if (!capture.web.owns(e.sender)) throw new Error('Unauthorized sender');
       const parsed = schema.safeParse(payload);
       if (!parsed.success) throw new Error(`Invalid request (${channel})`);
       return fn(parsed.data);
@@ -506,7 +520,7 @@ function registerIpc(): void {
       if (!roots.some(inside)) throw new Error('test path outside the test folders');
       return full;
     };
-    ipcMain.handle('smoke:avCheck', async (_e, p: { projectId?: string; path: string; require?: string; duration?: number }) => {
+    handleSmoke('smoke:avCheck', async (_e, p: { projectId?: string; path: string; require?: string; duration?: number }) => {
       const probe = process.env.MOMOTOMBO_MEDIA_CHECK ?? resolve(app.getAppPath(), '..', '..', 'tests', 'media-check', 'av-check.mjs');
       if (!(await exists(probe))) return { ok: false, skipped: true, problems: ['system probe not found (MOMOTOMBO_MEDIA_CHECK)'] };
       const mod = (await import(pathToFileURL(probe).href)) as {
@@ -514,18 +528,18 @@ function registerIpc(): void {
       };
       return mod.avCheck(testPath(p), { require: p.require ?? 'h264-aac', duration: p.duration });
     });
-    ipcMain.handle('smoke:listDir', async (_e, p: { path: string }) => readdir(testPath(p)).catch(() => []));
-    ipcMain.handle('smoke:writeFile', async (_e, p: { projectId: string; path: string; data: Uint8Array }) => {
+    handleSmoke('smoke:listDir', async (_e, p: { path: string }) => readdir(testPath(p)).catch(() => []));
+    handleSmoke('smoke:writeFile', async (_e, p: { projectId: string; path: string; data: Uint8Array }) => {
       const file = store.resolve(p.projectId, p.path);
       await mkdir(dirname(file), { recursive: true });
       await writeFile(file, p.data);
     });
     // Stands in for the file dialog: a file already inside the (temporary) project folder.
-    ipcMain.handle('smoke:pickFile', (_e, p: { projectId: string; path: string }) => pickToken(store.resolve(p.projectId, p.path)));
-    ipcMain.handle('smoke:appendRecording', (_e, p: { projectId: string; recording: never }) => store.appendRecording(p.projectId, p.recording));
+    handleSmoke('smoke:pickFile', (_e, p: { projectId: string; path: string }) => pickToken(store.resolve(p.projectId, p.path)));
+    handleSmoke('smoke:appendRecording', (_e, p: { projectId: string; recording: never }) => store.appendRecording(p.projectId, p.recording));
     // An H.264 + AAC video with flashes and tones at known times (tests/real-capture/make-fixture.swift,
     // fixture-av.mp4), copied into the temporary project: MOMOTOMBO_SMOKE_AAC_FIXTURE=<file>.
-    ipcMain.handle('smoke:aacFixture', async (_e, p: { projectId: string }) => {
+    handleSmoke('smoke:aacFixture', async (_e, p: { projectId: string }) => {
       const src = process.env.MOMOTOMBO_SMOKE_AAC_FIXTURE;
       if (!src) return null;
       const rel = 'incoming/telefon.mp4';
@@ -536,7 +550,7 @@ function registerIpc(): void {
     });
     // A real recording (native helper: tests/real-capture; browser path: tests/real-capture-web), copied
     // into the temporary project: MOMOTOMBO_REAL_RECORDING_DIR holds its files and recording.json.
-    ipcMain.handle('smoke:realRecording', async (_e, p: { projectId: string } | RealCaptureOp) => {
+    handleSmoke('smoke:realRecording', async (_e, p: { projectId: string } | RealCaptureOp) => {
       if ('op' in p) return realCaptureOp(p);
       const dir = process.env.MOMOTOMBO_REAL_RECORDING_DIR;
       if (!dir) return null;
@@ -601,13 +615,13 @@ function registerIpc(): void {
       return dest;
     };
     // CPU seconds used so far by every process of the app (main, GPU, renderers, utilities).
-    ipcMain.handle('smoke:cpu', (): CpuSample => {
+    handleSmoke('smoke:cpu', (): CpuSample => {
       const byType: Record<string, number> = {};
       for (const m of app.getAppMetrics()) byType[m.type] = (byType[m.type] ?? 0) + (m.cpu.cumulativeCPUUsage ?? 0);
       return { atMs: performance.now(), seconds: Object.values(byType).reduce((a, b) => a + b, 0), byType };
     });
     // A picture of the window: a name, or { name, width } to scale it down (README screenshots).
-    ipcMain.handle('smoke:shot', async (_e, p: string | { name: string; width?: number }) => {
+    handleSmoke('smoke:shot', async (_e, p: string | { name: string; width?: number }) => {
       if (!mainWindow) return null;
       const name = typeof p === 'string' ? p : p.name;
       const width = typeof p === 'string' ? undefined : p.width;
@@ -620,7 +634,7 @@ function registerIpc(): void {
     });
     // README pictures (pnpm docshots) made in the renderer, such as the demo GIF: saved next to
     // the window pictures. Fixed extensions and a plain name only.
-    ipcMain.handle('smoke:saveShot', async (_e, p: { name: string; ext: 'gif' | 'png'; data: Uint8Array }) => {
+    handleSmoke('smoke:saveShot', async (_e, p: { name: string; ext: 'gif' | 'png'; data: Uint8Array }) => {
       if (p.ext !== 'gif' && p.ext !== 'png') throw new Error('unsupported picture type');
       await mkdir(shotsDir, { recursive: true });
       const file = join(shotsDir, `${p.name.replace(/[^a-z0-9-]/gi, '')}.${p.ext}`);
@@ -630,7 +644,7 @@ function registerIpc(): void {
     // pnpm docshots only: the default export folder becomes "~/Movies/Momotombo" inside the
     // stand-in home folder run-suite.mjs gives the app (HOME = MOMOTOMBO_DOCS_HOME, a temporary
     // folder), so the export window shows a short, neutral place and no real path.
-    ipcMain.handle('smoke:docsExportFolder', async () => {
+    handleSmoke('smoke:docsExportFolder', async () => {
       const home = process.env.MOMOTOMBO_DOCS_HOME;
       if (SUITE !== 'docs' || !home || homedir() !== home) return null;
       const dir = join(home, 'Movies', 'Momotombo');
@@ -642,7 +656,7 @@ function registerIpc(): void {
 
   // Smoke test report from the renderer. --smoke-report <file> also writes it to a file, for
   // systems where the app's standard output is hard to read (a Windows GUI executable).
-  ipcMain.handle('smoke:report', async (_e, report: unknown) => {
+  handleSmoke('smoke:report', async (_e, report: unknown) => {
     if (!SMOKE) return;
     process.stdout.write(`SMOKE_REPORT ${JSON.stringify(report)}\n`);
     const reportFile = argAfter('--smoke-report');
