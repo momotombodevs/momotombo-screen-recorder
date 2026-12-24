@@ -1389,6 +1389,24 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
   store.setExportOpen(true);
   await sleep(2500);
   await shot('06-export-dialog');
+  {
+    // The project has a privacy area: nothing can be exported until its check is confirmed.
+    const dialog = document.querySelector('.export-modal');
+    const start = () => dialog?.querySelector<HTMLButtonElement>('footer .btn-primary');
+    const confirm = [...(dialog?.querySelectorAll<HTMLInputElement>('.export-side input[type="checkbox"], .export-side [role="switch"]') ?? [])][0];
+    await until(() => dialog?.querySelector('.export-encoder'), 10_000);
+    const before = start()?.disabled;
+    const why = document.querySelector('#export-blocker')?.textContent ?? '';
+    confirm?.click();
+    const opened = await until(() => start()?.disabled === false, 5000);
+    confirm?.click();
+    const closed = await until(() => start()?.disabled === true, 2000);
+    checks.push({
+      name: 'Export: disabled until the privacy check is confirmed, and again when the confirmation is taken back',
+      ok: before === true && !!opened && !!closed && why === t('Falta confirmar la revisión de privacidad.'),
+      detail: `before: ${before ? 'disabled' : 'enabled'} ("${why}"), confirmed: ${opened ? 'enabled' : 'disabled'}, taken back: ${closed ? 'disabled' : 'enabled'}`,
+    });
+  }
   store.setExportOpen(false);
   await magnifierInEditor(store, checks, shot);
 
