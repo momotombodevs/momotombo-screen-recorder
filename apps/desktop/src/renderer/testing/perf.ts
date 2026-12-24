@@ -329,7 +329,7 @@ async function exportScenario(ed: OpenEditor, label: string, o: Pick<ExportOptio
   const enc = stats(pr.series['export-encode-wait'] ?? []);
   return {
     name,
-    note: result.encoder,
+    note: `${result.encoder}; source frames: ${pr.counts['source-decoded'] ?? 0} decoded in order, ${pr.counts['source-player'] ?? 0} from the player`,
     metrics: [
       m('total time', wall, 's', 'lower'),
       m('speed', result.total / wall, 'fps', 'higher'),

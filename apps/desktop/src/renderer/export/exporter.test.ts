@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CompositorHolder, Failure, retryOnce, waitForEncodeQueue } from './exporter';
+import { CompositorHolder, Failure, waitForEncodeQueue } from './exporter';
+import { retryOnce } from './frame-source';
 
 class FakeEncoder {
   encodeQueueSize = 10;

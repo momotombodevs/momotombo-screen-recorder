@@ -126,19 +126,35 @@ export function registerSmokeChannels({ suite, store, window, authorize, pickTok
   };
   type RealCaptureOp =
     | { op: 'env' }
+    | { op: 'videoSamples'; projectId: string }
     | { op: 'signal' | 'readSignal'; name: string }
     | { op: 'keep'; projectId: string; path: string; as: string }
     | { op: 'readExport'; path: string };
   const realCaptureOp = async (p: RealCaptureOp): Promise<unknown> => {
     // MOMOTOMBO_UITEST_ONLY=export: the interface test runs only the export steps (CI's extra runs).
+    // MOMOTOMBO_SMOKE_ONLY=frames: the smoke test runs only the frame reading check.
     // MOMOTOMBO_TEST_EXPECT_ROUTE: the export route this machine must pick (webcodecs | mf | webm-fallback).
     if (p.op === 'env') {
       return {
         realCapture: process.env.MOMOTOMBO_TEST_REAL_CAPTURE === '1',
         signals: !!signalDir,
         only: process.env.MOMOTOMBO_UITEST_ONLY ?? null,
+        smokeOnly: process.env.MOMOTOMBO_SMOKE_ONLY ?? null,
         expectRoute: process.env.MOMOTOMBO_TEST_EXPECT_ROUTE ?? null,
       };
+    }
+    // videoSamples: more files for the frame reading check, copied into the temporary project:
+    // MOMOTOMBO_VIDEO_SAMPLES_DIR=<folder>. Files named player-* are the ones only the player can read.
+    if (p.op === 'videoSamples') {
+      const dir = process.env.MOMOTOMBO_VIDEO_SAMPLES_DIR;
+      if (!dir) return [];
+      const names = (await readdir(dir)).filter((n) => /\.(mp4|mov|m4v|webm)$/i.test(n)).sort();
+      for (const n of names) {
+        const dest = store.resolve(p.projectId, `incoming/${n}`);
+        await mkdir(dirname(dest), { recursive: true });
+        await copyFile(join(dir, n), dest);
+      }
+      return names;
     }
     if (p.op === 'signal') {
       if (!signalDir) return false;

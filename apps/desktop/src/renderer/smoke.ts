@@ -25,7 +25,8 @@ import { suggestZooms } from '@momotombo/zoom-engine';
 import { api } from './api';
 import { t } from './i18n';
 import { checkExportSupport, pickVideoConfig } from './export/exporter';
-import { synthesizeRecording } from './smoke-fixtures';
+import { FIXTURE_MIME, recordNumbered, synthesizeNumbered, synthesizeRecording } from './smoke-fixtures';
+import { checkReading } from './testing/frame-reading';
 import { createSampleProject, decodeSound, exportsRel, frame, mediaUrl, probeVideo, routedExport, sleep, until, type Check } from './testing/harness';
 import { PATENT_POOL_CODECS, PROFILE } from '../shared/distribution';
 import { importVideo } from './screens/editor/import-media';
@@ -2042,8 +2043,67 @@ async function exportContextLoss(checks: Check[]): Promise<void> {
   }
 }
 
+/**
+ * An export reads its source videos front to back; every picture must be the right one for its time,
+ * in the player's colours. Checked on numbered videos (written evenly, and recorded by the browser) and on the files
+ * in MOMOTOMBO_VIDEO_SAMPLES_DIR (numbered like COUNTER; "p60" in the name: 60 a second).
+ */
+async function frameReading(checks: Check[]): Promise<void> {
+  const check = async (name: string, mediaBase: string, file: string, duration: number, o: { fps: number | null; opaque?: boolean; player?: boolean }) => {
+    const label = `Export reads the right pictures: ${name}`;
+    try {
+      const r = await checkReading(mediaBase, file, duration, o);
+      checks.push({
+        name: label,
+        ok: r.problems.length === 0 && (r.why !== null) === !!o.player,
+        detail: [
+          r.why ? `read with the player (${r.why})` : 'decoded in order',
+          `${r.compared} compared, largest colour difference ${r.worst}`,
+          ...(r.playerSlips ? [`the player itself showed another picture ${r.playerSlips} times`] : []),
+          ...r.problems,
+        ].join('; '),
+      });
+    } catch (e) {
+      checks.push({ name: label, ok: false, detail: (e as Error).message });
+    }
+  };
+  const { id } = await api.createProject('Frame reading');
+  const { mediaBase } = await loadProject(id);
+  const seconds = 3;
+  const [numbered, recorded] = await Promise.all([synthesizeNumbered(seconds), recordNumbered(seconds)]);
+  const ext = FIXTURE_MIME === 'video/webm' ? 'webm' : 'mp4';
+  const own: [string, string, Uint8Array, number | null][] = [
+    ['numbered video', `numbered.${ext}`, numbered, 30],
+    ['numbered video recorded by the browser', 'recorded.webm', recorded, null],
+  ];
+  for (const [, file, data] of own) await window.momotombo.invoke('smoke:writeFile', { projectId: id, path: file, data });
+  const names = (await window.momotombo.invoke('smoke:realRecording', { op: 'videoSamples', projectId: id })) as string[];
+  const jobs = [
+    ...own.map(
+      ([name, file, , fps]) =>
+        () =>
+          check(name, mediaBase, file, seconds, { fps, opaque: true }),
+    ),
+    ...names.map((n) => async () => {
+      const { duration } = await probeVideo(mediaUrl(mediaBase, `incoming/${n}`));
+      await check(n, mediaBase, `incoming/${n}`, duration, { fps: n.includes('p60') ? 60 : 30, player: n.startsWith('player-') });
+    }),
+  ];
+  // A few at a time: each one holds two decoders and a WebGL context.
+  await Promise.all(
+    Array.from({ length: 3 }, async () => {
+      for (let job = jobs.shift(); job; job = jobs.shift()) await job();
+    }),
+  );
+}
+
 export async function runSmokeTests(): Promise<unknown> {
   const checks: Check[] = [];
+  const { smokeOnly } = (await window.momotombo.invoke('smoke:realRecording', { op: 'env' })) as { smokeOnly: string | null };
+  if (smokeOnly === 'frames') {
+    await frameReading(checks).catch((e: unknown) => checks.push({ name: 'Frame reading', ok: false, detail: (e as Error).stack }));
+    return { ok: checks.every((c) => c.ok), checks };
+  }
   const gl = document.createElement('canvas').getContext('webgl2');
   const dbg = gl?.getExtension('WEBGL_debug_renderer_info');
   const gpu = gl && dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown';
@@ -2111,6 +2171,11 @@ export async function runSmokeTests(): Promise<unknown> {
     await realRecording(checks, shots);
   } catch (e) {
     checks.push({ name: 'Real recording flow', ok: false, detail: (e as Error).stack ?? String(e) });
+  }
+  try {
+    await frameReading(checks);
+  } catch (e) {
+    checks.push({ name: 'Frame reading', ok: false, detail: (e as Error).stack ?? String(e) });
   }
   await exportWithBadSource(checks);
   await exportContextLoss(checks);

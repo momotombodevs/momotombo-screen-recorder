@@ -304,15 +304,8 @@ export async function runDocShots(): Promise<unknown> {
       for (let i = 0; i < n; i++) {
         const at = secondsToTicks(DEMO.start + i / DEMO.fps);
         const plan = evaluate(project, at, { variantId: 'v_16x9', cursors, size: { width: DEMO.width, height: DEMO.height } });
-        const rec = plan.recordingId ? project.recordings[plan.recordingId] : undefined;
-        const screen = rec?.sources.screen && plan.screen ? await media.frameAt(rec.sources.screen.file, plan.screen.mediaTime / TICKS_PER_SECOND) : null;
-        const camera = rec?.sources.camera && plan.camera ? await media.frameAt(rec.sources.camera.file, plan.camera.mediaTime / TICKS_PER_SECOND) : null;
-        comp.render(plan, {
-          screen,
-          screenSize: screen ? { width: screen.videoWidth, height: screen.videoHeight } : undefined,
-          camera,
-          cameraSize: camera ? { width: camera.videoWidth, height: camera.videoHeight } : undefined,
-        });
+        const sources = await media.sourcesFor(project, plan);
+        comp.render(plan, sources);
         expect(!comp.lost, 'WebGL context lost');
         g.drawImage(gl, 0, 0, DEMO.width, DEMO.height);
         frames.push(g.getImageData(0, 0, DEMO.width, DEMO.height).data);
