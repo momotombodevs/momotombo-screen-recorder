@@ -31,7 +31,7 @@ export type TrackItem = ZoomItem | CameraLayoutItem | PrivacyItem | MagnifierIte
 
 export const MIN_ITEM: Ticks = secondsToTicks(0.2);
 
-export function trackItems(p: Project, key: TrackKey): TrackItem[] {
+function trackItems(p: Project, key: TrackKey): TrackItem[] {
   return p[key] as TrackItem[];
 }
 
@@ -51,7 +51,7 @@ export function privacyBounds(item: Pick<PrivacyItem, 'region' | 'keyframes'>): 
 }
 
 /** True when two rectangles share a positive area. */
-export function rectsIntersect(a: Rect, b: Rect): boolean {
+function rectsIntersect(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 

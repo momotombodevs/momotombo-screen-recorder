@@ -12,7 +12,7 @@ const RelPath = z
   .max(512)
   .refine((p) => !p.includes('..') && !p.startsWith('/') && !p.includes('\\'), 'ruta no válida');
 
-export const CaptureTarget = z.object({
+const CaptureTarget = z.object({
   kind: z.enum(['display', 'window', 'region']),
   /** desktopCapturer / native source id. */
   sourceId: z.string().min(1).max(256),
@@ -21,7 +21,7 @@ export const CaptureTarget = z.object({
   /** For 'region': rect in display points relative to the display's top-left. */
   region: z.object({ x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive() }).optional(),
 });
-export type CaptureTarget = z.infer<typeof CaptureTarget>;
+type CaptureTarget = z.infer<typeof CaptureTarget>;
 
 export const CaptureConfig = z.object({
   projectId: ProjectId.optional(),
@@ -63,7 +63,7 @@ export const DEFAULT_RECORDER_PREFS: RecorderPrefs = {
   countdown: 3,
 };
 
-export type CapturePhase = 'idle' | 'preparing' | 'countdown' | 'recording' | 'paused' | 'finishing' | 'error';
+type CapturePhase = 'idle' | 'preparing' | 'countdown' | 'recording' | 'paused' | 'finishing' | 'error';
 
 export interface CaptureState {
   phase: CapturePhase;
@@ -238,7 +238,7 @@ export interface CpuSample {
   byType: Record<string, number>;
 }
 
-export const ExportTargetToken = z.string().regex(/^exp_[a-f0-9]{24}$/);
+const ExportTargetToken = z.string().regex(/^exp_[a-f0-9]{24}$/);
 
 /** Asks main for a place to export to: its default folder, or the system save dialog. */
 export const ExportTargetRequest = z.object({
@@ -270,7 +270,7 @@ const Even = (max: number) =>
     .refine((n) => n % 2 === 0, 'debe ser un número par');
 
 /** Starts an MP4 export through the Windows helper (Media Foundation), at the place `token` names. */
-export const ExportMfBegin = z.object({
+const ExportMfBegin = z.object({
   token: ExportTargetToken,
   width: Even(8192),
   height: Even(8192),
@@ -280,7 +280,7 @@ export const ExportMfBegin = z.object({
 });
 
 /** One NV12 frame or a block of 16-bit stereo PCM for an export started with export:mfBegin. Times in 100 ns. */
-export const ExportMfWrite = z.object({
+const ExportMfWrite = z.object({
   exportId: z.string().regex(/^mf_[0-9a-f-]{36}$/),
   kind: z.enum(['video', 'audio']),
   time: z.number().int().min(0),
@@ -288,7 +288,7 @@ export const ExportMfWrite = z.object({
   data: z.instanceof(Uint8Array),
 });
 
-export const ExportWrite = z.object({
+const ExportWrite = z.object({
   exportId: z.string().min(8).max(80),
   position: z.number().int().min(0).nullable(),
   data: z.instanceof(Uint8Array),

@@ -37,7 +37,7 @@ const PROFILE_LABEL = {
 const PATENT_FREE = new Set(['webm-vp8']);
 
 /** FFmpeg decoders for codecs with active patent pools; neither profile may ship them. */
-export const PATENT_POOL_DECODERS = [
+const PATENT_POOL_DECODERS = [
   'h264',
   'hevc',
   'vvc',
@@ -58,7 +58,7 @@ export const PATENT_POOL_DECODERS = [
   'mlp',
 ];
 /** Codec strings that must not appear in a B renderer bundle. */
-export const B_BUNDLE_FORBIDDEN = /avc1\.[0-9a-fA-F]{2}|avc3\.[0-9a-fA-F]{2}|mp4a\.40|hvc1\.\d|hev1\.\d|mp4a\.67/g;
+const B_BUNDLE_FORBIDDEN = /avc1\.[0-9a-fA-F]{2}|avc3\.[0-9a-fA-F]{2}|mp4a\.40|hvc1\.\d|hev1\.\d|mp4a\.67/g;
 /** Chromium notice titles for codec libraries, keyed by an identifier found in the binary. */
 const NOTICE_FOR_MARKER = [
   { marker: '[OpenH264] this = ', title: 'OpenH264', component: 'OpenH264 (H.264 encoder, software)' },
@@ -73,7 +73,7 @@ const NOTICE_FOR_MARKER = [
  * an entry of LICENSES.chromium.html ('chromium:<title>'), a supplementary notice for what that file
  * misses ('supplement:<id>', tools/notices-supplement.json), or Momotombo's own code ('own').
  */
-export const BINARY_NOTICES = {
+const BINARY_NOTICES = {
   darwin: [
     [/^Momotombo Record\.app\/Contents\/MacOS\/Momotombo Record$/, 'electron'],
     [/\/Electron Framework\.framework\/Versions\/A\/Electron Framework$/, 'electron'],
@@ -160,7 +160,7 @@ function machoHelper(file, label, frameworks, markers, fails) {
  * IMAGE_IMPORT_DESCRIPTOR array, 64-bit lookup entries). Read in JavaScript so the audit needs no
  * objdump, which a Windows machine does not have. Ordinal imports are listed as "#<n>".
  */
-export function peImports(b) {
+function peImports(b) {
   const pe = b.readUInt32LE(0x3c);
   if (b.readUInt32LE(pe) !== 0x4550) throw new Error('no PE signature');
   const sections = b.readUInt16LE(pe + 6);
@@ -266,7 +266,7 @@ function lister() {
 }
 
 /** Codecs of a macOS libffmpeg, run under the library's own architecture. */
-export function ffmpegCodecs(dylib) {
+function ffmpegCodecs(dylib) {
   const archs = execFileSync('lipo', ['-archs', dylib], { encoding: 'utf8' }).trim().split(/\s+/);
   const a = archs.includes(process.arch === 'arm64' ? 'arm64' : 'x86_64') ? (process.arch === 'arm64' ? 'arm64' : 'x86_64') : archs[0];
   return JSON.parse(execFileSync('arch', [`-${a}`, lister(), dylib], { encoding: 'utf8' }));

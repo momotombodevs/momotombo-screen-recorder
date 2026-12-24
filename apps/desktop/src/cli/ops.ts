@@ -594,7 +594,7 @@ function shownRanges(project: Project, item: ItemBase, placements = layoutSegmen
   return itemTimelineRanges(project, item, placements).map((r) => ({ start: seconds(r.start), end: seconds(r.end) }));
 }
 
-export interface OpResult {
+interface OpResult {
   index: number;
   op: Op['op'];
   id?: string;

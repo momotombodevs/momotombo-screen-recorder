@@ -36,7 +36,7 @@ export interface MediaSource {
 }
 
 /** 'import': a video added from the computer rather than recorded in the app. */
-export type CaptureBackendId = 'native-macos' | 'native-windows' | 'web' | 'import';
+type CaptureBackendId = 'native-macos' | 'native-windows' | 'web' | 'import';
 
 export interface CaptureInfo {
   backend: CaptureBackendId;
@@ -144,7 +144,7 @@ export interface CameraLayoutItem extends ItemBase {
 
 export type PrivacyEffect = { kind: 'solid'; color: Hex } | { kind: 'frosted' } | { kind: 'blur'; strength: number } | { kind: 'pixelate'; block: number };
 
-export interface PrivacyKeyframe {
+interface PrivacyKeyframe {
   t: Ticks;
   region: Rect;
 }
@@ -347,7 +347,7 @@ export interface ClickEvent {
   kind: 'down' | 'up';
 }
 
-export interface ScrollEvent {
+interface ScrollEvent {
   t: Ticks;
   x: number;
   y: number;

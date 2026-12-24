@@ -26,7 +26,7 @@ export interface PixelSize {
 export type CaptureConstraints = MediaTrackConstraints & { resizeMode?: ConstrainDOMString };
 
 /** Two shapes differ by more than this (relative) → the picture would be visibly distorted. */
-export const ASPECT_TOLERANCE = 0.01;
+const ASPECT_TOLERANCE = 0.01;
 
 /**
  * Video constraints for getDisplayMedia. `display` is the display's size in device pixels.

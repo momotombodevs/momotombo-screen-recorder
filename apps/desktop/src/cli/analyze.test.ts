@@ -25,7 +25,6 @@ import {
   deadTimeRanges,
   findingsFor,
   micLevelSuggestion,
-  parseAudioLog,
   parseLoudnessLog,
   parseProbe,
   parseSilenceLog,
@@ -43,6 +42,8 @@ import { EXIT, run as cli } from './momotombo-edit';
 import { applyOps, parseOps } from './ops';
 
 const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', 'analyze', name), 'utf8');
+const audioFrom = (name: string, seconds: number) =>
+  audioStats(parseLoudnessLog(fixture(name)), silenceThresholdDb(parseLoudnessLog(fixture(name))), parseSilenceLog(fixture(name), seconds), seconds);
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0 && spawnSync('ffprobe', ['-version']).status === 0;
 
 const recording = (seconds: number, sources: Recording['sources'] = {}, cursorFile?: string, extra: Partial<Recording> = {}): Recording => ({
@@ -170,7 +171,7 @@ describe('audio parsing', () => {
   });
 
   it('reports digital silence as no peak and no noise floor', () => {
-    expect(parseAudioLog(fixture('ffmpeg-system-silent.txt'), 19.474)).toMatchObject({
+    expect(audioFrom('ffmpeg-system-silent.txt', 19.474)).toMatchObject({
       integratedLufs: -70,
       truePeakDbtp: null,
       samplePeakDbfs: null,
@@ -181,7 +182,7 @@ describe('audio parsing', () => {
   });
 
   it('flags clipping when the sample peak reaches full scale', () => {
-    expect(parseAudioLog(fixture('ffmpeg-mic-clipping.txt'), 7)).toMatchObject({ integratedLufs: -3.9, truePeakDbtp: 0.1, clipping: true });
+    expect(audioFrom('ffmpeg-mic-clipping.txt', 7)).toMatchObject({ integratedLufs: -3.9, truePeakDbtp: 0.1, clipping: true });
   });
 
   it('closes a silence still open at the end of the file', () => {

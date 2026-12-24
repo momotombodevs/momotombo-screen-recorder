@@ -7,7 +7,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@momotombo/timing": "workspace:*",
     "@momotombo/project-model": "workspace:*"
   }
 }

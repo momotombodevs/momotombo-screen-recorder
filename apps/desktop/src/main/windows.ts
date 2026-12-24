@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { BrowserWindow, screen, type BrowserWindowConstructorOptions, type NativeImage } from 'electron';
+import { BrowserWindow, type BrowserWindowConstructorOptions, type NativeImage } from 'electron';
 import type { Rect } from '@momotombo/project-model';
 
 const RENDERER = join(__dirname, '..', 'renderer');
@@ -118,8 +118,4 @@ export function hideHud(temporarily = false): void {
 
 export function hudWindow(): BrowserWindow | null {
   return hud && !hud.isDestroyed() ? hud : null;
-}
-
-export function displayFor(win: BrowserWindow) {
-  return screen.getDisplayMatching(win.getBounds());
 }

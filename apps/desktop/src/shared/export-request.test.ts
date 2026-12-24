@@ -7,7 +7,6 @@ import {
   nextStatus,
   outPathProblem,
   parseExportRequest,
-  parseExportStatus,
   quitAfterCliJob,
   requestFileLocation,
   staleExportFiles,
@@ -123,9 +122,8 @@ describe('statusForRequest', () => {
     expect(statusForRequest(null, valid.requestId)).toBeNull();
   });
 
-  it('round-trips through the schema', () => {
-    expect(parseExportStatus(status)).toEqual(status);
-    expect(() => parseExportStatus({ ...status, state: 'paused' })).toThrow();
+  it('ignores a status with an unknown state', () => {
+    expect(statusForRequest(JSON.stringify({ ...status, state: 'paused' }), valid.requestId)).toBeNull();
   });
 });
 

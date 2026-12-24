@@ -6,7 +6,6 @@ import {
   addPrivacy,
   addRecording,
   addZoom,
-  cameraPartAt,
   cameraSplitTime,
   clampDrag,
   conflictsFor,
@@ -106,15 +105,12 @@ describe('dynamic camera: two positions', () => {
     expect(centerX(a.project, 10.5)).toBeCloseTo(home, 4); // first part: still at the 1. konum
     expect(centerX(a.project, 12.9)).toBeCloseTo(0.2, 3); // second part: at the 2. konum
     expect(centerX(a.project, 20)).toBeCloseTo(home, 4); // back home afterwards
-    expect(cameraPartAt(item, sec(11))).toBe(1);
-    expect(cameraPartAt(item, sec(12))).toBe(2);
   });
 
   it('leaves the 2. konum to be picked, then edits each position on its own', () => {
     const a = addCameraMoveAt(withCamera(), sec(5))!;
     const item = a.project.cameraLayouts[0]!;
     expect(item.second).toBeUndefined();
-    expect(cameraPartAt(item, sec(7.5))).toBe(1); // nothing to move to yet
     let p = setCameraMovePosition(a.project, a.id, 2, { position: { x: 0.5, y: 0.15 } });
     expect(p.cameraLayouts[0]!.second).toEqual({ position: { x: 0.5, y: 0.15 }, size: item.layout.size });
     p = setCameraMovePosition(p, a.id, 1, { position: { x: 0.1, y: 0.8 }, size: 0.4 });

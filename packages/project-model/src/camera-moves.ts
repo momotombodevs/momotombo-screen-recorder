@@ -1,10 +1,10 @@
 import { secondsToTicks, type Ticks } from '@momotombo/timing';
 import { presetTransition } from './easing';
-import { activeVariant, cameraSplitTime, resolvedBaseCamera } from './evaluate';
+import { activeVariant, resolvedBaseCamera } from './evaluate';
 import { laneRange, placeItem } from './constraints';
 import { updateCameraLayout } from './commands';
 import type { Vec2 } from './geometry';
-import type { CameraLayout, CameraLayoutItem, ID, Project } from './types';
+import type { CameraLayout, ID, Project } from './types';
 
 /**
  * Dynamic camera. A camera move covers a time range and has two positions: the 1. konum
@@ -58,9 +58,4 @@ export function setCameraMovePosition(project: Project, id: ID, which: 1 | 2, pa
   if (which === 1) return updateCameraLayout(project, id, { layout: clean });
   const cur = item.second ?? { position: suggestedSecondPosition(item.layout.position), size: item.layout.size };
   return updateCameraLayout(project, id, { second: { ...cur, ...clean } });
-}
-
-/** Which of the two positions is in effect at source time `s` inside `item`. */
-export function cameraPartAt(item: CameraLayoutItem, s: Ticks): 1 | 2 {
-  return item.second && s >= cameraSplitTime(item) ? 2 : 1;
 }

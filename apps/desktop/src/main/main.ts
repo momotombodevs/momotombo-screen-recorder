@@ -930,5 +930,3 @@ app.on('will-quit', (e) => {
   exportsCancelled = true;
   void Promise.allSettled([exportsWriter.cancelAll(), mfExports.cancelAll()]).finally(() => app.quit());
 });
-
-export { hudWindow };

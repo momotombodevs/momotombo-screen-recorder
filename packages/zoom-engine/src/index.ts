@@ -9,7 +9,7 @@ import { effectiveDuration, type CursorTrack, type ID, type Rect, type Transitio
  */
 export const ENGINE_VERSION = 'ze-1.1';
 
-export interface ZoomParams {
+interface ZoomParams {
   /** Events closer than this in time may join one cluster. */
   joinGap: Ticks;
   /** Clusters whose events are closer than this are chained (pan, no zoom-out in between). */
@@ -27,7 +27,7 @@ export interface ZoomParams {
   minHold: Ticks;
 }
 
-export function paramsFor(sensitivity: ZoomSensitivity, preferredScale = 1.8): ZoomParams {
+function paramsFor(sensitivity: ZoomSensitivity, preferredScale = 1.8): ZoomParams {
   const s = (v: number) => secondsToTicks(v);
   const base: ZoomParams = {
     joinGap: s(1.5),
@@ -335,7 +335,7 @@ export function suggestZooms(input: ZoomEngineInput): Omit<ZoomItem, 'id'>[] {
 export type NoSuggestionReason = 'no-cursor' | 'outside' | 'no-clicks' | 'quiet';
 
 /** Below this share of pointer samples inside the recorded area, the pointer counts as elsewhere. */
-export const OUTSIDE_SHARE = 0.2;
+const OUTSIDE_SHARE = 0.2;
 
 export function whyNoSuggestions(track: CursorTrack | null | undefined, hasClicks: boolean): NoSuggestionReason {
   if (!track || (track.samples.length === 0 && track.clicks.length === 0)) return 'no-cursor';

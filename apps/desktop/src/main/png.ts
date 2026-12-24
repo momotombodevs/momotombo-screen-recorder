@@ -26,7 +26,7 @@ function chunk(type: string, data: Uint8Array): Buffer {
 }
 
 /** Minimal RGBA PNG encoder, used for generated tray icons (no image assets shipped). */
-export function encodePng(width: number, height: number, rgba: Uint8Array): Buffer {
+function encodePng(width: number, height: number, rgba: Uint8Array): Buffer {
   const raw = Buffer.alloc((width * 4 + 1) * height);
   for (let y = 0; y < height; y++) {
     raw[y * (width * 4 + 1)] = 0;

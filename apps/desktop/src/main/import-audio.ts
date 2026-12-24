@@ -10,12 +10,12 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { app } from 'electron';
 
-export interface ExtractedAudio {
+interface ExtractedAudio {
   file: string;
   mime: string;
   from: string;
 }
-export interface AudioIssue {
+interface AudioIssue {
   codec: string;
   reason: string;
 }

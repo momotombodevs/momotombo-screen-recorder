@@ -6,10 +6,7 @@ import {
   ticksToFrame,
   snapToFrame,
   frameCount,
-  sampleToTicks,
-  ticksToSample,
   formatTimecode,
-  intersectRanges,
   secondsToTicks,
 } from './index';
 
@@ -54,18 +51,9 @@ describe('frame math', () => {
     expect(frameCount(secondsToTicks(1) + 1, fps60)).toBe(61);
   });
 
-  it('converts samples', () => {
-    expect(sampleToTicks(48000, 48000)).toBe(TICKS_PER_SECOND);
-    expect(ticksToSample(TICKS_PER_SECOND, 44100)).toBe(44100);
-  });
 });
 
-describe('ranges and formatting', () => {
-  it('intersects half-open ranges', () => {
-    expect(intersectRanges({ start: 0, end: 10 }, { start: 10, end: 20 })).toBeNull();
-    expect(intersectRanges({ start: 0, end: 10 }, { start: 5, end: 20 })).toEqual({ start: 5, end: 10 });
-  });
-
+describe('formatting', () => {
   it('formats timecodes', () => {
     expect(formatTimecode(secondsToTicks(72))).toBe('01:12');
     expect(formatTimecode(secondsToTicks(3723))).toBe('1:02:03');

@@ -1,4 +1,4 @@
-export function sortedBy<T>(items: T[], key: (item: T) => number): T[] {
+function sortedBy<T>(items: T[], key: (item: T) => number): T[] {
   for (let i = 1; i < items.length; i++) {
     if (key(items[i]!) < key(items[i - 1]!)) return [...items].sort((a, b) => key(a) - key(b));
   }

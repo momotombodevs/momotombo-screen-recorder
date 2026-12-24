@@ -344,7 +344,7 @@ function concat(parts: Uint8Array[]): Uint8Array {
 }
 
 /** AAC-LC AudioSpecificConfig for when the encoder provides none. */
-export function defaultAacConfig(sampleRate: number, channels: number): Uint8Array {
+function defaultAacConfig(sampleRate: number, channels: number): Uint8Array {
   const rates = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
   const idx = Math.max(0, rates.indexOf(sampleRate));
   return new Uint8Array([(2 << 3) | (idx >> 1), ((idx & 1) << 7) | (channels << 3)]);

@@ -31,7 +31,7 @@ import { tm } from './settings';
 /** Bumped whenever the terms text changes, so it is shown again. */
 export const TERMS_VERSION = '2026-10-17';
 export const TERMS_ID = 'microsoft-d3dcompiler';
-export const TERMS_FILE = 'MICROSOFT-D3DCOMPILER-TERMS.txt';
+const TERMS_FILE = 'MICROSOFT-D3DCOMPILER-TERMS.txt';
 const STATE_FILE = 'third-party-terms.json';
 export const DLL_NAME = 'd3dcompiler_47.dll';
 /** The name the package ships the DLL under until the terms are accepted. */
@@ -59,11 +59,6 @@ export function recordAcceptance(userData: string, now = new Date(), version = T
   writeFileSync(join(userData, STATE_FILE), `${JSON.stringify(state, null, 2)}\n`);
 }
 
-/** The terms are needed only on Windows and only while the DLL actually ships next to the app. */
-export function termsNeeded(platform: string, dllPresent: boolean, accepted: boolean): boolean {
-  return platform === 'win32' && dllPresent && !accepted;
-}
-
 export interface DllFiles {
   active: boolean;
   pending: boolean;
@@ -72,12 +67,6 @@ export interface DllFiles {
 /** Which names of the DLL are next to the app's executable. */
 export function dllFiles(dir = dirname(process.execPath)): DllFiles {
   return { active: existsSync(join(dir, DLL_NAME)), pending: existsSync(join(dir, DLL_PENDING)) };
-}
-
-/** The DLL ships with the app under either name. */
-export function microsoftDllPresent(dir = dirname(process.execPath)): boolean {
-  const f = dllFiles(dir);
-  return f.active || f.pending;
 }
 
 /**

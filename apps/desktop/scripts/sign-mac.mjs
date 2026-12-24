@@ -31,7 +31,7 @@ function isMachO(file) {
 }
 
 /** Every Mach-O file and nested bundle inside the app, deepest first (code signing goes inside out). */
-export function nestedCode(bundle) {
+function nestedCode(bundle) {
   const found = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
@@ -50,7 +50,7 @@ export function nestedCode(bundle) {
 }
 
 /** The identifier and entitlements one nested item is signed with. */
-export function signingOptions(path) {
+function signingOptions(path) {
   const name = basename(path);
   if (OWN[name]) return OWN[name];
   const helper = /Helper( \((?:GPU|Renderer|Plugin)\))?(?:\.app)?$/.exec(name);

@@ -13,12 +13,12 @@ export interface Transition {
 }
 
 /** Our own preset curves (values chosen for this product, tuned by testing). */
-export const PRESET_CURVES = {
+const PRESET_CURVES = {
   smooth: { x1: 0.4, y1: 0, x2: 0.2, y2: 1 },
   fast: { x1: 0.25, y1: 0, x2: 0.1, y2: 1 },
 } as const;
 
-export const PRESET_DURATIONS: Record<'smooth' | 'fast', Ticks> = {
+const PRESET_DURATIONS: Record<'smooth' | 'fast', Ticks> = {
   smooth: secondsToTicks(0.9),
   fast: secondsToTicks(0.35),
 };

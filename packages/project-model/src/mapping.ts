@@ -73,12 +73,3 @@ export function itemTimelineRanges(project: Project, item: ItemBase, placements 
   }
   return out;
 }
-
-/** Converts a timeline range to the source range of the segment containing its start. */
-export function timelineRangeToSource(project: Project, range: TimeRange): { recordingId: ID; start: Ticks; end: Ticks } | null {
-  const a = timelineToSource(project, range.start);
-  if (!a) return null;
-  const segEndSource = a.placement.segment.sourceEnd;
-  const end = Math.min(segEndSource, a.sourceTime + (range.end - range.start));
-  return { recordingId: a.recordingId, start: a.sourceTime, end };
-}

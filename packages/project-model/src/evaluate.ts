@@ -38,7 +38,7 @@ export interface ScreenLayer {
   zoom: number;
 }
 
-export interface CameraLayer {
+interface CameraLayer {
   mediaTime: Ticks;
   rect: Rect;
   radius: number;
@@ -52,7 +52,7 @@ export interface CameraLayer {
   opacity: number;
 }
 
-export interface CursorLayer {
+interface CursorLayer {
   /** Normalized source position. */
   position: Vec2;
   scale: number;
@@ -177,7 +177,7 @@ export interface ViewState {
 const FULL: ViewState = { cx: 0.5, cy: 0.5, z: 1 };
 const ADJACENT = TICKS_PER_SECOND / 20; // items closer than 50 ms are chained (pan, no zoom-out)
 
-export function clampView(v: ViewState, baseW: number, baseH: number): ViewState {
+function clampView(v: ViewState, baseW: number, baseH: number): ViewState {
   const z = Math.max(1, v.z);
   const hw = baseW / (2 * z);
   const hh = baseH / (2 * z);

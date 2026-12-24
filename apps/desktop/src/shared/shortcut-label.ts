@@ -12,7 +12,7 @@
  * Pure: used by the renderer (window.momotombo.platform) and by main (process.platform).
  */
 
-export type Modifier = 'ctrl' | 'alt' | 'shift' | 'mod';
+type Modifier = 'ctrl' | 'alt' | 'shift' | 'mod';
 
 const ORDER: readonly Modifier[] = ['ctrl', 'alt', 'shift', 'mod'];
 const MAC: Record<Modifier, string> = { ctrl: '⌃', alt: '⌥', shift: '⇧', mod: '⌘' };

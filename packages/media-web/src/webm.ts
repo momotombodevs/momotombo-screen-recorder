@@ -353,7 +353,7 @@ export class WebmWriter {
 }
 
 /** Minimal OpusHead (RFC 7845 §5.1) for mono/stereo, channel mapping family 0. */
-export function opusHead(channels: number, sampleRate: number, preSkip = 312): Uint8Array {
+function opusHead(channels: number, sampleRate: number, preSkip = 312): Uint8Array {
   const w = new ByteWriter(19);
   w.ascii('OpusHead').u8(1).u8(channels);
   // Little-endian fields.
