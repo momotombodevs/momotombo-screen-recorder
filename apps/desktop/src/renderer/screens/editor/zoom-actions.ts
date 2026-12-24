@@ -22,7 +22,10 @@ export async function runZoomSuggestions(store: EditorStore): Promise<ZoomRun> {
   const reasons: NoSuggestionReason[] = [];
   for (const rec of Object.values(project.recordings)) {
     const text = await store.rawCursorText(rec.id);
-    if (!text) { reasons.push('no-cursor'); continue; }
+    if (!text) {
+      reasons.push('no-cursor');
+      continue;
+    }
     const track = parseCursorLog(text);
     const items = suggestZooms({
       recordingId: rec.id,
@@ -51,10 +54,18 @@ export async function runZoomSuggestions(store: EditorStore): Promise<ZoomRun> {
 /** What to tell the user when a run made no suggestions. */
 export function noSuggestionMessage(reason: NoSuggestionReason): string {
   switch (reason) {
-    case 'outside': return t("Sin sugerencias: el cursor estuvo fuera de la pantalla grabada casi toda la grabación. Lo más probable es que se grabara una pantalla distinta de la que usabas. Puedes añadir zooms a mano.");
-    case 'no-cursor': return t("Sin sugerencias: esta grabación no tiene datos del cursor.");
-    case 'no-clicks': return t("Sin sugerencias: la grabación no tiene datos de clics y el cursor nunca se detuvo lo suficiente en ningún punto.");
-    case 'quiet': return t("Sin sugerencias: no hay ningún momento en los movimientos del cursor que sirva para un zoom. Pon la sensibilidad en \"Alta\" e inténtalo de nuevo.");
+    case 'outside':
+      return t(
+        'Sin sugerencias: el cursor estuvo fuera de la pantalla grabada casi toda la grabación. Lo más probable es que se grabara una pantalla distinta de la que usabas. Puedes añadir zooms a mano.',
+      );
+    case 'no-cursor':
+      return t('Sin sugerencias: esta grabación no tiene datos del cursor.');
+    case 'no-clicks':
+      return t('Sin sugerencias: la grabación no tiene datos de clics y el cursor nunca se detuvo lo suficiente en ningún punto.');
+    case 'quiet':
+      return t(
+        'Sin sugerencias: no hay ningún momento en los movimientos del cursor que sirva para un zoom. Pon la sensibilidad en "Alta" e inténtalo de nuevo.',
+      );
   }
 }
 

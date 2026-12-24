@@ -96,9 +96,7 @@ export function textLayers(project: Project, recordingId: ID, s: Ticks, width: n
       maxWidth: item.maxWidth * width,
       background: item.background ? { ...item.background, padding: item.background.padding * em, radius: item.background.radius * em } : null,
       stroke: item.stroke && item.stroke.width > 0 ? { color: item.stroke.color, width: item.stroke.width * em } : null,
-      shadow: item.shadow && item.shadow.opacity > 0
-        ? { ...item.shadow, blur: item.shadow.blur * em, offsetY: item.shadow.offsetY * em }
-        : null,
+      shadow: item.shadow && item.shadow.opacity > 0 ? { ...item.shadow, blur: item.shadow.blur * em, offsetY: item.shadow.offsetY * em } : null,
       opacity: anim.opacity,
       scale: anim.scale,
       offset: { x: anim.offsetEm.x * em, y: anim.offsetEm.y * em },
@@ -111,8 +109,15 @@ const STACK_STEP = 0.08;
 
 /** Where a new text goes so it does not land exactly on another one shown at the same time: lower, a step at a time. */
 export function freeTextPosition(texts: readonly TextItem[], r: { recordingId: ID; start: Ticks; end: Ticks }, at: Vec2): Vec2 {
-  const taken = (y: number) => texts.some((x) => x.recordingId === r.recordingId && x.start < r.end && r.start < x.end
-    && Math.abs(x.position.x - at.x) < STACK_STEP / 2 && Math.abs(x.position.y - y) < STACK_STEP / 2);
+  const taken = (y: number) =>
+    texts.some(
+      (x) =>
+        x.recordingId === r.recordingId &&
+        x.start < r.end &&
+        r.start < x.end &&
+        Math.abs(x.position.x - at.x) < STACK_STEP / 2 &&
+        Math.abs(x.position.y - y) < STACK_STEP / 2,
+    );
   let y = at.y;
   for (let i = 0; i < 12 && taken(y); i++) y = y + STACK_STEP > 0.95 ? 0.05 : y + STACK_STEP;
   return { x: at.x, y };

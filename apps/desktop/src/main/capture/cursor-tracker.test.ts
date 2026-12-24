@@ -68,7 +68,9 @@ describe('recorded area over time', () => {
 
 describe('cursor log of a window recording', () => {
   const dirs: string[] = [];
-  afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
 
   it('writes positions, clicks and scrolls relative to the window as it moves and resizes', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'momotombo-cursor-'));
@@ -105,7 +107,10 @@ describe('cursor log of a window recording', () => {
     await tracker.stop();
     tracker.sample(); // stopped: nothing
 
-    const lines = readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as Record<string, unknown>);
+    const lines = readFileSync(file, 'utf8')
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as Record<string, unknown>);
     expect(lines).toEqual([
       { e: 'm', t: 0, x: 0.5, y: 0.5 },
       { e: 'm', t: msToTicks(200), x: 0.625, y: 0.5 },

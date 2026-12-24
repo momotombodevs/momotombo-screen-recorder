@@ -52,7 +52,9 @@ export async function loadSettings(opts: { ephemeral?: boolean; language?: AppSe
       const folder = (raw as { lastExportFolder?: unknown }).lastExportFolder;
       if (typeof folder === 'string' && isAbsolute(folder)) lastExportFolder = folder;
       recorder = parseRecorderPrefs((raw as { recorder?: unknown }).recorder);
-    } catch { /* first run: defaults */ }
+    } catch {
+      /* first run: defaults */
+    }
   }
   lang = resolveLang(settings.language, systemLocales());
 }

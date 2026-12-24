@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
-  TICKS_PER_SECOND, frameDuration, frameToTicks, ticksToFrame, snapToFrame, frameCount,
-  sampleToTicks, ticksToSample, formatTimecode, intersectRanges, secondsToTicks,
+  TICKS_PER_SECOND,
+  frameDuration,
+  frameToTicks,
+  ticksToFrame,
+  snapToFrame,
+  frameCount,
+  sampleToTicks,
+  ticksToSample,
+  formatTimecode,
+  intersectRanges,
+  secondsToTicks,
 } from './index';
 
 describe('tick rate', () => {

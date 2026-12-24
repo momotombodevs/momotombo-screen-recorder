@@ -10,7 +10,9 @@ vi.mock('electron', () => ({
 }));
 const settings = await import('./settings');
 
-afterAll(async () => { await rm(userData, { recursive: true, force: true }); });
+afterAll(async () => {
+  await rm(userData, { recursive: true, force: true });
+});
 
 describe('settings: last export folder', () => {
   it('remembers the folder across restarts, next to the language', async () => {
@@ -68,7 +70,11 @@ describe('settings: overlapping saves', () => {
       fresh.updateSettings({ language: 'es' }),
       fresh.setLastExportFolder('/Volumes/B'),
     ]);
-    expect(JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8'))).toEqual({ language: 'es', recorder: DEFAULT_RECORDER_PREFS, lastExportFolder: '/Volumes/B' });
+    expect(JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8'))).toEqual({
+      language: 'es',
+      recorder: DEFAULT_RECORDER_PREFS,
+      lastExportFolder: '/Volumes/B',
+    });
   });
 });
 
@@ -78,7 +84,9 @@ describe('settings: recorder preferences', () => {
     return import('./settings');
   }
 
-  beforeEach(async () => { await rm(join(userData, 'settings.json'), { force: true }); });
+  beforeEach(async () => {
+    await rm(join(userData, 'settings.json'), { force: true });
+  });
 
   it('start from the defaults', async () => {
     const s = await fresh();

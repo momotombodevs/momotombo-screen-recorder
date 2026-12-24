@@ -26,7 +26,13 @@ export interface Target {
 
 /** Characters kept in a file name the app makes up (letters, digits, space, . _ ( ) -). */
 export function safeBaseName(name: string): string {
-  return name.replace(/[^\p{L}\p{N} ._()-]+/gu, '').replace(/^[.\s]+/, '').trim().slice(0, 100) || 'video';
+  return (
+    name
+      .replace(/[^\p{L}\p{N} ._()-]+/gu, '')
+      .replace(/^[.\s]+/, '')
+      .trim()
+      .slice(0, 100) || 'video'
+  );
 }
 
 /** `dir/base.ext`, or `dir/base (2).ext`, `(3)`… when taken: an export never replaces a file unasked. */
@@ -45,10 +51,11 @@ export function displayFolder(dir: string, home = homedir()): string {
 export function writeErrorMessage(e: unknown, folder: string): string {
   const code = (e as NodeJS.ErrnoException | null)?.code;
   const where = displayFolder(folder);
-  if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') return tm("No hay permiso para escribir en esta carpeta: {folder}. Elige otra carpeta.", { folder: where });
-  if (code === 'ENOSPC' || code === 'EDQUOT') return tm("El disco está lleno. Libera espacio o elige otra carpeta.");
-  if (code === 'ENOENT' || code === 'ENOTDIR') return tm("No se encontró la carpeta: {folder}. Elige otra carpeta.", { folder: where });
-  return tm("No se pudo escribir el archivo: {msg}", { msg: (e as Error)?.message ?? String(e) });
+  if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS')
+    return tm('No hay permiso para escribir en esta carpeta: {folder}. Elige otra carpeta.', { folder: where });
+  if (code === 'ENOSPC' || code === 'EDQUOT') return tm('El disco está lleno. Libera espacio o elige otra carpeta.');
+  if (code === 'ENOENT' || code === 'ENOTDIR') return tm('No se encontró la carpeta: {folder}. Elige otra carpeta.', { folder: where });
+  return tm('No se pudo escribir el archivo: {msg}', { msg: (e as Error)?.message ?? String(e) });
 }
 
 /** Resolves when `dir` is an existing folder this process may write into. */
@@ -118,7 +125,7 @@ export class ExportWriter {
 
   write(exportId: string, position: number | null, data: Uint8Array): Promise<void> {
     const job = this.jobs.get(exportId);
-    if (!job) return Promise.reject(new Error(tm("No se encontró la exportación")));
+    if (!job) return Promise.reject(new Error(tm('No se encontró la exportación')));
     job.queue = job.queue.then(async () => {
       try {
         if (position === null) {
@@ -160,13 +167,18 @@ export class ExportWriter {
     let ok = !cancel;
     let failure: unknown = null;
     try {
-      await job.queue.catch((e: unknown) => { ok = false; failure = e; });
+      await job.queue.catch((e: unknown) => {
+        ok = false;
+        failure = e;
+      });
       if (ok) await job.fh.sync();
     } catch (e) {
       ok = false;
       failure = e;
     } finally {
-      await job.fh.close().catch(() => { ok = false; });
+      await job.fh.close().catch(() => {
+        ok = false;
+      });
     }
     if (ok) {
       const dir = dirname(job.path);
@@ -182,6 +194,6 @@ export class ExportWriter {
     }
     await removeQuiet(job.part);
     if (cancel) return null;
-    throw failure instanceof Error ? failure : new Error(tm("No se pudo escribir en el disco el archivo exportado."));
+    throw failure instanceof Error ? failure : new Error(tm('No se pudo escribir en el disco el archivo exportado.'));
   }
 }

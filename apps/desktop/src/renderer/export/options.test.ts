@@ -24,7 +24,12 @@ describe('cliReport', () => {
   });
 
   it('reports the written file when done', () => {
-    expect(cliReport('xr_0123456789abcdef', { ...progress, phase: 'done', path: '/x.mp4', bytes: 9 })).toMatchObject({ state: 'done', progress: 1, outFile: '/x.mp4', bytes: 9 });
+    expect(cliReport('xr_0123456789abcdef', { ...progress, phase: 'done', path: '/x.mp4', bytes: 9 })).toMatchObject({
+      state: 'done',
+      progress: 1,
+      outFile: '/x.mp4',
+      bytes: 9,
+    });
   });
 
   it('reports errors and cancellation as failures', () => {

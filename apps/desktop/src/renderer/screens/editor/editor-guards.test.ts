@@ -1,28 +1,62 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks as sec } from '@momotombo/timing';
 import {
-  addPrivacy, addRecording, addZoom, createProject, presetTransition, removePrivacy, removeTimelineRange, splitAt, updatePrivacy,
-  type NewPrivacy, type NewZoom, type Project, type Recording,
+  addPrivacy,
+  addRecording,
+  addZoom,
+  createProject,
+  presetTransition,
+  removePrivacy,
+  removeTimelineRange,
+  splitAt,
+  updatePrivacy,
+  type NewPrivacy,
+  type NewZoom,
+  type Project,
+  type Recording,
 } from '@momotombo/project-model';
 import { privacyConfirmed, privacySignature, shortcutsBlocked } from './editor-guards';
 
 function rec(): Recording {
   return {
-    id: 'r1', createdAt: '2026-10-16T00:00:00Z', duration: sec(60),
+    id: 'r1',
+    createdAt: '2026-10-16T00:00:00Z',
+    duration: sec(60),
     sources: { screen: { kind: 'screen', file: 'media/s.mp4', mime: 'video/mp4', width: 1920, height: 1080, fps: 60, startOffset: 0, duration: sec(60) } },
-    capture: { backend: 'web', platform: 'test', target: { kind: 'display', label: 'Pantalla', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 2 }, cursorInFrames: false, hasClicks: true },
-    syncOffsets: {}, markers: [],
+    capture: {
+      backend: 'web',
+      platform: 'test',
+      target: { kind: 'display', label: 'Pantalla', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 2 },
+      cursorInFrames: false,
+      hasClicks: true,
+    },
+    syncOffsets: {},
+    markers: [],
   };
 }
 
 const privacy = (start: number, end: number): NewPrivacy => ({
-  recordingId: 'r1', start: sec(start), end: sec(end), origin: 'manual', region: { x: 0.4, y: 0.4, w: 0.2, h: 0.1 },
-  keyframes: [], effect: { kind: 'frosted' }, cornerRadius: 0.12, padFrames: 2,
+  recordingId: 'r1',
+  start: sec(start),
+  end: sec(end),
+  origin: 'manual',
+  region: { x: 0.4, y: 0.4, w: 0.2, h: 0.1 },
+  keyframes: [],
+  effect: { kind: 'frosted' },
+  cornerRadius: 0.12,
+  padFrames: 2,
 });
 
 const zoom = (start: number, end: number): NewZoom => ({
-  recordingId: 'r1', start: sec(start), end: sec(end), origin: 'manual', mode: 'region', center: { x: 0.5, y: 0.5 }, scale: 2,
-  enter: presetTransition('smooth'), exit: presetTransition('smooth'),
+  recordingId: 'r1',
+  start: sec(start),
+  end: sec(end),
+  origin: 'manual',
+  mode: 'region',
+  center: { x: 0.5, y: 0.5 },
+  scale: 2,
+  enter: presetTransition('smooth'),
+  exit: presetTransition('smooth'),
 });
 
 function withTwoAreas(): Project {

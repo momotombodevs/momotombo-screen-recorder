@@ -35,16 +35,32 @@ export function packetHeader(kind: number, length: number, time: number, duratio
   return b;
 }
 
-export interface MfEncodeOptions { width: number; height: number; fps: number; bitrate: number; audio: boolean }
+export interface MfEncodeOptions {
+  width: number;
+  height: number;
+  fps: number;
+  bitrate: number;
+  audio: boolean;
+}
 
 /** How to start the helper; tests pass a stand-in. */
 export type HelperCommand = () => { command: string; args: string[] } | null;
 
-export interface HelperAnswer { type: string; stage?: string; hr?: string; frames?: number; profile?: string }
+export interface HelperAnswer {
+  type: string;
+  stage?: string;
+  hr?: string;
+  frames?: number;
+  profile?: string;
+}
 
 /** A helper failure in the user's language, with the step and Windows' error code for support. */
 export class MfError extends Error {
-  constructor(readonly stage: string, readonly hr: string | undefined, message: string) {
+  constructor(
+    readonly stage: string,
+    readonly hr: string | undefined,
+    message: string,
+  ) {
     super(message);
     this.name = 'MfError';
   }
@@ -53,7 +69,7 @@ export class MfError extends Error {
 export function helperError(a: HelperAnswer | null, exitCode: number | null): MfError {
   const stage = a?.stage ?? 'exit';
   const detail = a?.hr ? `${stage} ${a.hr}` : `${stage}${exitCode !== null ? ` ${exitCode}` : ''}`;
-  return new MfError(stage, a?.hr, tm("El codificador H.264 de Windows no funcionó ({detail}).", { detail }));
+  return new MfError(stage, a?.hr, tm('El codificador H.264 de Windows no funcionó ({detail}).', { detail }));
 }
 
 interface Job {
@@ -78,7 +94,11 @@ function listen(child: ChildProcessWithoutNullStreams, onAnswer: (a: HelperAnswe
       const line = rest.slice(0, i).trim();
       rest = rest.slice(i + 1);
       if (!line) continue;
-      try { onAnswer(JSON.parse(line) as HelperAnswer); } catch { /* not ours */ }
+      try {
+        onAnswer(JSON.parse(line) as HelperAnswer);
+      } catch {
+        /* not ours */
+      }
     }
   });
 }
@@ -88,7 +108,10 @@ export class MfExports {
   private ending = new Set<Promise<unknown>>();
   private probed: Promise<{ available: boolean; reason?: string; profile?: string }> | null = null;
 
-  constructor(private readonly helper: HelperCommand, private readonly startTimeoutMs = 30_000) {}
+  constructor(
+    private readonly helper: HelperCommand,
+    private readonly startTimeoutMs = 30_000,
+  ) {}
 
   get pending(): number {
     return this.jobs.size + this.ending.size;
@@ -105,17 +128,31 @@ export class MfExports {
       const file = join(tmpdir(), `momotombo-mf-probe-${randomBytes(4).toString('hex')}.mp4`);
       const child = spawn(cmd.command, [...cmd.args, '--encode-probe', file], { stdio: ['pipe', 'pipe', 'pipe'] });
       let last: HelperAnswer | null = null;
-      listen(child, (a) => { last = a; });
+      listen(child, (a) => {
+        last = a;
+      });
       child.stdin.end();
       const code = await new Promise<number | null>((resolve) => {
-        const timer = setTimeout(() => { child.kill(); resolve(null); }, this.startTimeoutMs);
-        child.on('error', () => { clearTimeout(timer); resolve(-1); });
-        child.on('exit', (c) => { clearTimeout(timer); resolve(c); });
+        const timer = setTimeout(() => {
+          child.kill();
+          resolve(null);
+        }, this.startTimeoutMs);
+        child.on('error', () => {
+          clearTimeout(timer);
+          resolve(-1);
+        });
+        child.on('exit', (c) => {
+          clearTimeout(timer);
+          resolve(c);
+        });
       });
       await removeQuiet(file);
       const answer = last as HelperAnswer | null;
       if (code === 0 && answer?.type === 'done') return { available: true, ...(answer.profile ? { profile: answer.profile } : {}) };
-      return { available: false, reason: answer?.stage ? `${answer.stage} ${answer.hr ?? ''}`.trim() : code === -1 ? 'no-helper' : code === null ? 'timeout' : `exit ${code}` };
+      return {
+        available: false,
+        reason: answer?.stage ? `${answer.stage} ${answer.hr ?? ''}`.trim() : code === -1 ? 'no-helper' : code === null ? 'timeout' : `exit ${code}`,
+      };
     })();
     return this.probed;
   }
@@ -123,7 +160,7 @@ export class MfExports {
   /** Starts the helper on a partial file next to `path`; resolves once its encoders are set up. */
   async begin(path: string, { overwrite = false }: { overwrite?: boolean }, o: MfEncodeOptions): Promise<{ exportId: string; path: string }> {
     const cmd = this.helper();
-    if (!cmd) throw new MfError('no-helper', undefined, tm("No se encontró el asistente de Windows."));
+    if (!cmd) throw new MfError('no-helper', undefined, tm('No se encontró el asistente de Windows.'));
     const dir = dirname(path);
     const part = join(dir, `${basename(path)}.${randomBytes(3).toString('hex')}.momotombo-part.mp4`);
     try {
@@ -131,12 +168,23 @@ export class MfExports {
     } catch (e) {
       throw new Error(writeErrorMessage(e, dir));
     }
-    const child = spawn(cmd.command, [...cmd.args, '--encode-mp4', part, String(o.width), String(o.height), String(o.fps), String(Math.round(o.bitrate)), o.audio ? '1' : '0'], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(
+      cmd.command,
+      [...cmd.args, '--encode-mp4', part, String(o.width), String(o.height), String(o.fps), String(Math.round(o.bitrate)), o.audio ? '1' : '0'],
+      { stdio: ['pipe', 'pipe', 'pipe'] },
+    );
     const exportId = `mf_${randomUUID()}`;
     let markReady: () => void = () => undefined;
-    const ready = new Promise<void>((r) => { markReady = r; });
+    const ready = new Promise<void>((r) => {
+      markReady = r;
+    });
     const job: Job = {
-      path, part, overwrite, child, last: null, failed: null,
+      path,
+      part,
+      overwrite,
+      child,
+      last: null,
+      failed: null,
       exited: new Promise((resolve) => {
         child.on('error', () => resolve({ answer: job.last, code: -1 }));
         child.on('exit', (code) => resolve({ answer: job.last, code }));
@@ -157,7 +205,7 @@ export class MfExports {
       child.kill();
       const { answer, code } = await job.exited;
       await removeQuiet(part);
-      throw started === 'timeout' ? new MfError('timeout', undefined, tm("El codificador H.264 de Windows no respondió.")) : helperError(answer, code);
+      throw started === 'timeout' ? new MfError('timeout', undefined, tm('El codificador H.264 de Windows no respondió.')) : helperError(answer, code);
     }
     this.jobs.set(exportId, job);
     return { exportId, path };
@@ -166,14 +214,16 @@ export class MfExports {
   /** One packet; resolves when the helper's pipe has taken it. */
   async write(exportId: string, kind: 'video' | 'audio', time: number, duration: number, data: Uint8Array): Promise<void> {
     const job = this.jobs.get(exportId);
-    if (!job) throw new Error(tm("No se encontró la exportación"));
+    if (!job) throw new Error(tm('No se encontró la exportación'));
     if (job.failed) throw job.failed;
     const header = packetHeader(kind === 'video' ? PACKET_VIDEO : PACKET_AUDIO, data.byteLength, time, duration);
     await this.send(job, Buffer.concat([header, Buffer.from(data.buffer, data.byteOffset, data.byteLength)]));
   }
 
   private async send(job: Job, chunk: Buffer): Promise<void> {
-    const gone = job.exited.then(({ answer, code }) => { throw job.failed ?? helperError(answer, code); });
+    const gone = job.exited.then(({ answer, code }) => {
+      throw job.failed ?? helperError(answer, code);
+    });
     gone.catch(() => undefined);
     await Promise.race([
       new Promise<void>((resolve, reject) => {

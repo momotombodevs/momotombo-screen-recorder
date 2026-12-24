@@ -17,8 +17,16 @@ export function adjacentMarker(times: readonly Ticks[], playhead: Ticks, directi
   return times.findLast((t) => t < playhead - tolerance) ?? null;
 }
 
-export interface KeyPress { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean }
-export interface KeyTarget { tagName: string; isContentEditable: boolean }
+export interface KeyPress {
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+}
+export interface KeyTarget {
+  tagName: string;
+  isContentEditable: boolean;
+}
 
 export const isTypingTarget = (t: KeyTarget | null) =>
   !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);

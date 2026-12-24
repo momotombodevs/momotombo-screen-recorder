@@ -71,8 +71,23 @@ describe('rasterFit', () => {
 });
 
 const layer = (patch: Partial<TextLayer> = {}): TextLayer => ({
-  id: 't1', text: 'Hola', visibleGraphemes: 4, position: { x: 10, y: 10 }, anchor: 'center', align: 'center', fontSize: 50, fontWeight: 700,
-  color: '#FFFFFF', maxWidth: 900, background: null, stroke: null, shadow: null, opacity: 1, scale: 1, offset: { x: 0, y: 0 }, ...patch,
+  id: 't1',
+  text: 'Hola',
+  visibleGraphemes: 4,
+  position: { x: 10, y: 10 },
+  anchor: 'center',
+  align: 'center',
+  fontSize: 50,
+  fontWeight: 700,
+  color: '#FFFFFF',
+  maxWidth: 900,
+  background: null,
+  stroke: null,
+  shadow: null,
+  opacity: 1,
+  scale: 1,
+  offset: { x: 0, y: 0 },
+  ...patch,
 });
 
 describe('text raster cache', () => {
@@ -92,8 +107,14 @@ describe('text raster cache', () => {
     const created: string[] = [];
     const freed: string[] = [];
     const cache = new RasterCache<string>((v) => freed.push(v));
-    const get = (key: string) => cache.get(key, () => { created.push(key); return key; });
-    get('a'); get('a'); get('b');
+    const get = (key: string) =>
+      cache.get(key, () => {
+        created.push(key);
+        return key;
+      });
+    get('a');
+    get('a');
+    get('b');
     cache.endFrame();
     expect(created).toEqual(['a', 'b']);
     get('a');

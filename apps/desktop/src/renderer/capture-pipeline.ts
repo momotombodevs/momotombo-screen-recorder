@@ -59,15 +59,21 @@ export class ChunkQueue {
   }
 }
 
-interface Stoppable { getTracks(): { stop(): void }[] }
-interface Closable { close(): unknown }
+interface Stoppable {
+  getTracks(): { stop(): void }[];
+}
+interface Closable {
+  close(): unknown;
+}
 
 export class Acquired {
   private releases: (() => unknown)[] = [];
   private timers: number[] = [];
 
   track<T extends Stoppable>(stream: T): T {
-    this.releases.push(() => { for (const t of stream.getTracks()) t.stop(); });
+    this.releases.push(() => {
+      for (const t of stream.getTracks()) t.stop();
+    });
     return stream;
   }
 

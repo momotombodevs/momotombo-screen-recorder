@@ -1,41 +1,98 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks as sec } from '@momotombo/timing';
 import {
-  addCameraLayout, addCameraMoveAt, addPrivacy, addRecording, addZoom, cameraPartAt, cameraSplitTime, clampDrag, conflictsFor, createProject, evaluate, freeWindow,
-  laneRange, newCameraMoveLayout, placeItem, setCameraMovePosition, suggestedSecondPosition,
-  presetTransition, resolveOverlaps, type NewPrivacy, type NewZoom, type Project,
+  addCameraLayout,
+  addCameraMoveAt,
+  addPrivacy,
+  addRecording,
+  addZoom,
+  cameraPartAt,
+  cameraSplitTime,
+  clampDrag,
+  conflictsFor,
+  createProject,
+  evaluate,
+  freeWindow,
+  laneRange,
+  newCameraMoveLayout,
+  placeItem,
+  setCameraMovePosition,
+  suggestedSecondPosition,
+  presetTransition,
+  resolveOverlaps,
+  type NewPrivacy,
+  type NewZoom,
+  type Project,
 } from './index';
 
 function base(): Project {
   return addRecording(createProject('t'), {
-    id: 'r1', createdAt: '', duration: sec(60),
+    id: 'r1',
+    createdAt: '',
+    duration: sec(60),
     sources: { screen: { kind: 'screen', file: 's.mp4', mime: 'video/mp4', width: 1920, height: 1080, startOffset: 0, duration: sec(60) } },
-    capture: { backend: 'web', platform: 't', target: { kind: 'display', label: '', bounds: { x: 0, y: 0, w: 1920, h: 1080 }, scaleFactor: 1 }, cursorInFrames: true, hasClicks: false },
-    syncOffsets: {}, markers: [],
+    capture: {
+      backend: 'web',
+      platform: 't',
+      target: { kind: 'display', label: '', bounds: { x: 0, y: 0, w: 1920, h: 1080 }, scaleFactor: 1 },
+      cursorInFrames: true,
+      hasClicks: false,
+    },
+    syncOffsets: {},
+    markers: [],
   });
 }
 const zoom = (start: number, end: number, origin: 'auto' | 'manual' = 'manual'): NewZoom => ({
-  recordingId: 'r1', start: sec(start), end: sec(end), origin, mode: 'region', center: { x: 0.5, y: 0.5 }, scale: 2,
-  enter: presetTransition('smooth'), exit: presetTransition('smooth'),
+  recordingId: 'r1',
+  start: sec(start),
+  end: sec(end),
+  origin,
+  mode: 'region',
+  center: { x: 0.5, y: 0.5 },
+  scale: 2,
+  enter: presetTransition('smooth'),
+  exit: presetTransition('smooth'),
 });
 const priv = (start: number, end: number, x: number): NewPrivacy => ({
-  recordingId: 'r1', start: sec(start), end: sec(end), origin: 'manual', region: { x, y: 0.4, w: 0.2, h: 0.1 },
-  keyframes: [], effect: { kind: 'solid', color: '#000000' }, cornerRadius: 0, padFrames: 2,
+  recordingId: 'r1',
+  start: sec(start),
+  end: sec(end),
+  origin: 'manual',
+  region: { x, y: 0.4, w: 0.2, h: 0.1 },
+  keyframes: [],
+  effect: { kind: 'solid', color: '#000000' },
+  cornerRadius: 0,
+  padFrames: 2,
 });
 
 function withCamera(): Project {
-  const p = addRecording({ ...base(), recordings: {} }, {
-    id: 'r1', createdAt: '', duration: sec(60),
-    sources: {
-      screen: { kind: 'screen', file: 's.mp4', mime: 'video/mp4', width: 1920, height: 1080, startOffset: 0, duration: sec(60) },
-      camera: { kind: 'camera', file: 'c.mp4', mime: 'video/mp4', width: 1280, height: 720, startOffset: 0, duration: sec(60) },
+  const p = addRecording(
+    { ...base(), recordings: {} },
+    {
+      id: 'r1',
+      createdAt: '',
+      duration: sec(60),
+      sources: {
+        screen: { kind: 'screen', file: 's.mp4', mime: 'video/mp4', width: 1920, height: 1080, startOffset: 0, duration: sec(60) },
+        camera: { kind: 'camera', file: 'c.mp4', mime: 'video/mp4', width: 1280, height: 720, startOffset: 0, duration: sec(60) },
+      },
+      capture: {
+        backend: 'web',
+        platform: 't',
+        target: { kind: 'display', label: '', bounds: { x: 0, y: 0, w: 1920, h: 1080 }, scaleFactor: 1 },
+        cursorInFrames: true,
+        hasClicks: false,
+      },
+      syncOffsets: {},
+      markers: [],
     },
-    capture: { backend: 'web', platform: 't', target: { kind: 'display', label: '', bounds: { x: 0, y: 0, w: 1920, h: 1080 }, scaleFactor: 1 }, cursorInFrames: true, hasClicks: false },
-    syncOffsets: {}, markers: [],
-  });
+  );
   return { ...p, sequence: { ...p.sequence, segments: p.sequence.segments.slice(-1) } };
 }
-const centerX = (p: Project, t: number) => { const c = evaluate(p, sec(t)).camera!; return (c.rect.x + c.rect.w / 2) / 1920; };
+const centerX = (p: Project, t: number) => {
+  const c = evaluate(p, sec(t)).camera!;
+  return (c.rect.x + c.rect.w / 2) / 1920;
+};
 
 describe('dynamic camera: two positions', () => {
   it('starts where the camera is, moves to the 2. konum at the split, then returns', () => {
@@ -46,9 +103,9 @@ describe('dynamic camera: two positions', () => {
     expect([item.start, item.end]).toEqual([sec(10), sec(13)]);
     expect(item.layout.position).toEqual(newCameraMoveLayout(p0).position); // 1. konum = where the camera sits
     expect(cameraSplitTime(item)).toBe(sec(11.5));
-    expect(centerX(a.project, 10.5)).toBeCloseTo(home, 4);   // first part: still at the 1. konum
-    expect(centerX(a.project, 12.9)).toBeCloseTo(0.2, 3);    // second part: at the 2. konum
-    expect(centerX(a.project, 20)).toBeCloseTo(home, 4);     // back home afterwards
+    expect(centerX(a.project, 10.5)).toBeCloseTo(home, 4); // first part: still at the 1. konum
+    expect(centerX(a.project, 12.9)).toBeCloseTo(0.2, 3); // second part: at the 2. konum
+    expect(centerX(a.project, 20)).toBeCloseTo(home, 4); // back home afterwards
     expect(cameraPartAt(item, sec(11))).toBe(1);
     expect(cameraPartAt(item, sec(12))).toBe(2);
   });
@@ -133,16 +190,25 @@ describe('placement rules', () => {
     p = addPrivacy(p, priv(1, 4, 0.1)).project;
     p = addPrivacy(p, priv(2, 3, 0.1)).project; // same place, inside the first
     const fixed = resolveOverlaps(p);
-    expect(fixed.zooms.map((z) => [z.start, z.end])).toEqual([[sec(5), sec(10)], [sec(10), sec(12)]]);
+    expect(fixed.zooms.map((z) => [z.start, z.end])).toEqual([
+      [sec(5), sec(10)],
+      [sec(10), sec(12)],
+    ]);
     expect(fixed.privacy).toHaveLength(1);
     expect(resolveOverlaps(fixed)).toBe(fixed);
   });
 });
 
 describe('drawing ranges on a timeline lane', () => {
-  const cam = (p: Project, start: number, end: number) => addCameraLayout(p, {
-    recordingId: 'r1', start: sec(start), end: sec(end), origin: 'manual', layout: newCameraMoveLayout(p), enter: presetTransition('smooth'),
-  }).project;
+  const cam = (p: Project, start: number, end: number) =>
+    addCameraLayout(p, {
+      recordingId: 'r1',
+      start: sec(start),
+      end: sec(end),
+      origin: 'manual',
+      layout: newCameraMoveLayout(p),
+      enter: presetTransition('smooth'),
+    }).project;
 
   it('returns the dragged range in either direction', () => {
     expect(laneRange(base(), 'cameraLayouts', sec(4), sec(9))).toEqual({ recordingId: 'r1', start: sec(4), end: sec(9) });
@@ -163,7 +229,12 @@ describe('drawing ranges on a timeline lane', () => {
 
   it('lets many camera moves sit at different times', () => {
     let p = base();
-    for (const [a, b] of [[2, 5], [20, 24], [40, 41], [8, 12]] as const) {
+    for (const [a, b] of [
+      [2, 5],
+      [20, 24],
+      [40, 41],
+      [8, 12],
+    ] as const) {
       const r = laneRange(p, 'cameraLayouts', sec(a), sec(b))!;
       const placed = placeItem(p, 'cameraLayouts', { ...r, origin: 'manual', layout: newCameraMoveLayout(p), enter: presetTransition('smooth') });
       expect(placed.ok).toBe(true);
@@ -184,5 +255,4 @@ describe('drawing ranges on a timeline lane', () => {
     const p = addZoom(base(), zoom(10, 14, 'auto')).project;
     expect(laneRange(p, 'zooms', sec(8), sec(16))).toEqual({ recordingId: 'r1', start: sec(8), end: sec(16) });
   });
-
 });

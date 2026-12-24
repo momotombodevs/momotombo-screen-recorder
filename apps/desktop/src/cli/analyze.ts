@@ -1,6 +1,15 @@
 import { spawn } from 'node:child_process';
 import { readFile, stat } from 'node:fs/promises';
-import { AUDIO_LIMITS, MAX_AUDIO_GAIN, layoutSegments, parseCursorLog, sequenceDuration, type Project, type Recording, type SourceKind } from '@momotombo/project-model';
+import {
+  AUDIO_LIMITS,
+  MAX_AUDIO_GAIN,
+  layoutSegments,
+  parseCursorLog,
+  sequenceDuration,
+  type Project,
+  type Recording,
+  type SourceKind,
+} from '@momotombo/project-model';
 import { secondsToTicks, ticksToSeconds } from '@momotombo/timing';
 import { safeJoin } from '../main/fsutil';
 import type { Op } from './ops';
@@ -45,12 +54,28 @@ export const PASS_TIMEOUT_PER_MEDIA_SECOND = 1;
 export const MAX_TOOL_STDOUT_BYTES = 4 * 1024 * 1024;
 
 const THRESHOLDS = {
-  silenceBelowLoudnessDb: SILENCE_BELOW_LOUDNESS_DB, silenceAboveNoiseDb: SILENCE_ABOVE_NOISE_DB, silenceThresholdMaxDb: SILENCE_THRESHOLD_MAX_DB,
-  silenceMinSeconds: SILENCE_MIN_SECONDS, blackMinSeconds: BLACK_MIN_SECONDS, blackPixelThreshold: BLACK_PIXEL_THRESHOLD, freezeNoiseDb: FREEZE_NOISE_DB,
-  freezeMinSeconds: FREEZE_MIN_SECONDS, cursorIdleSeconds: CURSOR_IDLE_SECONDS, deadTimeCutSeconds: DEAD_TIME_CUT_SECONDS, cutPaddingSeconds: CUT_PADDING_SECONDS,
-  targetLufs: TARGET_LUFS, maxTruePeakDbtp: MAX_TRUE_PEAK_DBTP, micGainMax: MAX_AUDIO_GAIN, micNoVoiceMarginDb: MIC_NO_VOICE_MARGIN_DB, normalizeMaxBoostDb: AUDIO_LIMITS.normalize.maxBoostDb,
-  micQuietLufs: MIC_QUIET_LUFS, micMinSnrDb: MIC_MIN_SNR_DB, micNoisySnrDb: MIC_NOISY_SNR_DB, cameraDarkYavg: CAMERA_DARK_YAVG,
-  minScreenHeight: MIN_SCREEN_HEIGHT, minFps: MIN_FPS,
+  silenceBelowLoudnessDb: SILENCE_BELOW_LOUDNESS_DB,
+  silenceAboveNoiseDb: SILENCE_ABOVE_NOISE_DB,
+  silenceThresholdMaxDb: SILENCE_THRESHOLD_MAX_DB,
+  silenceMinSeconds: SILENCE_MIN_SECONDS,
+  blackMinSeconds: BLACK_MIN_SECONDS,
+  blackPixelThreshold: BLACK_PIXEL_THRESHOLD,
+  freezeNoiseDb: FREEZE_NOISE_DB,
+  freezeMinSeconds: FREEZE_MIN_SECONDS,
+  cursorIdleSeconds: CURSOR_IDLE_SECONDS,
+  deadTimeCutSeconds: DEAD_TIME_CUT_SECONDS,
+  cutPaddingSeconds: CUT_PADDING_SECONDS,
+  targetLufs: TARGET_LUFS,
+  maxTruePeakDbtp: MAX_TRUE_PEAK_DBTP,
+  micGainMax: MAX_AUDIO_GAIN,
+  micNoVoiceMarginDb: MIC_NO_VOICE_MARGIN_DB,
+  normalizeMaxBoostDb: AUDIO_LIMITS.normalize.maxBoostDb,
+  micQuietLufs: MIC_QUIET_LUFS,
+  micMinSnrDb: MIC_MIN_SNR_DB,
+  micNoisySnrDb: MIC_NOISY_SNR_DB,
+  cameraDarkYavg: CAMERA_DARK_YAVG,
+  minScreenHeight: MIN_SCREEN_HEIGHT,
+  minFps: MIN_FPS,
 };
 
 export type Tool = 'ffmpeg' | 'ffprobe';
@@ -63,7 +88,11 @@ export class ToolsMissingError extends Error {
 }
 
 export class ToolError extends Error {
-  constructor(readonly tool: Tool, readonly reason: 'failed' | 'stopped' | 'too much output', detail: string) {
+  constructor(
+    readonly tool: Tool,
+    readonly reason: 'failed' | 'stopped' | 'too much output',
+    detail: string,
+  ) {
     super(`${tool} ${reason}: ${detail}`);
   }
 }
@@ -103,7 +132,10 @@ export function toolRunner(env: NodeJS.ProcessEnv = process.env): Run {
     });
 }
 
-export interface Range { start: number; end: number }
+export interface Range {
+  start: number;
+  end: number;
+}
 
 export interface MediaFacts {
   codec: string | null;
@@ -132,9 +164,20 @@ export interface AudioStats extends Loudness {
   silences: Range[];
 }
 
-export interface VideoStats { black: Range[]; frozen: Range[]; meanBrightness: number | null }
-export interface CursorStats { clickCount: number; idle: Range[]; idleSeconds: number }
-export interface DeadTime { ranges: (Range & { timeline: Range[] })[]; totalSeconds: number }
+export interface VideoStats {
+  black: Range[];
+  frozen: Range[];
+  meanBrightness: number | null;
+}
+export interface CursorStats {
+  clickCount: number;
+  idle: Range[];
+  idleSeconds: number;
+}
+export interface DeadTime {
+  ranges: (Range & { timeline: Range[] })[];
+  totalSeconds: number;
+}
 
 export type Track = SourceKind | 'cursor';
 export interface Problem {
@@ -278,7 +321,10 @@ export function parseVideoLog(stderr: string, durationSeconds: number): VideoSta
 
 export function cursorActivity(text: string, recordingSeconds: number): CursorStats {
   const track = parseCursorLog(text);
-  const times = [...track.samples, ...track.clicks, ...track.scrolls].map((e) => ticksToSeconds(e.t)).filter((t) => t >= 0 && t <= recordingSeconds).sort((a, b) => a - b);
+  const times = [...track.samples, ...track.clicks, ...track.scrolls]
+    .map((e) => ticksToSeconds(e.t))
+    .filter((t) => t >= 0 && t <= recordingSeconds)
+    .sort((a, b) => a - b);
   if (times.length === 0 && text.trim()) throw new Error('no valid cursor events');
   const edges = [0, ...times, recordingSeconds];
   const idle: Range[] = [];
@@ -314,7 +360,10 @@ export function deadTimeRanges(rec: Pick<RecordingAnalysis, 'audio' | 'video' | 
   if (!rec.cursor || !rec.audio.mic) return null;
   const quiet = [rec.audio.system?.silences, rec.video.screen?.frozen]
     .filter((r): r is Range[] => r !== undefined)
-    .reduce((acc, r) => intersect(acc, merge(r, SILENCE_MERGE_GAP_SECONDS)), intersect(merge(rec.audio.mic.silences, SILENCE_MERGE_GAP_SECONDS), rec.cursor.idle));
+    .reduce(
+      (acc, r) => intersect(acc, merge(r, SILENCE_MERGE_GAP_SECONDS)),
+      intersect(merge(rec.audio.mic.silences, SILENCE_MERGE_GAP_SECONDS), rec.cursor.idle),
+    );
   return quiet;
 }
 
@@ -324,7 +373,12 @@ function toTimeline(project: Project, recordingId: string, range: Range): Range[
     const start = Math.max(secondsToTicks(range.start), p.segment.sourceStart);
     const end = Math.min(secondsToTicks(range.end), p.segment.sourceEnd);
     if (end <= start) return [];
-    return [{ start: round(ticksToSeconds(p.timelineStart + start - p.segment.sourceStart)), end: round(ticksToSeconds(p.timelineStart + end - p.segment.sourceStart)) }];
+    return [
+      {
+        start: round(ticksToSeconds(p.timelineStart + start - p.segment.sourceStart)),
+        end: round(ticksToSeconds(p.timelineStart + end - p.segment.sourceStart)),
+      },
+    ];
   });
 }
 
@@ -337,12 +391,18 @@ export function suggestCuts(project: Project, dead: (Range & { recordingId: stri
     .map((r): Op => ({ op: 'cut', start: r.start, end: r.end }));
 }
 
-interface MicChannel { gain: number; highpassHz?: number; normalize?: { enabled: boolean; targetLufs: number } }
+interface MicChannel {
+  gain: number;
+  highpassHz?: number;
+  normalize?: { enabled: boolean; targetLufs: number };
+}
 
 export function micLevelSuggestion(project: Project, recordings: RecordingAnalysis[], findings: Finding[]): LevelSuggestion | null {
   const measured = recordings.flatMap((r) => {
     const mic = r.audio.mic;
-    return mic?.integratedLufs != null && mic.integratedLufs > EBUR128_SILENT_LUFS ? [{ lufs: mic.integratedLufs, peak: mic.truePeakDbtp, weight: r.durationSeconds }] : [];
+    return mic?.integratedLufs != null && mic.integratedLufs > EBUR128_SILENT_LUFS
+      ? [{ lufs: mic.integratedLufs, peak: mic.truePeakDbtp, weight: r.durationSeconds }]
+      : [];
   });
   if (measured.length === 0) return null;
   const weight = measured.reduce((s, m) => s + m.weight, 0) || 1;
@@ -358,13 +418,20 @@ export function micLevelSuggestion(project: Project, recordings: RecordingAnalys
     const capped = neededDb > AUDIO_LIMITS.normalize.maxBoostDb;
     const done = channel.normalize.enabled && channel.highpassHz > 0;
     return {
-      method: 'normalize', currentGain, measuredLufs, targetLufs,
+      method: 'normalize',
+      currentGain,
+      measuredLufs,
+      targetLufs,
       neededGain: round(10 ** (neededDb / 20), 2),
       suggestedGain: null,
       expectedLufs: round(capped ? measuredLufs + AUDIO_LIMITS.normalize.maxBoostDb : targetLufs, 1),
       limitedBy: capped ? 'max-normalize' : null,
       withheldBy,
-      op: unless(done || Math.abs(neededDb) < LEVEL_CHANGE_MIN_DB ? null : { op: 'setAudio', patch: { mic: { highpassHz: VOICE_HIGHPASS_HZ, normalize: { enabled: true } } } }),
+      op: unless(
+        done || Math.abs(neededDb) < LEVEL_CHANGE_MIN_DB
+          ? null
+          : { op: 'setAudio', patch: { mic: { highpassHz: VOICE_HIGHPASS_HZ, normalize: { enabled: true } } } },
+      ),
     };
   }
 
@@ -375,7 +442,10 @@ export function micLevelSuggestion(project: Project, recordings: RecordingAnalys
   const suggestedGain = round(Math.min(MAX_AUDIO_GAIN, allowed), 2);
   const changeDb = Math.abs(20 * Math.log10(suggestedGain / currentGain));
   return {
-    method: 'gain', currentGain, measuredLufs, targetLufs: TARGET_LUFS,
+    method: 'gain',
+    currentGain,
+    measuredLufs,
+    targetLufs: TARGET_LUFS,
     neededGain: round(10 ** (neededDb / 20), 2),
     suggestedGain,
     expectedLufs: round(measuredLufs + 20 * Math.log10(suggestedGain), 1),
@@ -386,24 +456,52 @@ export function micLevelSuggestion(project: Project, recordings: RecordingAnalys
 }
 
 const FILE_SEVERITY: Record<SourceKind, Finding['severity']> = { screen: 'blocker', mic: 'blocker', camera: 'warning', system: 'warning' };
-const TRACK_NAME: Record<Track, string> = { screen: 'screen video', mic: 'microphone track', camera: 'camera video', system: 'system audio track', cursor: 'cursor log' };
+const TRACK_NAME: Record<Track, string> = {
+  screen: 'screen video',
+  mic: 'microphone track',
+  camera: 'camera video',
+  system: 'system audio track',
+  cursor: 'cursor log',
+};
 const CODE_PREFIX: Record<SourceKind, string> = { screen: 'SCREEN', mic: 'MIC', camera: 'CAMERA', system: 'SYSTEM_AUDIO' };
 
 function problemFinding(p: Problem): Omit<Finding, 'recordingId'> {
   const evidence = { track: p.track, file: p.file, error: p.error };
   if (p.problem === 'analysis-failed')
-    return { severity: 'warning', code: 'ANALYSIS_FAILED', message: `The ${TRACK_NAME[p.track]} could not be analyzed (${p.error}); its checks are missing from this report.`, evidence,
-      advice: 'This is a problem with the analysis tools, not the take: update ffmpeg (brew upgrade ffmpeg) and run analyze again.' };
+    return {
+      severity: 'warning',
+      code: 'ANALYSIS_FAILED',
+      message: `The ${TRACK_NAME[p.track]} could not be analyzed (${p.error}); its checks are missing from this report.`,
+      evidence,
+      advice: 'This is a problem with the analysis tools, not the take: update ffmpeg (brew upgrade ffmpeg) and run analyze again.',
+    };
   if (p.track === 'cursor')
-    return { severity: 'info', code: 'CURSOR_UNREADABLE', message: `The cursor log cannot be used (${p.error}), so dead time is not measured.`, evidence,
-      advice: 'Record with the native recorder so cursor moves and clicks are logged.' };
+    return {
+      severity: 'info',
+      code: 'CURSOR_UNREADABLE',
+      message: `The cursor log cannot be used (${p.error}), so dead time is not measured.`,
+      evidence,
+      advice: 'Record with the native recorder so cursor moves and clicks are logged.',
+    };
   const prefix = CODE_PREFIX[p.track];
   if (p.problem === 'unreadable')
-    return { severity: FILE_SEVERITY[p.track], code: `${prefix}_UNREADABLE`, message: `The ${TRACK_NAME[p.track]} cannot be decoded (${p.error}).`, evidence,
-      advice: 'Let the recording finish saving before closing the app, and keep enough free disk space while recording.' };
-  return { severity: FILE_SEVERITY[p.track], code: p.problem === 'outside' ? `${prefix}_FILE_OUTSIDE_PROJECT` : `${prefix}_FILE_MISSING`,
-    message: p.problem === 'outside' ? `The ${TRACK_NAME[p.track]} path points outside the project folder.` : `The ${TRACK_NAME[p.track]} is listed in the project but its file is gone.`,
-    evidence, advice: 'Do not move or rename files inside the project folder; record the take again if the file is lost.' };
+    return {
+      severity: FILE_SEVERITY[p.track],
+      code: `${prefix}_UNREADABLE`,
+      message: `The ${TRACK_NAME[p.track]} cannot be decoded (${p.error}).`,
+      evidence,
+      advice: 'Let the recording finish saving before closing the app, and keep enough free disk space while recording.',
+    };
+  return {
+    severity: FILE_SEVERITY[p.track],
+    code: p.problem === 'outside' ? `${prefix}_FILE_OUTSIDE_PROJECT` : `${prefix}_FILE_MISSING`,
+    message:
+      p.problem === 'outside'
+        ? `The ${TRACK_NAME[p.track]} path points outside the project folder.`
+        : `The ${TRACK_NAME[p.track]} is listed in the project but its file is gone.`,
+    evidence,
+    advice: 'Do not move or rename files inside the project folder; record the take again if the file is lost.',
+  };
 }
 
 export function findingsFor(rec: RecordingAnalysis): Finding[] {
@@ -412,102 +510,222 @@ export function findingsFor(rec: RecordingAnalysis): Finding[] {
     out.push({ severity, code, message, evidence, advice, recordingId: rec.id });
 
   if (rec.missing.includes('mic'))
-    add('warning', 'MIC_MISSING', 'The take has no microphone track.', {}, 'If you meant to narrate, turn on the microphone in the recorder and pick your mic before you start; a silent demo is fine as it is.');
+    add(
+      'warning',
+      'MIC_MISSING',
+      'The take has no microphone track.',
+      {},
+      'If you meant to narrate, turn on the microphone in the recorder and pick your mic before you start; a silent demo is fine as it is.',
+    );
   if (rec.missing.includes('screen'))
-    add('warning', 'SCREEN_MISSING', 'The take has no screen video.', {}, 'Pick a display or window in the recorder before you start if the video should show your screen.');
-  if (rec.missing.includes('camera')) add('info', 'CAMERA_MISSING', 'The take has no camera video.', {}, 'Turn on the camera in the recorder if you want your face on screen.');
-  if (rec.missing.includes('system')) add('info', 'SYSTEM_AUDIO_MISSING', 'The take has no system audio track.', {}, 'Turn on system audio in the recorder if the demo plays sound.');
-  if (rec.missing.includes('cursor')) add('info', 'CURSOR_MISSING', 'The take has no cursor log, so dead time cannot be measured.', {}, 'Record with the native recorder so cursor moves and clicks are logged.');
+    add(
+      'warning',
+      'SCREEN_MISSING',
+      'The take has no screen video.',
+      {},
+      'Pick a display or window in the recorder before you start if the video should show your screen.',
+    );
+  if (rec.missing.includes('camera'))
+    add('info', 'CAMERA_MISSING', 'The take has no camera video.', {}, 'Turn on the camera in the recorder if you want your face on screen.');
+  if (rec.missing.includes('system'))
+    add('info', 'SYSTEM_AUDIO_MISSING', 'The take has no system audio track.', {}, 'Turn on system audio in the recorder if the demo plays sound.');
+  if (rec.missing.includes('cursor'))
+    add(
+      'info',
+      'CURSOR_MISSING',
+      'The take has no cursor log, so dead time cannot be measured.',
+      {},
+      'Record with the native recorder so cursor moves and clicks are logged.',
+    );
 
   const mic = rec.audio.mic;
   if (mic) {
     const lufs = mic.integratedLufs;
     const snrDb = lufs !== null && mic.noiseFloorDb !== null ? round(lufs - mic.noiseFloorDb, 1) : null;
     const boostDb = lufs === null ? 0 : TARGET_LUFS - lufs;
-    const level = { integratedLufs: lufs, truePeakDbtp: mic.truePeakDbtp, noiseFloorDb: mic.noiseFloorDb, loudnessOverNoiseDb: snrDb, silenceShare: mic.silenceShare, silenceThresholdDb: mic.silenceThresholdDb };
+    const level = {
+      integratedLufs: lufs,
+      truePeakDbtp: mic.truePeakDbtp,
+      noiseFloorDb: mic.noiseFloorDb,
+      loudnessOverNoiseDb: snrDb,
+      silenceShare: mic.silenceShare,
+      silenceThresholdDb: mic.silenceThresholdDb,
+    };
     const quiet = lufs !== null && lufs < MIC_QUIET_LUFS;
     if (lufs === null || lufs <= EBUR128_SILENT_LUFS || mic.silenceShare >= MIC_SILENT_SHARE)
-      add('blocker', 'MIC_SILENT', `The microphone picked up no voice: ${Math.round(mic.silenceShare * 100)}% of the take is at the room-noise level.`, level,
-        'Check that the right microphone is selected and not muted, speak within a hand span of it, and raise its input level in System Settings > Sound.');
+      add(
+        'blocker',
+        'MIC_SILENT',
+        `The microphone picked up no voice: ${Math.round(mic.silenceShare * 100)}% of the take is at the room-noise level.`,
+        level,
+        'Check that the right microphone is selected and not muted, speak within a hand span of it, and raise its input level in System Settings > Sound.',
+      );
     else if (snrDb !== null && snrDb < MIC_NO_VOICE_MARGIN_DB)
-      add('blocker', 'MIC_NO_VOICE',
+      add(
+        'blocker',
+        'MIC_NO_VOICE',
         `The microphone track ${snrDb > -MIC_NO_VOICE_MARGIN_DB ? `stays within ${Math.abs(snrDb)} dB of` : 'never rises above'} its own noise floor (loudness ${lufs} LUFS, noise floor ${round(mic.noiseFloorDb!, 1)} dBFS): no usable voice was recorded.`,
         { ...level, marginDb: snrDb > -MIC_NO_VOICE_MARGIN_DB ? Math.abs(snrDb) : 0 },
-        'Check that the right microphone is selected and not muted, speak within a hand span of it, and raise its input level in System Settings > Sound.');
+        'Check that the right microphone is selected and not muted, speak within a hand span of it, and raise its input level in System Settings > Sound.',
+      );
     else if (snrDb !== null && snrDb < MIC_MIN_SNR_DB)
-      add('blocker', quiet ? 'MIC_TOO_QUIET' : 'MIC_NOISY',
+      add(
+        'blocker',
+        quiet ? 'MIC_TOO_QUIET' : 'MIC_NOISY',
         `The voice is only ${snrDb} dB above the room noise (loudness ${lufs} LUFS); bringing it to ${TARGET_LUFS} LUFS would raise the noise floor to about ${round(mic.noiseFloorDb! + boostDb, 1)} dBFS.`,
         { ...level, marginDb: snrDb },
-        quiet ? 'Move much closer to the microphone and raise its input level; a boost this large in the edit makes the noise as loud as the voice.' : 'Record in a quieter room: close windows, turn off fans or AC, and close noisy apps.');
+        quiet
+          ? 'Move much closer to the microphone and raise its input level; a boost this large in the edit makes the noise as loud as the voice.'
+          : 'Record in a quieter room: close windows, turn off fans or AC, and close noisy apps.',
+      );
     else {
       if (quiet)
-        add(boostDb > AUDIO_LIMITS.normalize.maxBoostDb ? 'blocker' : 'warning', 'MIC_TOO_QUIET',
-          `The voice is quiet (${lufs} LUFS; aim for about ${TARGET_LUFS}). ${boostDb > AUDIO_LIMITS.normalize.maxBoostDb ? 'It needs more boost than the editor can give.' : 'Normalizing it in the edit is enough.'}`, level,
-          'Move closer to the microphone or raise its input level for the next take.');
+        add(
+          boostDb > AUDIO_LIMITS.normalize.maxBoostDb ? 'blocker' : 'warning',
+          'MIC_TOO_QUIET',
+          `The voice is quiet (${lufs} LUFS; aim for about ${TARGET_LUFS}). ${boostDb > AUDIO_LIMITS.normalize.maxBoostDb ? 'It needs more boost than the editor can give.' : 'Normalizing it in the edit is enough.'}`,
+          level,
+          'Move closer to the microphone or raise its input level for the next take.',
+        );
       if (snrDb !== null && snrDb < MIC_NOISY_SNR_DB)
-        add('warning', 'MIC_NOISY', `The room noise is noticeable: the voice is ${snrDb} dB above it.`, level,
-          'Close noisy apps and windows, turn off fans or AC, and get closer to the mic so you can lower its input level.');
+        add(
+          'warning',
+          'MIC_NOISY',
+          `The room noise is noticeable: the voice is ${snrDb} dB above it.`,
+          level,
+          'Close noisy apps and windows, turn off fans or AC, and get closer to the mic so you can lower its input level.',
+        );
     }
     if (mic.clipping) {
       const hot = lufs !== null && lufs > CLIP_HOT_LUFS;
-      add(hot ? 'blocker' : 'warning', 'MIC_CLIPPING', `The microphone clips (sample peak ${mic.samplePeakDbfs} dBFS${hot ? ' while running hot' : ''}).`, level,
-        'Lower the microphone input level or sit a little farther away so your loudest words stay below the top of the meter.');
+      add(
+        hot ? 'blocker' : 'warning',
+        'MIC_CLIPPING',
+        `The microphone clips (sample peak ${mic.samplePeakDbfs} dBFS${hot ? ' while running hot' : ''}).`,
+        level,
+        'Lower the microphone input level or sit a little farther away so your loudest words stay below the top of the meter.',
+      );
     } else if (mic.truePeakDbtp !== null && mic.truePeakDbtp > MAX_TRUE_PEAK_DBTP)
-      add('info', 'MIC_PEAKS_HIGH', `The loudest peaks reach ${mic.truePeakDbtp} dBTP, close to clipping.`, level, 'Lower the microphone input level slightly for the next take.');
+      add(
+        'info',
+        'MIC_PEAKS_HIGH',
+        `The loudest peaks reach ${mic.truePeakDbtp} dBTP, close to clipping.`,
+        level,
+        'Lower the microphone input level slightly for the next take.',
+      );
   }
 
   const system = rec.audio.system;
   if (system?.clipping)
-    add('warning', 'SYSTEM_AUDIO_CLIPPING', `The system audio clips (sample peak ${system.samplePeakDbfs} dBFS).`, { samplePeakDbfs: system.samplePeakDbfs },
-      'Lower the volume of the app you are demoing before you record.');
+    add(
+      'warning',
+      'SYSTEM_AUDIO_CLIPPING',
+      `The system audio clips (sample peak ${system.samplePeakDbfs} dBFS).`,
+      { samplePeakDbfs: system.samplePeakDbfs },
+      'Lower the volume of the app you are demoing before you record.',
+    );
   else if (system && (system.integratedLufs === null || system.integratedLufs <= EBUR128_SILENT_LUFS || system.silenceShare >= MIC_SILENT_SHARE))
-    add('info', 'SYSTEM_AUDIO_SILENT', 'The system audio track is silent.', { integratedLufs: system.integratedLufs, silenceShare: system.silenceShare },
-      'Turn system audio off when the demo makes no sound, or mute it in the edit.');
+    add(
+      'info',
+      'SYSTEM_AUDIO_SILENT',
+      'The system audio track is silent.',
+      { integratedLufs: system.integratedLufs, silenceShare: system.silenceShare },
+      'Turn system audio off when the demo makes no sound, or mute it in the edit.',
+    );
 
   const screen = rec.media.screen;
   if (screen) {
     if (screen.height !== null && screen.height < MIN_SCREEN_HEIGHT && (screen.width ?? 0) < 1920)
-      add('warning', 'SCREEN_LOW_RESOLUTION', `The screen was recorded at ${screen.width}x${screen.height}, below 1080p.`, { width: screen.width, height: screen.height },
-        'Record the full display or a larger window, and use a display set to at least 1920x1080.');
+      add(
+        'warning',
+        'SCREEN_LOW_RESOLUTION',
+        `The screen was recorded at ${screen.width}x${screen.height}, below 1080p.`,
+        { width: screen.width, height: screen.height },
+        'Record the full display or a larger window, and use a display set to at least 1920x1080.',
+      );
     if (screen.nominalFrameRate !== null && screen.nominalFrameRate < MIN_FPS)
-      add('warning', 'SCREEN_LOW_FPS', `The screen was recorded at ${screen.nominalFrameRate} fps.`, { nominalFrameRate: screen.nominalFrameRate },
-        'Set the recording to 30 or 60 fps and close heavy apps so the computer keeps up.');
+      add(
+        'warning',
+        'SCREEN_LOW_FPS',
+        `The screen was recorded at ${screen.nominalFrameRate} fps.`,
+        { nominalFrameRate: screen.nominalFrameRate },
+        'Set the recording to 30 or 60 fps and close heavy apps so the computer keeps up.',
+      );
   }
   const camera = rec.media.camera;
   if (camera && camera.frameRate !== null && camera.frameRate < MIN_FPS)
-    add('warning', 'CAMERA_LOW_FPS', `The camera delivered only ${camera.frameRate} fps.`, { frameRate: camera.frameRate },
-      'Add light in front of you (low light slows webcams down) and close other apps that use the camera.');
+    add(
+      'warning',
+      'CAMERA_LOW_FPS',
+      `The camera delivered only ${camera.frameRate} fps.`,
+      { frameRate: camera.frameRate },
+      'Add light in front of you (low light slows webcams down) and close other apps that use the camera.',
+    );
 
   const sv = rec.video.screen;
   if (sv?.black.length)
-    add('warning', 'SCREEN_BLACK', `The screen video is black for ${total(sv.black)} s.`, { ranges: sv.black },
-      'Check the screen-recording permission and that the recorded window stays on screen and is not minimized.');
+    add(
+      'warning',
+      'SCREEN_BLACK',
+      `The screen video is black for ${total(sv.black)} s.`,
+      { ranges: sv.black },
+      'Check the screen-recording permission and that the recorded window stays on screen and is not minimized.',
+    );
   if (sv && longest(sv.frozen) >= SCREEN_STATIC_SECONDS)
-    add('info', 'SCREEN_STATIC', `The screen does not change for ${round(longest(sv.frozen), 1)} s at a stretch.`, { ranges: sv.frozen },
-      'Keep the screen moving with what you explain, or plan a zoom on what matters during long static parts.');
+    add(
+      'info',
+      'SCREEN_STATIC',
+      `The screen does not change for ${round(longest(sv.frozen), 1)} s at a stretch.`,
+      { ranges: sv.frozen },
+      'Keep the screen moving with what you explain, or plan a zoom on what matters during long static parts.',
+    );
   const cv = rec.video.camera;
   if (cv?.black.length)
-    add('warning', 'CAMERA_BLACK', `The camera video is black for ${total(cv.black)} s.`, { ranges: cv.black }, 'Uncover the camera and check it is not used by another app.');
+    add(
+      'warning',
+      'CAMERA_BLACK',
+      `The camera video is black for ${total(cv.black)} s.`,
+      { ranges: cv.black },
+      'Uncover the camera and check it is not used by another app.',
+    );
   if (cv?.frozen.length)
-    add('warning', 'CAMERA_FROZEN', `The camera image freezes for ${total(cv.frozen)} s.`, { ranges: cv.frozen },
-      'Close other apps that use the camera, use a direct USB port, and add light so the camera needs less processing.');
+    add(
+      'warning',
+      'CAMERA_FROZEN',
+      `The camera image freezes for ${total(cv.frozen)} s.`,
+      { ranges: cv.frozen },
+      'Close other apps that use the camera, use a direct USB port, and add light so the camera needs less processing.',
+    );
   if (cv?.meanBrightness != null && cv.meanBrightness < CAMERA_DARK_YAVG)
-    add('warning', 'CAMERA_DARK', `The camera image is too dark (mean brightness ${cv.meanBrightness} of 255).`, { meanBrightness: cv.meanBrightness },
-      'Add a light in front of you, facing you, and avoid a bright window behind you.');
+    add(
+      'warning',
+      'CAMERA_DARK',
+      `The camera image is too dark (mean brightness ${cv.meanBrightness} of 255).`,
+      { meanBrightness: cv.meanBrightness },
+      'Add a light in front of you, facing you, and avoid a bright window behind you.',
+    );
 
   if (rec.durationMismatchSeconds !== null && rec.durationMismatchSeconds > DURATION_MISMATCH_SECONDS)
-    add('warning', 'DURATION_MISMATCH', `The tracks differ in length by ${rec.durationMismatchSeconds} s, so they may drift out of sync.`,
+    add(
+      'warning',
+      'DURATION_MISMATCH',
+      `The tracks differ in length by ${rec.durationMismatchSeconds} s, so they may drift out of sync.`,
       Object.fromEntries(Object.entries(rec.media).map(([k, m]) => [k, m.durationSeconds])),
-      'Close heavy apps while recording and stop the recording from the recorder, not by quitting the app.');
+      'Close heavy apps while recording and stop the recording from the recorder, not by quitting the app.',
+    );
 
   const dead = rec.deadTime;
   if (dead && dead.ranges.length) {
     const long = longest(dead.ranges);
     const severe = long >= DEAD_TIME_WARNING_SECONDS || dead.totalSeconds >= DEAD_TIME_WARNING_SHARE * rec.durationSeconds;
     if (severe || long >= DEAD_TIME_CUT_SECONDS)
-      add(severe ? 'warning' : 'info', 'DEAD_TIME', `${dead.totalSeconds} s of the take has no voice, no cursor activity and nothing changing on screen (longest ${round(long, 1)} s).`,
+      add(
+        severe ? 'warning' : 'info',
+        'DEAD_TIME',
+        `${dead.totalSeconds} s of the take has no voice, no cursor activity and nothing changing on screen (longest ${round(long, 1)} s).`,
         { totalSeconds: dead.totalSeconds, longestSeconds: round(long), count: dead.ranges.length },
-        'Plan the next step before you record it, and pause the recording while you look something up.');
+        'Plan the next step before you record it, and pause the recording while you look something up.',
+      );
   }
   return out;
 }
@@ -540,9 +758,24 @@ const KINDS: SourceKind[] = ['screen', 'camera', 'mic', 'system'];
 const AUDIO = (kind: SourceKind) => kind === 'mic' || kind === 'system';
 const INPUT = (file: string) => ['-hide_banner', '-nostats', '-nostdin', '-i', file];
 
-const loudnessArgs = (file: string) => [...INPUT(file), '-vn', '-af',
-  'ebur128=peak=true:framelog=verbose,astats=measure_perchannel=none:measure_overall=Peak_level+Noise_floor', '-f', 'null', '-'];
-const silenceArgs = (file: string, thresholdDb: number) => [...INPUT(file), '-vn', '-af', `silencedetect=noise=${thresholdDb}dB:d=${SILENCE_MIN_SECONDS}`, '-f', 'null', '-'];
+const loudnessArgs = (file: string) => [
+  ...INPUT(file),
+  '-vn',
+  '-af',
+  'ebur128=peak=true:framelog=verbose,astats=measure_perchannel=none:measure_overall=Peak_level+Noise_floor',
+  '-f',
+  'null',
+  '-',
+];
+const silenceArgs = (file: string, thresholdDb: number) => [
+  ...INPUT(file),
+  '-vn',
+  '-af',
+  `silencedetect=noise=${thresholdDb}dB:d=${SILENCE_MIN_SECONDS}`,
+  '-f',
+  'null',
+  '-',
+];
 const videoArgs = (kind: SourceKind, file: string) => {
   const detect = `scale=w='min(${ANALYSIS_WIDTH},iw)':h=-2,blackdetect=d=${BLACK_MIN_SECONDS}:pix_th=${BLACK_PIXEL_THRESHOLD},freezedetect=n=${FREEZE_NOISE_DB}dB:d=${FREEZE_MIN_SECONDS}`;
   const brightness = kind === 'camera' ? `,fps=${BRIGHTNESS_SAMPLE_FPS},signalstats,metadata=print:key=lavfi.signalstats.YAVG` : '';
@@ -552,13 +785,15 @@ const videoArgs = (kind: SourceKind, file: string) => {
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const passTimeout = (seconds: number) => PASS_TIMEOUT_BASE_SECONDS + PASS_TIMEOUT_PER_MEDIA_SECOND * seconds;
 
-type Pass =
-  | { kind: SourceKind; facts: MediaFacts; audio?: AudioStats; video?: VideoStats }
-  | { kind: SourceKind; problem: Problem; facts?: MediaFacts };
+type Pass = { kind: SourceKind; facts: MediaFacts; audio?: AudioStats; video?: VideoStats } | { kind: SourceKind; problem: Problem; facts?: MediaFacts };
 
 async function analyzeSource(dir: string, rec: Recording, kind: SourceKind, run: Run, slot: ReturnType<typeof limiter>): Promise<Pass> {
   const source = rec.sources[kind]!;
-  const fail = (problem: Problem['problem'], error: string, facts?: MediaFacts): Pass => ({ kind, problem: { track: kind, problem, file: source.file, error }, ...(facts ? { facts } : {}) });
+  const fail = (problem: Problem['problem'], error: string, facts?: MediaFacts): Pass => ({
+    kind,
+    problem: { track: kind, problem, file: source.file, error },
+    ...(facts ? { facts } : {}),
+  });
   const path = safeJoin(dir, source.file);
   if (!path) return fail('outside', 'path outside the project folder');
   const info = await stat(path).catch(() => null);
@@ -653,12 +888,19 @@ export async function analyzeProject(dir: string, project: Project, run: Run = t
   const [ffmpegVersion] = await Promise.all([run('ffmpeg', ['-version']), run('ffprobe', ['-version'])]);
   const slot = limiter(MAX_PARALLEL_PASSES);
   const used = new Set(project.sequence.segments.map((s) => s.recordingId));
-  const recordings = await Promise.all(Object.values(project.recordings).filter((r) => used.has(r.id)).map((r) => analyzeRecording(dir, project, r, run, slot)));
+  const recordings = await Promise.all(
+    Object.values(project.recordings)
+      .filter((r) => used.has(r.id))
+      .map((r) => analyzeRecording(dir, project, r, run, slot)),
+  );
   const findings = recordings.flatMap(findingsFor);
   const order = { blocker: 0, warning: 1, info: 2 };
   findings.sort((a, b) => order[a.severity] - order[b.severity]);
   const micLevel = micLevelSuggestion(project, recordings, findings);
-  const cuts = suggestCuts(project, recordings.flatMap((r) => (r.deadTime?.ranges ?? []).map((d) => ({ ...d, recordingId: r.id }))));
+  const cuts = suggestCuts(
+    project,
+    recordings.flatMap((r) => (r.deadTime?.ranges ?? []).map((d) => ({ ...d, recordingId: r.id }))),
+  );
   const count = (severity: Finding['severity']) => findings.filter((f) => f.severity === severity).length;
   return {
     id: project.id,

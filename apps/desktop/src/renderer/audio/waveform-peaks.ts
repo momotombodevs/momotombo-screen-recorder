@@ -14,7 +14,12 @@ export interface PeaksIo {
   release(file: string, kind: AudioKind): void;
 }
 
-interface Job { file: string; kind: AudioKind; seconds: number; channels: number }
+interface Job {
+  file: string;
+  kind: AudioKind;
+  seconds: number;
+  channels: number;
+}
 
 export const PEAK_DECODE_BUDGET = 512 * 1024 * 1024;
 const SLICE_MS = 8;
@@ -30,7 +35,10 @@ export class WaveformPeaks {
   private disposed = false;
   private listeners = new Set<() => void>();
 
-  constructor(private readonly io: PeaksIo, private readonly budgetBytes = PEAK_DECODE_BUDGET) {}
+  constructor(
+    private readonly io: PeaksIo,
+    private readonly budgetBytes = PEAK_DECODE_BUDGET,
+  ) {}
 
   get(file: string): PeaksState {
     return this.states.get(file) ?? LOADING;

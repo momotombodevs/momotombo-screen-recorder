@@ -83,8 +83,18 @@ export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void
           {props.hint && <small>{props.hint}</small>}
         </span>
       )}
-      <input id={id} type="checkbox" role="switch" aria-label={props.hideLabel ? props.label : undefined} checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange(e.target.checked)} />
-      <span className="toggle-track" aria-hidden="true"><span className="toggle-thumb" /></span>
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        aria-label={props.hideLabel ? props.label : undefined}
+        checked={props.checked}
+        disabled={props.disabled}
+        onChange={(e) => props.onChange(e.target.checked)}
+      />
+      <span className="toggle-track" aria-hidden="true">
+        <span className="toggle-thumb" />
+      </span>
     </label>
   );
 }
@@ -121,14 +131,24 @@ export function Slider(props: {
   );
 }
 
-export function Select<T extends string>(props: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; disabled?: boolean }) {
+export function Select<T extends string>(props: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  disabled?: boolean;
+}) {
   const id = useId();
   return (
     <div className="select-row">
       <label htmlFor={id}>{props.label}</label>
       <div className="select-wrap">
         <select id={id} value={props.value} disabled={props.disabled} onChange={(e) => props.onChange(e.target.value as T)}>
-          {props.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {props.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
         </select>
         <Icon name="chevronDown" size={14} />
       </div>
@@ -161,9 +181,10 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
 }
 
 export function Swatch(props: { colors: string[]; active?: boolean; label: string; onClick: () => void }) {
-  const bg = props.colors.length === 1
-    ? props.colors[0]
-    : `radial-gradient(circle at 25% 20%, ${props.colors[2] ?? props.colors[1]} 0%, transparent 55%), radial-gradient(circle at 80% 85%, ${props.colors[3] ?? props.colors[1]} 0%, transparent 50%), linear-gradient(135deg, ${props.colors[0]}, ${props.colors[1]})`;
+  const bg =
+    props.colors.length === 1
+      ? props.colors[0]
+      : `radial-gradient(circle at 25% 20%, ${props.colors[2] ?? props.colors[1]} 0%, transparent 55%), radial-gradient(circle at 80% 85%, ${props.colors[3] ?? props.colors[1]} 0%, transparent 50%), linear-gradient(135deg, ${props.colors[0]}, ${props.colors[1]})`;
   return (
     <button type="button" className={`swatch${props.active ? ' is-on' : ''}`} title={props.label} aria-label={props.label} onClick={props.onClick}>
       <span style={{ background: bg }} />
@@ -190,9 +211,20 @@ export function EditableText(props: { value: string; onCommit: (v: string) => vo
   const [draft, setDraft] = useState(props.value);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => setDraft(props.value), [props.value]);
-  useEffect(() => { if (editing) ref.current?.select(); }, [editing]);
+  useEffect(() => {
+    if (editing) ref.current?.select();
+  }, [editing]);
   if (!editing) {
-    return <button type="button" className={`editable ${props.className ?? ''}`} onDoubleClick={() => setEditing(true)} title={t("Haz doble clic para cambiar el nombre")}>{props.value}</button>;
+    return (
+      <button
+        type="button"
+        className={`editable ${props.className ?? ''}`}
+        onDoubleClick={() => setEditing(true)}
+        title={t('Haz doble clic para cambiar el nombre')}
+      >
+        {props.value}
+      </button>
+    );
   }
   const commit = () => {
     setEditing(false);
@@ -208,7 +240,10 @@ export function EditableText(props: { value: string; onCommit: (v: string) => vo
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === 'Enter') commit();
-        if (e.key === 'Escape') { setDraft(props.value); setEditing(false); }
+        if (e.key === 'Escape') {
+          setDraft(props.value);
+          setEditing(false);
+        }
       }}
     />
   );
@@ -217,7 +252,9 @@ export function EditableText(props: { value: string; onCommit: (v: string) => vo
 export function Empty(props: { icon: IconName; title: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      <span className="empty-icon"><Icon name={props.icon} size={22} /></span>
+      <span className="empty-icon">
+        <Icon name={props.icon} size={22} />
+      </span>
       <strong>{props.title}</strong>
       {props.children && <p>{props.children}</p>}
     </div>

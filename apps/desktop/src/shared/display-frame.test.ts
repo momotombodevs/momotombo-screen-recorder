@@ -25,7 +25,7 @@ describe('checkFrame', () => {
   it('catches the measured Windows case: a 4:3 display delivered as 1024×576', () => {
     const r = checkFrame('display', display, { width: 1024, height: 576 });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.ratio).toBeCloseTo((16 / 9) / (4 / 3), 5);
+    if (!r.ok) expect(r.ratio).toBeCloseTo(16 / 9 / (4 / 3), 5);
     expect(checkFrame('region', display, { width: 1024, height: 576 }).ok).toBe(false);
   });
 

@@ -3,11 +3,16 @@ import type { PermissionInfo, PermissionStatus } from '@momotombo/protocol';
 
 function mapStatus(s: string): PermissionStatus {
   switch (s) {
-    case 'granted': return 'granted';
-    case 'denied': return 'denied';
-    case 'restricted': return 'restricted';
-    case 'not-determined': return 'not-determined';
-    default: return 'unknown';
+    case 'granted':
+      return 'granted';
+    case 'denied':
+      return 'denied';
+    case 'restricted':
+      return 'restricted';
+    case 'not-determined':
+      return 'not-determined';
+    default:
+      return 'unknown';
   }
 }
 

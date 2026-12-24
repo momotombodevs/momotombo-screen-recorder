@@ -32,7 +32,11 @@ const W = 1440;
 const H = 900;
 const FPS = 30;
 
-interface Target { t: number; x: number; y: number }
+interface Target {
+  t: number;
+  x: number;
+  y: number;
+}
 const TARGETS: Target[] = [
   { t: 1.6, x: 0.785, y: 0.79 },
   { t: 3.4, x: 0.47, y: 0.405 },
@@ -59,21 +63,52 @@ function cursorAt(t: number): { x: number; y: number } {
 export type FixtureLang = 'es' | 'en';
 
 /** Every word drawn on the made-up screen. The layout is the same in both languages. */
-const TEXT: Record<FixtureLang, {
-  app: string; menu: string[]; title: string; teamTitle: string; subtitle: string;
-  fields: [string, string][]; toggle: string; save: string; saved: string; sync: string;
-}> = {
+const TEXT: Record<
+  FixtureLang,
+  {
+    app: string;
+    menu: string[];
+    title: string;
+    teamTitle: string;
+    subtitle: string;
+    fields: [string, string][];
+    toggle: string;
+    save: string;
+    saved: string;
+    sync: string;
+  }
+> = {
   es: {
-    app: 'App de ejemplo', menu: ['Resumen', 'Cuenta', 'Notificaciones', 'Facturación', 'Equipo', 'Integraciones'],
-    title: 'Configuración de la cuenta', teamTitle: 'Equipo', subtitle: 'Administra los datos de tu perfil y tus preferencias de contacto.',
-    fields: [['Nombre completo', 'Daniela Ejemplo'], ['Teléfono', '55 0100 0123'], ['Correo electrónico', 'daniela@ejemplo.test']],
-    toggle: 'Correo de resumen semanal', save: 'Guardar cambios', saved: 'Guardado ✓', sync: 'última sincronización',
+    app: 'App de ejemplo',
+    menu: ['Resumen', 'Cuenta', 'Notificaciones', 'Facturación', 'Equipo', 'Integraciones'],
+    title: 'Configuración de la cuenta',
+    teamTitle: 'Equipo',
+    subtitle: 'Administra los datos de tu perfil y tus preferencias de contacto.',
+    fields: [
+      ['Nombre completo', 'Daniela Ejemplo'],
+      ['Teléfono', '55 0100 0123'],
+      ['Correo electrónico', 'daniela@ejemplo.test'],
+    ],
+    toggle: 'Correo de resumen semanal',
+    save: 'Guardar cambios',
+    saved: 'Guardado ✓',
+    sync: 'última sincronización',
   },
   en: {
-    app: 'Example App', menu: ['Overview', 'Account', 'Notifications', 'Billing', 'Team', 'Integrations'],
-    title: 'Account settings', teamTitle: 'Team', subtitle: 'Manage your profile details and contact preferences.',
-    fields: [['Full name', 'Alex Example'], ['Phone', '(555) 010-0123'], ['Email', 'alex@example.test']],
-    toggle: 'Weekly summary email', save: 'Save changes', saved: 'Saved ✓', sync: 'last sync',
+    app: 'Example App',
+    menu: ['Overview', 'Account', 'Notifications', 'Billing', 'Team', 'Integrations'],
+    title: 'Account settings',
+    teamTitle: 'Team',
+    subtitle: 'Manage your profile details and contact preferences.',
+    fields: [
+      ['Full name', 'Alex Example'],
+      ['Phone', '(555) 010-0123'],
+      ['Email', 'alex@example.test'],
+    ],
+    toggle: 'Weekly summary email',
+    save: 'Save changes',
+    saved: 'Saved ✓',
+    sync: 'last sync',
   },
 };
 
@@ -91,7 +126,12 @@ function drawScreen(g: CanvasRenderingContext2D, t: number, lang: FixtureLang = 
   items.forEach((label, i) => {
     const y = 110 + i * 46;
     const active = (t >= 6.6 && i === 4) || (t < 6.6 && i === 1);
-    if (active) { g.fillStyle = '#343a46'; g.beginPath(); g.roundRect(14, y - 26, 222, 38, 9); g.fill(); }
+    if (active) {
+      g.fillStyle = '#343a46';
+      g.beginPath();
+      g.roundRect(14, y - 26, 222, 38, 9);
+      g.fill();
+    }
     g.fillStyle = active ? '#ffffff' : '#a9adb8';
     g.font = '500 17px -apple-system, system-ui, sans-serif';
     g.fillText(label, 34, y);
@@ -105,30 +145,55 @@ function drawScreen(g: CanvasRenderingContext2D, t: number, lang: FixtureLang = 
   g.fillText(tx.subtitle, 300, 118);
   // Card
   g.fillStyle = '#ffffff';
-  g.beginPath(); g.roundRect(300, 160, 1080, 560, 18); g.fill();
-  g.strokeStyle = '#e4e0d8'; g.lineWidth = 1.5; g.stroke();
+  g.beginPath();
+  g.roundRect(300, 160, 1080, 560, 18);
+  g.fill();
+  g.strokeStyle = '#e4e0d8';
+  g.lineWidth = 1.5;
+  g.stroke();
   const fields = tx.fields;
   fields.forEach(([label, value], i) => {
     const y = 230 + i * 104;
-    g.fillStyle = '#6c6f78'; g.font = '500 15px -apple-system, system-ui, sans-serif'; g.fillText(label, 340, y);
+    g.fillStyle = '#6c6f78';
+    g.font = '500 15px -apple-system, system-ui, sans-serif';
+    g.fillText(label, 340, y);
     const focused = (i === 1 && t >= 3.4 && t < 4.4) || (i === 2 && t >= 4.4 && t < 6.2);
-    g.fillStyle = '#faf9f6'; g.beginPath(); g.roundRect(340, y + 14, 680, 54, 10); g.fill();
-    g.strokeStyle = focused ? '#c8862a' : '#dcd7cc'; g.lineWidth = focused ? 2.5 : 1.5; g.stroke();
-    g.fillStyle = '#16181d'; g.font = '500 21px -apple-system, system-ui, sans-serif'; g.fillText(value, 362, y + 50);
+    g.fillStyle = '#faf9f6';
+    g.beginPath();
+    g.roundRect(340, y + 14, 680, 54, 10);
+    g.fill();
+    g.strokeStyle = focused ? '#c8862a' : '#dcd7cc';
+    g.lineWidth = focused ? 2.5 : 1.5;
+    g.stroke();
+    g.fillStyle = '#16181d';
+    g.font = '500 21px -apple-system, system-ui, sans-serif';
+    g.fillText(value, 362, y + 50);
   });
   // Toggle row
-  g.fillStyle = '#16181d'; g.font = '500 18px -apple-system, system-ui, sans-serif'; g.fillText(tx.toggle, 340, 590);
-  g.fillStyle = '#c8862a'; g.beginPath(); g.roundRect(960, 568, 60, 32, 16); g.fill();
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(1004, 584, 12, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#16181d';
+  g.font = '500 18px -apple-system, system-ui, sans-serif';
+  g.fillText(tx.toggle, 340, 590);
+  g.fillStyle = '#c8862a';
+  g.beginPath();
+  g.roundRect(960, 568, 60, 32, 16);
+  g.fill();
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.arc(1004, 584, 12, 0, Math.PI * 2);
+  g.fill();
   // Save button (pressed state after the click at 1.6 s)
   const pressed = t >= 1.6 && t < 2.1;
   const saved = t >= 2.1 && t < 3.0;
   g.fillStyle = pressed ? '#a8701f' : '#c8862a';
-  g.beginPath(); g.roundRect(1060, 690, 240, 60, 14); g.fill();
-  g.fillStyle = '#1a1406'; g.font = '650 20px -apple-system, system-ui, sans-serif';
-  g.fillText(saved ? tx.saved : tx.save, saved ? (lang === 'en' ? 1135 : 1120) : (lang === 'en' ? 1115 : 1100), 728);
+  g.beginPath();
+  g.roundRect(1060, 690, 240, 60, 14);
+  g.fill();
+  g.fillStyle = '#1a1406';
+  g.font = '650 20px -apple-system, system-ui, sans-serif';
+  g.fillText(saved ? tx.saved : tx.save, saved ? (lang === 'en' ? 1135 : 1120) : lang === 'en' ? 1115 : 1100, 728);
   // Subtle live element so frames differ.
-  g.fillStyle = '#9a9ca3'; g.font = '400 14px ui-monospace, monospace';
+  g.fillStyle = '#9a9ca3';
+  g.font = '400 14px ui-monospace, monospace';
   g.fillText(`${tx.sync} ${(t * 1000).toFixed(0).padStart(5, '0')} ms`, 300, 860);
 }
 
@@ -140,11 +205,17 @@ function drawCamera(g: CanvasRenderingContext2D, w: number, h: number, t: number
   g.fillRect(0, 0, w, h);
   const bob = Math.sin(t * 2.2) * 6;
   g.fillStyle = '#c9a78a';
-  g.beginPath(); g.ellipse(w / 2, h * 0.44 + bob, h * 0.17, h * 0.21, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath();
+  g.ellipse(w / 2, h * 0.44 + bob, h * 0.17, h * 0.21, 0, 0, Math.PI * 2);
+  g.fill();
   g.fillStyle = '#2d3a4c';
-  g.beginPath(); g.ellipse(w / 2, h * 1.02 + bob, h * 0.42, h * 0.3, 0, Math.PI, 0); g.fill();
+  g.beginPath();
+  g.ellipse(w / 2, h * 1.02 + bob, h * 0.42, h * 0.3, 0, Math.PI, 0);
+  g.fill();
   g.fillStyle = '#3b3027';
-  g.beginPath(); g.ellipse(w / 2, h * 0.3 + bob, h * 0.18, h * 0.09, 0, Math.PI, 0); g.fill();
+  g.beginPath();
+  g.ellipse(w / 2, h * 0.3 + bob, h * 0.18, h * 0.09, 0, Math.PI, 0);
+  g.fill();
 }
 
 /**
@@ -243,7 +314,7 @@ function drawCharacter(g: CanvasRenderingContext2D, w: number, h: number, t: num
     g.fill();
   }
   // Eyes, blinking for 0.14 s every 3.3 s.
-  const blink = (t % 3.3) > 3.16 ? 0.12 : 1;
+  const blink = t % 3.3 > 3.16 ? 0.12 : 1;
   const eyeY = R * 0.06;
   g.fillStyle = ink;
   for (const side of [-1, 1]) {
@@ -321,10 +392,18 @@ async function encodeVideo(width: number, height: number, frames: number, draw: 
   // A machine without a hardware H.264 encoder (a Windows CI runner) gets VP9 in the same MP4
   // container; only the hardware encoder is ever asked (never OpenH264).
   const vp8 = FIXTURE_MIME === 'video/webm';
-  const h264 = PATENT_POOL_CODECS && !vp8 && (await VideoEncoder.isConfigSupported({ codec: 'avc1.640028', width, height, bitrate: 8e6, framerate: FPS, hardwareAcceleration: 'prefer-hardware' }).then((s) => !!s.supported, () => false));
+  const h264 =
+    PATENT_POOL_CODECS &&
+    !vp8 &&
+    (await VideoEncoder.isConfigSupported({ codec: 'avc1.640028', width, height, bitrate: 8e6, framerate: FPS, hardwareAcceleration: 'prefer-hardware' }).then(
+      (s) => !!s.supported,
+      () => false,
+    ));
   const codec = h264 ? 'avc1.640028' : vp8 ? 'vp8' : 'vp09.00.41.08';
   const video: Mp4VideoConfig = h264 ? { codec: 'avc1', width, height } : { codec: 'vp09', width, height, codecString: codec };
-  const sink = async (d: Uint8Array, p: number | null) => { parts.push({ d: d.slice(), p }); };
+  const sink = async (d: Uint8Array, p: number | null) => {
+    parts.push({ d: d.slice(), p });
+  };
   const w = vp8 ? new WebmWriter({ video: { codec: 'V_VP8', width, height }, sink }) : new Mp4Writer({ video, sink });
   let chain = Promise.resolve();
   const enc = new VideoEncoder({
@@ -336,11 +415,15 @@ async function encodeVideo(width: number, height: number, frames: number, draw: 
       const key = c.type === 'key';
       chain = chain.then(() => (w instanceof WebmWriter ? w.addVideo(d, ts, key) : w.addVideo(d, ts, 1e6 / FPS, key)));
     },
-    error: (e) => { throw e; },
+    error: (e) => {
+      throw e;
+    },
   });
-  enc.configure(h264
-    ? { codec, width, height, bitrate: 8e6, framerate: FPS, avc: { format: 'avc' }, hardwareAcceleration: 'prefer-hardware' }
-    : { codec, width, height, bitrate: 8e6, framerate: FPS });
+  enc.configure(
+    h264
+      ? { codec, width, height, bitrate: 8e6, framerate: FPS, avc: { format: 'avc' }, hardwareAcceleration: 'prefer-hardware' }
+      : { codec, width, height, bitrate: 8e6, framerate: FPS },
+  );
   for (let i = 0; i < frames; i++) {
     draw(g, i / FPS);
     const f = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
@@ -358,7 +441,12 @@ async function encodeTone(seconds: number): Promise<Uint8Array> {
   const parts: { d: Uint8Array; p: number | null }[] = [];
   // Opus in MP4, like the macOS recorder's mic.m4a / system.m4a.
   const audio: { codec: 'opus'; sampleRate: number; channels: number; description?: Uint8Array } = { codec: 'opus', sampleRate: 48000, channels: 1 };
-  const w = new Mp4Writer({ audio, sink: async (d, p) => { parts.push({ d: d.slice(), p }); } });
+  const w = new Mp4Writer({
+    audio,
+    sink: async (d, p) => {
+      parts.push({ d: d.slice(), p });
+    },
+  });
   let chain = Promise.resolve();
   const enc = new AudioEncoder({
     output: (c, meta) => {
@@ -369,7 +457,9 @@ async function encodeTone(seconds: number): Promise<Uint8Array> {
       const dur = c.duration ?? 20000;
       chain = chain.then(() => w.addAudio(d, ts, dur));
     },
-    error: (e) => { throw e; },
+    error: (e) => {
+      throw e;
+    },
   });
   enc.configure({ codec: 'opus', sampleRate: 48000, numberOfChannels: 1, bitrate: 96000 });
   const n = Math.round(seconds * 48000);
@@ -390,10 +480,18 @@ async function encodeTone(seconds: number): Promise<Uint8Array> {
 function assemble(parts: { d: Uint8Array; p: number | null }[]): Uint8Array {
   let size = 0;
   let pos = 0;
-  for (const x of parts) { const at = x.p ?? pos; size = Math.max(size, at + x.d.length); if (x.p === null) pos += x.d.length; }
+  for (const x of parts) {
+    const at = x.p ?? pos;
+    size = Math.max(size, at + x.d.length);
+    if (x.p === null) pos += x.d.length;
+  }
   const out = new Uint8Array(size);
   pos = 0;
-  for (const x of parts) { const at = x.p ?? pos; out.set(x.d, at); if (x.p === null) pos += x.d.length; }
+  for (const x of parts) {
+    const at = x.p ?? pos;
+    out.set(x.d, at);
+    if (x.p === null) pos += x.d.length;
+  }
   return out;
 }
 
@@ -422,8 +520,14 @@ export async function synthesizeRecording(seconds = 8, lang: FixtureLang = 'es',
     encodeTone(seconds),
   ]);
   return {
-    screen, camera: cameraFile, videoMime: FIXTURE_MIME, mic, cursorLog: cursorLogFor(seconds), durationMs: seconds * 1000,
-    screenSize: { width: W, height: H }, cameraSize: { width: 1280, height: 720 },
+    screen,
+    camera: cameraFile,
+    videoMime: FIXTURE_MIME,
+    mic,
+    cursorLog: cursorLogFor(seconds),
+    durationMs: seconds * 1000,
+    screenSize: { width: W, height: H },
+    cameraSize: { width: 1280, height: 720 },
     secretRegion: { x: 336 / W, y: 344 / H, w: 688 / W, h: 62 / H },
   };
 }
@@ -468,10 +572,20 @@ export async function recordLikeBrowser(seconds = 8): Promise<SyntheticRecording
       : { mimeType, audioBitsPerSecond: bits };
     const r = new MediaRecorder(stream, opts);
     const chunks: Blob[] = [];
-    r.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-    const done = new Promise<Uint8Array>((res) => { r.onstop = async () => res(new Uint8Array(await new Blob(chunks).arrayBuffer())); });
+    r.ondataavailable = (e) => {
+      if (e.data.size > 0) chunks.push(e.data);
+    };
+    const done = new Promise<Uint8Array>((res) => {
+      r.onstop = async () => res(new Uint8Array(await new Blob(chunks).arrayBuffer()));
+    });
     r.start(1000);
-    return { stop: () => { r.stop(); for (const t of stream.getTracks()) t.stop(); return done; } };
+    return {
+      stop: () => {
+        r.stop();
+        for (const t of stream.getTracks()) t.stop();
+        return done;
+      },
+    };
   };
   const recorders = [
     record(screen.captureStream(60), videoMime, 8e6, true),
@@ -487,10 +601,17 @@ export async function recordLikeBrowser(seconds = 8): Promise<SyntheticRecording
   await new Promise<void>((done) => {
     const timer = setInterval(() => {
       const t = (performance.now() - t0) / 1000;
-      if (t >= seconds) { clearInterval(timer); done(); return; }
+      if (t >= seconds) {
+        clearInterval(timer);
+        done();
+        return;
+      }
       drawCamera(cg, CW, CH, t);
       const step = Math.floor(t / 0.4) + TARGETS.filter((g) => g.t <= t).length * 1000;
-      if (step !== lastStep) { lastStep = step; drawScreen(sg, t); }
+      if (step !== lastStep) {
+        lastStep = step;
+        drawScreen(sg, t);
+      }
     }, 1000 / 30);
   });
   const durationMs = performance.now() - t0;
@@ -498,9 +619,17 @@ export async function recordLikeBrowser(seconds = 8): Promise<SyntheticRecording
   osc.stop();
   await audio.close();
   return {
-    screen: screenFile!, camera: cameraFile!, videoMime: 'video/webm', mic: mic!, micMime: 'audio/webm', screenFps: 60, backend: 'web',
-    cursorLog: cursorLogFor(durationMs / 1000), durationMs,
-    screenSize: { width: SW, height: SH }, cameraSize: { width: CW, height: CH },
+    screen: screenFile!,
+    camera: cameraFile!,
+    videoMime: 'video/webm',
+    mic: mic!,
+    micMime: 'audio/webm',
+    screenFps: 60,
+    backend: 'web',
+    cursorLog: cursorLogFor(durationMs / 1000),
+    durationMs,
+    screenSize: { width: SW, height: SH },
+    cameraSize: { width: CW, height: CH },
     secretRegion: { x: 336 / W, y: 344 / H, w: 688 / W, h: 62 / H },
   };
 }
@@ -511,7 +640,9 @@ export async function recordLikeBrowser(seconds = 8): Promise<SyntheticRecording
  * The interface test exports it and measures the square in the exported frame (uitest.ts).
  */
 export const KNOWN_SQUARE = { screenW: 1024, screenH: 768, x: 392, y: 264, size: 240, frame: 20 } as const;
-export async function synthesizeSquareScreen(seconds = 3): Promise<{ screen: Uint8Array; videoMime: 'video/mp4' | 'video/webm'; width: number; height: number }> {
+export async function synthesizeSquareScreen(
+  seconds = 3,
+): Promise<{ screen: Uint8Array; videoMime: 'video/mp4' | 'video/webm'; width: number; height: number }> {
   const { screenW: w, screenH: h, x, y, size, frame } = KNOWN_SQUARE;
   const screen = await encodeVideo(w, h, Math.round(seconds * FPS), (g) => {
     g.fillStyle = '#284670';

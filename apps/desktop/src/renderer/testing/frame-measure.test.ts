@@ -7,14 +7,28 @@ import { colorDistance, darkBands, findSquare, isFound, meanColor, type Pixels }
 type RGB = [number, number, number];
 function frame(w: number, h: number, paint: (x: number, y: number) => RGB): Pixels {
   const data = new Uint8ClampedArray(w * h * 4);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = paint(x, y); const i = (y * w + x) * 4; data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = 255; }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const c = paint(x, y);
+      const i = (y * w + x) * 4;
+      data[i] = c[0];
+      data[i + 1] = c[1];
+      data[i + 2] = c[2];
+      data[i + 3] = 255;
+    }
   return { data, width: w, height: h };
 }
 // A busy desktop: blue-grey ground with light "text" stripes, a bit of noise.
 const noise = (x: number, y: number) => ((x * 7919 + y * 104729) % 17) - 8;
 const desktop = (x: number, y: number): RGB => (y % 14 < 2 && x % 90 < 60 ? [220 + noise(x, y), 220, 220] : [40 + noise(x, y), 70, 110 + noise(y, x)]);
 /** The driver's square on a 1024×768 screen drawn into a w×h frame (stretched to fill it). */
-function withSquare(w: number, h: number, colour: RGB, ground = desktop, framed = true): { p: Pixels; near: { cx: number; cy: number; fw: number; fh: number }; box: { fx: number; fy: number; fw: number; fh: number } } {
+function withSquare(
+  w: number,
+  h: number,
+  colour: RGB,
+  ground = desktop,
+  framed = true,
+): { p: Pixels; near: { cx: number; cy: number; fw: number; fh: number }; box: { fx: number; fy: number; fw: number; fh: number } } {
   const sx = w / 1024;
   const sy = h / 768;
   const sq = { x: 392, y: 264, s: 240 };
@@ -31,7 +45,7 @@ function withSquare(w: number, h: number, colour: RGB, ground = desktop, framed 
 }
 
 describe('findSquare', () => {
-  it('finds the driver square on a desktop in a frame of the screen\'s shape, at its place and size', () => {
+  it("finds the driver square on a desktop in a frame of the screen's shape, at its place and size", () => {
     const { p, near, box } = withSquare(1024, 768, [255, 0, 255]);
     const f = findSquare(p, near);
     expect(isFound(f)).toBe(true);
@@ -63,7 +77,7 @@ describe('findSquare', () => {
     expect(isFound(f)).toBe(false);
   });
 
-  it('does not take the fake capture pattern\'s wedge on green for the square (run 9)', () => {
+  it("does not take the fake capture pattern's wedge on green for the square (run 9)", () => {
     // Green ground, a light green wedge (quarter disc) in the middle, light green corner squares.
     const p = frame(960, 540, (x, y) => {
       const dx = x - 480;
@@ -76,7 +90,7 @@ describe('findSquare', () => {
     expect(isFound(f)).toBe(false);
   });
 
-  it('wants the black frame: a magenta square straight on the desktop is not the driver\'s', () => {
+  it("wants the black frame: a magenta square straight on the desktop is not the driver's", () => {
     const { p, near } = withSquare(1024, 768, [255, 0, 255], desktop, false);
     expect(isFound(findSquare(p, near))).toBe(false);
   });

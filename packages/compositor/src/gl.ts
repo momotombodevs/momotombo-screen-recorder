@@ -23,7 +23,11 @@ export class Program {
   private locs = new Map<string, WebGLUniformLocation | null>();
   private types = new Map<string, number>();
 
-  constructor(private readonly gl: GL, vs: string, fs: string) {
+  constructor(
+    private readonly gl: GL,
+    vs: string,
+    fs: string,
+  ) {
     const p = gl.createProgram();
     if (!p) throw new GLError('No se pudo crear el programa');
     const v = compile(gl, gl.VERTEX_SHADER, vs);
@@ -64,10 +68,17 @@ export class Program {
     }
     const arr = value as ArrayLike<number>;
     switch (arr.length) {
-      case 2: gl.uniform2f(loc, arr[0]!, arr[1]!); break;
-      case 3: gl.uniform3f(loc, arr[0]!, arr[1]!, arr[2]!); break;
-      case 4: gl.uniform4f(loc, arr[0]!, arr[1]!, arr[2]!, arr[3]!); break;
-      default: gl.uniform1fv(loc, arr as Float32Array);
+      case 2:
+        gl.uniform2f(loc, arr[0]!, arr[1]!);
+        break;
+      case 3:
+        gl.uniform3f(loc, arr[0]!, arr[1]!, arr[2]!);
+        break;
+      case 4:
+        gl.uniform4f(loc, arr[0]!, arr[1]!, arr[2]!, arr[3]!);
+        break;
+      default:
+        gl.uniform1fv(loc, arr as Float32Array);
     }
     return this;
   }
@@ -135,7 +146,11 @@ export class RenderTarget implements Target {
 
 export function hexToRgba(hex: string, alpha = 1): [number, number, number, number] {
   let h = hex.replace('#', '').trim();
-  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  if (h.length === 3)
+    h = h
+      .split('')
+      .map((c) => c + c)
+      .join('');
   const n = Number.parseInt(h.slice(0, 6), 16);
   if (!Number.isFinite(n)) return [0, 0, 0, alpha];
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, alpha];

@@ -1,23 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks as sec } from '@momotombo/timing';
 import {
-  History, TEXT_ANIMATION_KINDS, graphemes, TEXT_PRESETS, TEXT_PRESET_IDS, addRecording, addText, conflictsFor, createProject, evaluate, laneRange,
-  applyTextPreset, freeTextPosition, parseProject, placeItem, removeText, updateTextLook, removeTimelineRange, resolveOverlaps, serializeProject, textAnimationAt, updateText,
-  type NewText, type Project, type Recording, type TextAnimationKind,
+  History,
+  TEXT_ANIMATION_KINDS,
+  graphemes,
+  TEXT_PRESETS,
+  TEXT_PRESET_IDS,
+  addRecording,
+  addText,
+  conflictsFor,
+  createProject,
+  evaluate,
+  laneRange,
+  applyTextPreset,
+  freeTextPosition,
+  parseProject,
+  placeItem,
+  removeText,
+  updateTextLook,
+  removeTimelineRange,
+  resolveOverlaps,
+  serializeProject,
+  textAnimationAt,
+  updateText,
+  type NewText,
+  type Project,
+  type Recording,
+  type TextAnimationKind,
 } from './index';
 
 function rec(): Recording {
   return {
-    id: 'r1', createdAt: '2026-11-17T00:00:00Z', duration: sec(10),
+    id: 'r1',
+    createdAt: '2026-11-17T00:00:00Z',
+    duration: sec(10),
     sources: { screen: { kind: 'screen', file: 'media/s.mp4', mime: 'video/mp4', width: 1920, height: 1080, fps: 30, startOffset: 0, duration: sec(10) } },
-    capture: { backend: 'native-macos', platform: 'test', target: { kind: 'display', label: 'Screen', bounds: { x: 0, y: 0, w: 1920, h: 1080 }, scaleFactor: 1 }, cursorInFrames: false, hasClicks: false },
-    syncOffsets: {}, markers: [],
+    capture: {
+      backend: 'native-macos',
+      platform: 'test',
+      target: { kind: 'display', label: 'Screen', bounds: { x: 0, y: 0, w: 1920, h: 1080 }, scaleFactor: 1 },
+      cursorInFrames: false,
+      hasClicks: false,
+    },
+    syncOffsets: {},
+    markers: [],
   };
 }
 
 const base = () => addRecording(createProject('Text'), rec());
 const text = (start: number, end: number, extra: Partial<NewText> = {}): NewText => ({
-  recordingId: 'r1', start: sec(start), end: sec(end), origin: 'manual', text: 'Hello', ...TEXT_PRESETS.title, ...extra,
+  recordingId: 'r1',
+  start: sec(start),
+  end: sec(end),
+  origin: 'manual',
+  text: 'Hello',
+  ...TEXT_PRESETS.title,
+  ...extra,
 });
 const withText = (extra: Partial<NewText> = {}, start = 2, end = 6): Project => addText(base(), text(start, end, extra)).project;
 const reparse = (p: Project, edit: (json: Record<string, unknown>) => void = () => {}) => {
@@ -30,7 +68,9 @@ const firstText = (json: Record<string, unknown>) => (json.texts as Record<strin
 describe('text items in project files', () => {
   it('opens a project saved before texts existed, with no texts and nothing else changed', () => {
     const p = base();
-    const reopened = reparse(p, (json) => { delete json.texts; });
+    const reopened = reparse(p, (json) => {
+      delete json.texts;
+    });
     expect(reopened.texts).toEqual([]);
     expect({ ...reopened, updatedAt: '' }).toEqual({ ...reparse(p), updatedAt: '' });
   });
@@ -42,18 +82,90 @@ describe('text items in project files', () => {
   });
 
   it.each([
-    ['an unknown animation kind', (t: Record<string, unknown>) => { t.enter = { kind: 'spin', duration: sec(0.3) }; }, 'texts[0].enter.kind'],
-    ['an unknown anchor', (t: Record<string, unknown>) => { t.anchor = 'middle'; }, 'texts[0].anchor'],
-    ['a font size above the limit', (t: Record<string, unknown>) => { t.fontSize = 0.5; }, 'texts[0].fontSize'],
-    ['a position off the canvas', (t: Record<string, unknown>) => { t.position = { x: 1.2, y: 0.5 }; }, 'texts[0].position.x'],
-    ['a weight that is not offered', (t: Record<string, unknown>) => { t.fontWeight = 650; }, 'texts[0].fontWeight'],
-    ['a colour that is not #rrggbb', (t: Record<string, unknown>) => { t.color = 'red'; }, 'texts[0].color'],
-    ['empty text', (t: Record<string, unknown>) => { t.text = '  \n'; }, 'texts[0].text'],
-    ['text over 500 characters', (t: Record<string, unknown>) => { t.text = 'x'.repeat(501); }, 'texts[0].text'],
-    ['a background opacity above 1', (t: Record<string, unknown>) => { t.background = { color: '#000000', opacity: 1.5, padding: 0.3, radius: 0.2 }; }, 'texts[0].background.opacity'],
-    ['a stroke wider than allowed', (t: Record<string, unknown>) => { t.stroke = { color: '#000000', width: 1 }; }, 'texts[0].stroke.width'],
-    ['an animation longer than 5 s', (t: Record<string, unknown>) => { t.exit = { kind: 'fade', duration: sec(6) }; }, 'texts[0].exit.duration'],
-    ['an empty range', (t: Record<string, unknown>) => { t.end = t.start; }, 'texts[0]'],
+    [
+      'an unknown animation kind',
+      (t: Record<string, unknown>) => {
+        t.enter = { kind: 'spin', duration: sec(0.3) };
+      },
+      'texts[0].enter.kind',
+    ],
+    [
+      'an unknown anchor',
+      (t: Record<string, unknown>) => {
+        t.anchor = 'middle';
+      },
+      'texts[0].anchor',
+    ],
+    [
+      'a font size above the limit',
+      (t: Record<string, unknown>) => {
+        t.fontSize = 0.5;
+      },
+      'texts[0].fontSize',
+    ],
+    [
+      'a position off the canvas',
+      (t: Record<string, unknown>) => {
+        t.position = { x: 1.2, y: 0.5 };
+      },
+      'texts[0].position.x',
+    ],
+    [
+      'a weight that is not offered',
+      (t: Record<string, unknown>) => {
+        t.fontWeight = 650;
+      },
+      'texts[0].fontWeight',
+    ],
+    [
+      'a colour that is not #rrggbb',
+      (t: Record<string, unknown>) => {
+        t.color = 'red';
+      },
+      'texts[0].color',
+    ],
+    [
+      'empty text',
+      (t: Record<string, unknown>) => {
+        t.text = '  \n';
+      },
+      'texts[0].text',
+    ],
+    [
+      'text over 500 characters',
+      (t: Record<string, unknown>) => {
+        t.text = 'x'.repeat(501);
+      },
+      'texts[0].text',
+    ],
+    [
+      'a background opacity above 1',
+      (t: Record<string, unknown>) => {
+        t.background = { color: '#000000', opacity: 1.5, padding: 0.3, radius: 0.2 };
+      },
+      'texts[0].background.opacity',
+    ],
+    [
+      'a stroke wider than allowed',
+      (t: Record<string, unknown>) => {
+        t.stroke = { color: '#000000', width: 1 };
+      },
+      'texts[0].stroke.width',
+    ],
+    [
+      'an animation longer than 5 s',
+      (t: Record<string, unknown>) => {
+        t.exit = { kind: 'fade', duration: sec(6) };
+      },
+      'texts[0].exit.duration',
+    ],
+    [
+      'an empty range',
+      (t: Record<string, unknown>) => {
+        t.end = t.start;
+      },
+      'texts[0]',
+    ],
   ])('rejects %s, naming the field', (_, edit, field) => {
     expect(() => reparse(withText(), (json) => edit(firstText(json)))).toThrow(field);
   });
@@ -61,7 +173,11 @@ describe('text items in project files', () => {
 
 describe('text animation', () => {
   const item = (enter: TextAnimationKind, exit: TextAnimationKind = 'none') => ({
-    start: sec(2), end: sec(6), text: 'Hola mundo', enter: { kind: enter, duration: sec(0.5) }, exit: { kind: exit, duration: sec(0.5) },
+    start: sec(2),
+    end: sec(6),
+    text: 'Hola mundo',
+    enter: { kind: enter, duration: sec(0.5) },
+    exit: { kind: exit, duration: sec(0.5) },
   });
 
   it('is absent before start and at end, for every kind', () => {
@@ -147,15 +263,26 @@ describe('text layers in the render plan', () => {
   it('is not moved by a zoom on the screen', () => {
     const plain = withText();
     const zoomed = placeItem(plain, 'zooms', {
-      recordingId: 'r1', start: sec(1), end: sec(8), origin: 'manual', mode: 'region', center: { x: 0.2, y: 0.2 }, scale: 3,
-      enter: { duration: 0, easing: { kind: 'instant' } }, exit: { duration: 0, easing: { kind: 'instant' } },
+      recordingId: 'r1',
+      start: sec(1),
+      end: sec(8),
+      origin: 'manual',
+      mode: 'region',
+      center: { x: 0.2, y: 0.2 },
+      scale: 3,
+      enter: { duration: 0, easing: { kind: 'instant' } },
+      exit: { duration: 0, easing: { kind: 'instant' } },
     });
     if (!zoomed.ok) throw new Error('zoom not placed');
     expect(evaluate(zoomed.project, sec(4)).texts).toEqual(evaluate(plain, sec(4)).texts);
   });
 
   it('turns em lengths into pixels at the output size', () => {
-    const p = withText({ fontSize: 0.05, background: { color: '#000000', opacity: 0.5, padding: 0.5, radius: 0.25 }, stroke: { color: '#000000', width: 0.1 } });
+    const p = withText({
+      fontSize: 0.05,
+      background: { color: '#000000', opacity: 0.5, padding: 0.5, radius: 0.25 },
+      stroke: { color: '#000000', width: 0.1 },
+    });
     const [layer] = evaluate(p, sec(4)).texts;
     expect(layer!.fontSize).toBeCloseTo(54);
     expect(layer!.background!.padding).toBeCloseTo(27);
@@ -199,7 +326,14 @@ describe('text placement and commands', () => {
     const p = withText({ text: 'Mine', position: { x: 0.3, y: 0.4 }, background: { color: '#123456', opacity: 1, padding: 0.3, radius: 0.1 } });
     const [before] = p.texts;
     const [after] = applyTextPreset(p, before!.id, 'title').texts;
-    expect(after).toMatchObject({ text: 'Mine', start: before!.start, end: before!.end, position: { x: 0.3, y: 0.4 }, fontWeight: 800, shadow: TEXT_PRESETS.title.shadow });
+    expect(after).toMatchObject({
+      text: 'Mine',
+      start: before!.start,
+      end: before!.end,
+      position: { x: 0.3, y: 0.4 },
+      fontWeight: 800,
+      shadow: TEXT_PRESETS.title.shadow,
+    });
     expect(after).not.toHaveProperty('background');
   });
 
@@ -207,7 +341,8 @@ describe('text placement and commands', () => {
     const p = withText({ background: { color: '#123456', opacity: 1, padding: 0.3, radius: 0.1 } });
     const id = p.texts[0]!.id;
     expect(updateTextLook(p, id, { background: { opacity: 0.5 }, color: '#00FF00' }).texts[0]).toMatchObject({
-      color: '#00FF00', background: { color: '#123456', opacity: 0.5, padding: 0.3, radius: 0.1 },
+      color: '#00FF00',
+      background: { color: '#123456', opacity: 0.5, padding: 0.3, radius: 0.1 },
     });
     expect(updateTextLook(p, id, { background: null }).texts[0]).not.toHaveProperty('background');
   });

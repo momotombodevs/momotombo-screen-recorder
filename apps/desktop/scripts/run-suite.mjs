@@ -39,10 +39,15 @@ const SUITES = {
 const args = process.argv.slice(2).filter((a) => a !== '--');
 const suite = args[0];
 if (!suite || !(suite in SUITES)) {
-  console.error(`Usage: node scripts/run-suite.mjs <${Object.keys(SUITES).join('|')}> [--app package] [--out folder] [--timeout min] [--label name] [--baseline file] [--no-build]`);
+  console.error(
+    `Usage: node scripts/run-suite.mjs <${Object.keys(SUITES).join('|')}> [--app package] [--out folder] [--timeout min] [--label name] [--baseline file] [--no-build]`,
+  );
   process.exit(2);
 }
-const after = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] ?? null : null; };
+const after = (flag) => {
+  const i = args.indexOf(flag);
+  return i >= 0 ? (args[i + 1] ?? null) : null;
+};
 const perfDir = join(appDir, 'out', 'perf');
 const shotsOut = join(repo, 'docs', 'screenshots');
 
@@ -60,7 +65,16 @@ if (suite === 'perf' && after('--baseline')) {
   const arg = after('--baseline');
   const file = existsSync(arg) ? resolve(arg) : join(perfDir, `${arg.replace(/\.json$/, '')}.json`);
   if (!existsSync(file)) {
-    console.error(`Baseline file not found: ${arg} (files in ${shown(perfDir)}/: ${existsSync(perfDir) ? readdirSync(perfDir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).join(', ') : 'none'})`);
+    console.error(
+      `Baseline file not found: ${arg} (files in ${shown(perfDir)}/: ${
+        existsSync(perfDir)
+          ? readdirSync(perfDir)
+              .filter((f) => f.endsWith('.json'))
+              .map((f) => f.slice(0, -5))
+              .join(', ')
+          : 'none'
+      })`,
+    );
     process.exit(2);
   }
   if (file === join(perfDir, `${label}.json`)) {
@@ -114,10 +128,17 @@ async function runApp(file, extraEnv = {}) {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let out = '';
-  child.stdout.on('data', (d) => { out += d; }); // the report itself is read from the file
-  child.stderr.on('data', (d) => { out += d; });
+  child.stdout.on('data', (d) => {
+    out += d;
+  }); // the report itself is read from the file
+  child.stderr.on('data', (d) => {
+    out += d;
+  });
   let stopped = false;
-  const killer = setTimeout(() => { stopped = true; child.kill(); }, timeoutMin * 60_000);
+  const killer = setTimeout(() => {
+    stopped = true;
+    child.kill();
+  }, timeoutMin * 60_000);
   const exit = await new Promise((res) => child.on('exit', (c) => res(c ?? 1)));
   clearTimeout(killer);
   return { code: exit, log: out, timedOut: stopped };
@@ -141,7 +162,10 @@ function keep(extra = {}) {
   copyFileSync(logFile, join(outDir, `${suite}-app.log`));
   if (existsSync(reportFile)) copyFileSync(reportFile, join(outDir, `${suite}-report.json`));
   if (existsSync(shotsDir)) cpSync(shotsDir, join(outDir, `${suite}-shots`), { recursive: true });
-  writeFileSync(join(outDir, `${suite}-run.json`), `${JSON.stringify({ suite, app: packaged ? 'packaged' : 'development', platform: process.platform, arch: process.arch, exitCode: code, timedOut, seconds: Math.round((Date.now() - t0) / 1000), openH264Lines, ...extra }, null, 1)}\n`);
+  writeFileSync(
+    join(outDir, `${suite}-run.json`),
+    `${JSON.stringify({ suite, app: packaged ? 'packaged' : 'development', platform: process.platform, arch: process.arch, exitCode: code, timedOut, seconds: Math.round((Date.now() - t0) / 1000), openH264Lines, ...extra }, null, 1)}\n`,
+  );
 }
 
 if (!existsSync(reportFile)) {
@@ -161,7 +185,9 @@ if (suite === 'ui' && !args.includes('--single') && !process.env.MOMOTOMBO_UITES
   log += `\n--- WebM fallback (forced) ---\n${r.log}`;
   writeFileSync(logFile, log);
   openH264Lines += r.log.split('\n').filter((l) => l.includes('[OpenH264]')).length;
-  const extra = existsSync(second) ? JSON.parse(readFileSync(second, 'utf8')) : { ok: false, checks: [{ name: 'no report written', ok: false, detail: `exit code ${r.code}` }] };
+  const extra = existsSync(second)
+    ? JSON.parse(readFileSync(second, 'utf8'))
+    : { ok: false, checks: [{ name: 'no report written', ok: false, detail: `exit code ${r.code}` }] };
   report.checks = [...(report.checks ?? []), ...(extra.checks ?? []).map((c) => ({ ...c, name: `WebM fallback (forced): ${c.name}` }))];
   report.ok = report.ok && extra.ok;
   report.fallbackPass = { ok: extra.ok, exportFacts: extra.exportFacts ?? null, mp4Unavailable: extra.mp4Unavailable ?? null };
@@ -172,12 +198,17 @@ const pad = (s, n) => String(s) + ' '.repeat(Math.max(0, n - [...String(s)].leng
 const padL = (s, n) => ' '.repeat(Math.max(0, n - [...String(s)].length)) + String(s);
 const num = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(Math.abs(v) < 10 ? 2 : 1));
 
-console.log(`\n${SUITES[suite].title} · ${packaged ? 'packaged app' : 'development Electron'} · distribution ${report.dist ?? process.env.MOMOTOMBO_DIST ?? 'mp4'}${report.gpu ? ` · ${report.gpu}` : ''}`);
+console.log(
+  `\n${SUITES[suite].title} · ${packaged ? 'packaged app' : 'development Electron'} · distribution ${report.dist ?? process.env.MOMOTOMBO_DIST ?? 'mp4'}${report.gpu ? ` · ${report.gpu}` : ''}`,
+);
 
 if (suite === 'perf') {
   if (baseline) {
-    console.log(`Baseline: ${baseline.label ?? basename(baseline.file, '.json')} (${baseline.at?.slice(0, 16).replace('T', ' ') ?? '?'}, distribution ${baseline.dist ?? '?'})`);
-    if (baseline.dist && baseline.dist !== (process.env.MOMOTOMBO_DIST ?? 'mp4')) console.log('  Warning: the baseline was measured with another distribution.');
+    console.log(
+      `Baseline: ${baseline.label ?? basename(baseline.file, '.json')} (${baseline.at?.slice(0, 16).replace('T', ' ') ?? '?'}, distribution ${baseline.dist ?? '?'})`,
+    );
+    if (baseline.dist && baseline.dist !== (process.env.MOMOTOMBO_DIST ?? 'mp4'))
+      console.log('  Warning: the baseline was measured with another distribution.');
   }
   const before = new Map();
   for (const sc of baseline?.scenarios ?? []) for (const x of sc.metrics) before.set(`${sc.name}|${x.name}`, x.value);
@@ -193,7 +224,7 @@ if (suite === 'perf') {
         const pct = b !== 0 ? ` (${d >= 0 ? '+' : ''}${((d / b) * 100).toFixed(0)}%)` : '';
         // Changes under 5 %, or under 1 ms, are measurement noise on a desktop machine and are not judged.
         const judged = x.better && d !== 0 && (b === 0 || Math.abs(d / b) >= 0.05) && !(x.unit === 'ms' && Math.abs(d) < 1);
-        const good = judged ? ((x.better === 'lower') === (d < 0)) : null;
+        const good = judged ? (x.better === 'lower') === d < 0 : null;
         if (good === true) better++;
         if (good === false) worse++;
         line += ` before ${padL(num(b), 10)}${pad(pct, 9)}${good === null ? '' : good ? '  ✓ better' : '  ✗ worse'}`;
@@ -251,21 +282,38 @@ report.captureShape = log.split('\n').flatMap((l) => {
   let j = m[1];
   // Chromium's console line ends with `", source: …`; keep the JSON object only.
   for (let end = j.length; end > 0; end = j.lastIndexOf('}', end - 1)) {
-    try { return [JSON.parse(j.slice(0, end + 1))]; } catch { /* shorter */ }
+    try {
+      return [JSON.parse(j.slice(0, end + 1))];
+    } catch {
+      /* shorter */
+    }
   }
   return [];
 });
 // Chromium's own lines about WebGL contexts and the GPU process (a lost context's cause: the
 // per-page context limit, a GPU process crash or reset). At most 30, for the report.
-report.gpuLog = log.split('\n').filter((l) => /Too many active WebGL contexts|WebGL.*(lost|CONTEXT_LOST)|GPU process (exited|crashed|isn't usable)|GpuProcessHost|DXGI_ERROR|device (removed|reset)|lost context/i.test(l)).slice(0, 30).map((l) => l.slice(0, 300));
+report.gpuLog = log
+  .split('\n')
+  .filter((l) =>
+    /Too many active WebGL contexts|WebGL.*(lost|CONTEXT_LOST)|GPU process (exited|crashed|isn't usable)|GpuProcessHost|DXGI_ERROR|device (removed|reset)|lost context/i.test(
+      l,
+    ),
+  )
+  .slice(0, 30)
+  .map((l) => l.slice(0, 300));
 // Part of every suite's verdict: a run that started OpenH264 fails, whatever the app reported.
-report.checks = [...(report.checks ?? []), { name: 'OpenH264 never started (no [OpenH264] line in the app log)', ok: openH264Lines === 0, detail: `${openH264Lines} lines` }];
+report.checks = [
+  ...(report.checks ?? []),
+  { name: 'OpenH264 never started (no [OpenH264] line in the app log)', ok: openH264Lines === 0, detail: `${openH264Lines} lines` },
+];
 report.ok = report.ok && openH264Lines === 0;
 // The report kept with --out is this one, with the OpenH264 check and the capture-shape lines.
 writeFileSync(reportFile, `${JSON.stringify(report, null, 1)}\n`);
 if (report.checks?.length) console.log('');
 for (const c of report.checks ?? []) {
-  console.log(`${c.ok ? '  ✓' : c.known ? '  ⚠' : '  ✗'} ${c.name}${c.detail ? `  — ${c.detail}` : ''}${c.ms ? `  (${Math.round(c.ms)} ms)` : ''}${!c.ok && c.known ? `  [known issue: ${c.known}]` : ''}`);
+  console.log(
+    `${c.ok ? '  ✓' : c.known ? '  ⚠' : '  ✗'} ${c.name}${c.detail ? `  — ${c.detail}` : ''}${c.ms ? `  (${Math.round(c.ms)} ms)` : ''}${!c.ok && c.known ? `  [known issue: ${c.known}]` : ''}`,
+  );
 }
 if (report.error) console.error(`Error: ${report.error}`);
 const failed = (report.checks ?? []).filter((c) => !c.ok && !c.known).length;

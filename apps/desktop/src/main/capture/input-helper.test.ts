@@ -18,8 +18,15 @@ describe('pointer helper protocol', () => {
   });
 
   it('reads window bounds lines and rejects empty or malformed ones', () => {
-    expect(parseInputLine('{"type":"window","at":1,"now":1.1,"gx":-20,"gy":30,"w":800,"h":600}'))
-      .toEqual({ type: 'window', at: 1, now: 1.1, gx: -20, gy: 30, w: 800, h: 600 });
+    expect(parseInputLine('{"type":"window","at":1,"now":1.1,"gx":-20,"gy":30,"w":800,"h":600}')).toEqual({
+      type: 'window',
+      at: 1,
+      now: 1.1,
+      gx: -20,
+      gy: 30,
+      w: 800,
+      h: 600,
+    });
     expect(parseInputLine('{"type":"window","at":1,"now":1,"gx":0,"gy":0,"w":0,"h":600}')).toBeNull();
     expect(parseInputLine('{"type":"window","at":1,"now":1,"gx":0,"gy":0,"w":800}')).toBeNull();
     expect(parseInputLine('{"type":"window","at":1,"now":1,"gx":"0","gy":0,"w":800,"h":600}')).toBeNull();
@@ -78,7 +85,10 @@ describe('pointer helper process', () => {
     expect(windows.length).toBeGreaterThanOrEqual(1);
     await new Promise((r) => setTimeout(r, 200));
     await helper.stop();
-    expect(windows.map((w) => w.bounds)).toEqual([{ x: 100, y: 50, w: 800, h: 600 }, { x: 150, y: 50, w: 800, h: 600 }]);
+    expect(windows.map((w) => w.bounds)).toEqual([
+      { x: 100, y: 50, w: 800, h: 600 },
+      { x: 150, y: 50, w: 800, h: 600 },
+    ]);
     // Written at uptime 1000.6 s, arrived at 2_000_005 ms: 1000.1 s → 500 ms earlier.
     expect(windows[0]!.atMs).toBeCloseTo(1_999_505, 6);
     expect(windows[1]!.atMs).toBeCloseTo(1_999_805, 6);

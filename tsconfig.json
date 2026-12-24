@@ -16,10 +16,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": [
-    "packages/*/src/**/*",
-    "apps/desktop/src/**/*",
-    "apps/desktop/vite.config.mts",
-    "vitest.config.ts"
-  ]
+  "include": ["packages/*/src/**/*", "apps/desktop/src/**/*", "apps/desktop/vite.config.mts", "vitest.config.ts"]
 }

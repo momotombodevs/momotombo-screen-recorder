@@ -6,7 +6,11 @@ import { probeWebmBytes, probeWebmFile, probeWebmFolder } from './webm-probe';
 
 // Minimal EBML writer for test files shaped like MediaRecorder output (live stream:
 // unknown-size Segment and Clusters, no duration, no index).
-const idBytes = (id: number) => { const out: number[] = []; for (let v = id; v > 0; v = Math.floor(v / 256)) out.unshift(v % 256); return out; };
+const idBytes = (id: number) => {
+  const out: number[] = [];
+  for (let v = id; v > 0; v = Math.floor(v / 256)) out.unshift(v % 256);
+  return out;
+};
 const sizeBytes = (n: number) => [0x10, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff]; // 4-byte vint
 const UNKNOWN = [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
 const el = (id: number, data: number[]) => [...idBytes(id), ...sizeBytes(data.length), ...data];
@@ -18,8 +22,17 @@ function stream(clusters: Array<{ at: number; blocks: number[] }>, opts: { width
   const track = opts.audio
     ? el(0xae, [...el(0xd7, [1]), ...el(0x83, [2]), ...el(0xe1, [...el(0xb5, [0x47, 0x3b, 0x80, 0x00]), ...el(0x9f, [1])])]) // 48000 Hz float32
     : el(0xae, [...el(0xd7, [1]), ...el(0x83, [1]), ...el(0xe0, [...el(0xb0, uint(opts.width ?? 1280, 2)), ...el(0xba, uint(720, 2))])]);
-  const out = [...el(0x1a45dfa3, [...el(0x4282, [...'webm'].map((c) => c.charCodeAt(0)))]), ...open(0x18538067),
-    ...el(0x1549a966, el(0x2ad7b1, uint(1_000_000, 3))), ...el(0x1654ae6b, track)];
+  const out = [
+    ...el(0x1a45dfa3, [
+      ...el(
+        0x4282,
+        [...'webm'].map((c) => c.charCodeAt(0)),
+      ),
+    ]),
+    ...open(0x18538067),
+    ...el(0x1549a966, el(0x2ad7b1, uint(1_000_000, 3))),
+    ...el(0x1654ae6b, track),
+  ];
   for (const c of clusters) {
     out.push(...open(0x1f43b675), ...el(0xe7, uint(c.at, 4)));
     for (const b of c.blocks) out.push(...block(b));
@@ -31,7 +44,12 @@ describe('WebM probe (MediaRecorder files, also cut off by a crash)', () => {
   const frames = (n: number, step: number) => Array.from({ length: n }, (_, i) => Math.round(i * step));
 
   it('measures unknown-size clusters: first to last block plus one frame', () => {
-    const b = new Uint8Array(stream([{ at: 0, blocks: frames(30, 33.333) }, { at: 1000, blocks: frames(30, 33.333) }]));
+    const b = new Uint8Array(
+      stream([
+        { at: 0, blocks: frames(30, 33.333) },
+        { at: 1000, blocks: frames(30, 33.333) },
+      ]),
+    );
     const p = probeWebmBytes(b)!;
     expect(p.kind).toBe('video');
     expect(p.width).toBe(1280);
@@ -42,7 +60,10 @@ describe('WebM probe (MediaRecorder files, also cut off by a crash)', () => {
   });
 
   it('ignores a block cut off at the end of the file', () => {
-    const whole = stream([{ at: 0, blocks: frames(30, 33.333) }, { at: 1000, blocks: frames(10, 33.333) }]);
+    const whole = stream([
+      { at: 0, blocks: frames(30, 33.333) },
+      { at: 1000, blocks: frames(10, 33.333) },
+    ]);
     const cut = new Uint8Array(whole.slice(0, whole.length - 50)); // inside the last block
     const p = probeWebmBytes(cut)!;
     expect(p.blocks).toBe(39);

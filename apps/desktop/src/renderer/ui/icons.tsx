@@ -53,9 +53,11 @@ export function Icon({ name, size = 18, style, className }: { name: IconName; si
   const fill = FILL[name];
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" className={className} style={style}>
-      {fill
-        ? <path d={fill} fill="currentColor" />
-        : <path d={STROKE[name]} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />}
+      {fill ? (
+        <path d={fill} fill="currentColor" />
+      ) : (
+        <path d={STROKE[name]} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      )}
     </svg>
   );
 }

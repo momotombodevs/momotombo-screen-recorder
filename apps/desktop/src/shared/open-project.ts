@@ -1,4 +1,4 @@
-export const OPEN_PROJECT_FLAG = "--open-project=";
+export const OPEN_PROJECT_FLAG = '--open-project=';
 
 export function projectIdFromArgv(argv: readonly string[]): string | null {
   const arg = argv.find((a) => a.startsWith(OPEN_PROJECT_FLAG));

@@ -8,26 +8,38 @@ const RATE = 48_000;
 
 function recording(): Recording {
   return {
-    id: 'r1', createdAt: '2026-10-16T00:00:00Z', duration: sec(4),
+    id: 'r1',
+    createdAt: '2026-10-16T00:00:00Z',
+    duration: sec(4),
     sources: {
       screen: { kind: 'screen', file: 'r1/screen.webm', mime: 'video/webm', width: 1920, height: 1080, fps: 30, startOffset: 0, duration: sec(4) },
       mic: { kind: 'mic', file: 'r1/mic.webm', mime: 'audio/webm', startOffset: 0, duration: sec(4) },
     },
-    capture: { backend: 'web', platform: 'test', target: { kind: 'display', label: 'Pantalla', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 2 }, cursorInFrames: false, hasClicks: false },
-    syncOffsets: {}, markers: [],
+    capture: {
+      backend: 'web',
+      platform: 'test',
+      target: { kind: 'display', label: 'Pantalla', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 2 },
+      cursorInFrames: false,
+      hasClicks: false,
+    },
+    syncOffsets: {},
+    markers: [],
   };
 }
 
 function fakeMic(state: 'ok' | 'corrupt' = 'ok') {
   const fetchMock = vi.fn(async () => ({ ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode(state).buffer }));
   vi.stubGlobal('fetch', fetchMock);
-  vi.stubGlobal('OfflineAudioContext', class {
-    async decodeAudioData(data: ArrayBuffer) {
-      if (new TextDecoder().decode(data) !== 'ok') throw new DOMException('bad', 'EncodingError');
-      const samples = Float32Array.from({ length: RATE * 4 }, (_, i) => 0.1 * Math.sin((2 * Math.PI * 1000 * i) / RATE));
-      return { sampleRate: RATE, numberOfChannels: 1, length: samples.length, getChannelData: () => samples };
-    }
-  });
+  vi.stubGlobal(
+    'OfflineAudioContext',
+    class {
+      async decodeAudioData(data: ArrayBuffer) {
+        if (new TextDecoder().decode(data) !== 'ok') throw new DOMException('bad', 'EncodingError');
+        const samples = Float32Array.from({ length: RATE * 4 }, (_, i) => 0.1 * Math.sin((2 * Math.PI * 1000 * i) / RATE));
+        return { sampleRate: RATE, numberOfChannels: 1, length: samples.length, getChannelData: () => samples };
+      }
+    },
+  );
   return fetchMock;
 }
 
@@ -40,7 +52,9 @@ async function settled(t: LoudnessTracker, p: Project) {
 }
 
 describe('LoudnessTracker', () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   it('measures the mic once normalisation is on and tells its listeners', async () => {
     fakeMic();

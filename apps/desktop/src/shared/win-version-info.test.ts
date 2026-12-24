@@ -41,7 +41,9 @@ const zip = cached('electron:win32:x64');
 describe.skipIf(!zip || !existsSync(zip))('Electron for Windows executable', () => {
   // Unpacked once: the executable is about 250 MB.
   let exe: Buffer;
-  beforeAll(() => { exe = execFileSync('unzip', ['-p', zip!, 'electron.exe'], { maxBuffer: 512 * 1024 * 1024 }); }, 120_000);
+  beforeAll(() => {
+    exe = execFileSync('unzip', ['-p', zip!, 'electron.exe'], { maxBuffer: 512 * 1024 * 1024 });
+  }, 120_000);
   const original = (): Buffer => Buffer.from(exe);
 
   it("replaces Electron's details with Momotombo Record's and changes nothing else in the file", () => {

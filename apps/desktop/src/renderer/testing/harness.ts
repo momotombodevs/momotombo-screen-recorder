@@ -15,7 +15,13 @@ import { checkExportSupport, runExport, type ExportProgress, type ExportSupport 
  * One check of a suite. `known`: a failure already known and accepted for now (the reason): it is
  * reported as "known issue" and does not fail the run.
  */
-export interface Check { name: string; ok: boolean; detail?: string; ms?: number; known?: string }
+export interface Check {
+  name: string;
+  ok: boolean;
+  detail?: string;
+  ms?: number;
+  known?: string;
+}
 
 /** A suite passes when every check passed or failed only as a known issue. */
 export const passed = (checks: readonly Check[]): boolean => checks.every((c) => c.ok || !!c.known);
@@ -34,7 +40,10 @@ export async function until<T>(fn: () => T | null | undefined | false, ms = 10_0
   return null;
 }
 
-export interface OpenEditor { store: EditorStore; player: Player }
+export interface OpenEditor {
+  store: EditorStore;
+  player: Player;
+}
 type TestWindow = Window & { __momotomboEditor?: OpenEditor };
 
 /** The editor currently on screen (Editor.tsx publishes it in test mode only). */
@@ -76,32 +85,64 @@ export const SAMPLE_PROJECT_NAME = 'Recorrido por la configuración de la cuenta
  * an abstract camera picture, a tone as the voice and a scripted pointer with four clicks.
  * `make` swaps the recording (the perf test also uses a browser-style recording).
  */
-export async function createSampleProject(seconds = 8, name = SAMPLE_PROJECT_NAME, make: (s: number) => Promise<SyntheticRecording> = synthesizeRecording): Promise<SampleProject> {
+export async function createSampleProject(
+  seconds = 8,
+  name = SAMPLE_PROJECT_NAME,
+  make: (s: number) => Promise<SyntheticRecording> = synthesizeRecording,
+): Promise<SampleProject> {
   const rec = await make(seconds);
   const { id } = await api.createProject(name);
   const recordingId = `rec_${crypto.randomUUID()}`;
   const dir = `media/${recordingId}`;
   const ext = rec.videoMime === 'video/webm' ? 'webm' : 'mp4';
   const micName = rec.micMime === 'audio/webm' ? 'mic.weba' : 'mic.m4a';
-  const files: [string, Uint8Array][] = [[`screen.${ext}`, rec.screen], [`camera.${ext}`, rec.camera], [micName, rec.mic], ['cursor.jsonl', new TextEncoder().encode(rec.cursorLog)]];
+  const files: [string, Uint8Array][] = [
+    [`screen.${ext}`, rec.screen],
+    [`camera.${ext}`, rec.camera],
+    [micName, rec.mic],
+    ['cursor.jsonl', new TextEncoder().encode(rec.cursorLog)],
+  ];
   for (const [file, data] of files) await invoke('smoke:writeFile', { projectId: id, path: `${dir}/${file}`, data });
   const dur = secondsToTicks(rec.durationMs / 1000);
   await invoke('smoke:appendRecording', {
     projectId: id,
     recording: {
-      id: recordingId, createdAt: new Date().toISOString(), duration: dur,
+      id: recordingId,
+      createdAt: new Date().toISOString(),
+      duration: dur,
       sources: {
-        screen: { kind: 'screen', file: `${dir}/screen.${ext}`, mime: rec.videoMime, width: rec.screenSize.width, height: rec.screenSize.height, fps: rec.screenFps ?? 30, startOffset: 0, duration: dur },
-        camera: { kind: 'camera', file: `${dir}/camera.${ext}`, mime: rec.videoMime, width: rec.cameraSize.width, height: rec.cameraSize.height, fps: 30, startOffset: 0, duration: dur },
+        screen: {
+          kind: 'screen',
+          file: `${dir}/screen.${ext}`,
+          mime: rec.videoMime,
+          width: rec.screenSize.width,
+          height: rec.screenSize.height,
+          fps: rec.screenFps ?? 30,
+          startOffset: 0,
+          duration: dur,
+        },
+        camera: {
+          kind: 'camera',
+          file: `${dir}/camera.${ext}`,
+          mime: rec.videoMime,
+          width: rec.cameraSize.width,
+          height: rec.cameraSize.height,
+          fps: 30,
+          startOffset: 0,
+          duration: dur,
+        },
         mic: { kind: 'mic', file: `${dir}/${micName}`, mime: rec.micMime ?? 'audio/mp4', sampleRate: 48000, channels: 1, startOffset: 0, duration: dur },
       },
       cursorFile: `${dir}/cursor.jsonl`,
       capture: {
-        backend: rec.backend ?? 'native-macos', platform: 'smoke',
+        backend: rec.backend ?? 'native-macos',
+        platform: 'smoke',
         target: { kind: 'display', label: 'Synthetic', bounds: { x: 0, y: 0, w: rec.screenSize.width, h: rec.screenSize.height }, scaleFactor: 1 },
-        cursorInFrames: rec.backend === 'web', hasClicks: true,
+        cursorInFrames: rec.backend === 'web',
+        hasClicks: true,
       },
-      syncOffsets: {}, markers: [],
+      syncOffsets: {},
+      markers: [],
     },
   });
   return { id, recordingId, screenFile: `${dir}/screen.${ext}`, recording: rec };
@@ -132,7 +173,10 @@ export const text = (el: Element | null | undefined): string => (el?.textContent
 
 /** A button by its visible text or accessible name; only enabled, visible ones count. */
 export function button(name: string, root: ParentNode = document): HTMLButtonElement | null {
-  return all<HTMLButtonElement>('button', root).find((b) => !b.disabled && b.offsetParent !== null && (text(b) === name || b.getAttribute('aria-label') === name)) ?? null;
+  return (
+    all<HTMLButtonElement>('button', root).find((b) => !b.disabled && b.offsetParent !== null && (text(b) === name || b.getAttribute('aria-label') === name)) ??
+    null
+  );
 }
 
 /**
@@ -140,7 +184,11 @@ export function button(name: string, root: ParentNode = document): HTMLButtonEle
  * and "Deshacer (Ctrl+Z)" on Windows): the shortcut part of a label differs per platform.
  */
 export function buttonStarting(name: string, root: ParentNode = document): HTMLButtonElement | null {
-  return all<HTMLButtonElement>('button', root).find((b) => !b.disabled && b.offsetParent !== null && ((b.getAttribute('aria-label') ?? '').startsWith(name) || text(b).startsWith(name))) ?? null;
+  return (
+    all<HTMLButtonElement>('button', root).find(
+      (b) => !b.disabled && b.offsetParent !== null && ((b.getAttribute('aria-label') ?? '').startsWith(name) || text(b).startsWith(name)),
+    ) ?? null
+  );
 }
 
 /** The platform's command key for shortcuts: ⌘ on a Mac, Ctrl elsewhere (as the app's shortcuts expect). */
@@ -149,7 +197,7 @@ export const commandKey = (): KeyboardEventInit => (navigator.platform.toLowerCa
 /** An option of a segmented control (role=radio) by the group's name and the option's text. */
 export function option(group: string, name: string, root: ParentNode = document): HTMLButtonElement | null {
   const g = all('[role="radiogroup"]', root).find((x) => x.getAttribute('aria-label') === group);
-  return g ? all<HTMLButtonElement>('[role="radio"]', g).find((b) => text(b) === name) ?? null : null;
+  return g ? (all<HTMLButtonElement>('[role="radio"]', g).find((b) => text(b) === name) ?? null) : null;
 }
 
 /** An element the test expected on screen is not there. */
@@ -176,7 +224,9 @@ export function pressAt(el: HTMLElement | null, fx: number, fy: number, what: st
   el.dispatchEvent(new PointerEvent('pointerup', at));
 }
 
-export const key = (k: string, init: KeyboardEventInit = {}): void => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...init })); };
+export const key = (k: string, init: KeyboardEventInit = {}): void => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...init }));
+};
 
 // ─── Exporting the way the export window does ─────────────────────────────────
 
@@ -197,12 +247,21 @@ export async function routedExport(...args: Parameters<typeof runExport>): Promi
 // ─── Checking written files ───────────────────────────────────────────────────
 
 /** "exports/<file>" from the full path an export reports (either separator: Windows writes '\\'). */
-export const exportsRel = (full: string): string => { const p = full.replace(/\\/g, '/'); return p.slice(p.lastIndexOf('/exports/') + 1); };
+export const exportsRel = (full: string): string => {
+  const p = full.replace(/\\/g, '/');
+  return p.slice(p.lastIndexOf('/exports/') + 1);
+};
 
 /** Project-relative path → URL of the media protocol. */
 export const mediaUrl = (mediaBase: string, rel: string): string => mediaBase + rel.split('/').map(encodeURIComponent).join('/');
 
-export interface VideoProbe { ok: boolean; duration: number; width: number; height: number; /** Spread of the picture's brightness at `at` (0 = one flat colour). */ spread: number }
+export interface VideoProbe {
+  ok: boolean;
+  duration: number;
+  width: number;
+  height: number;
+  /** Spread of the picture's brightness at `at` (0 = one flat colour). */ spread: number;
+}
 
 /**
  * Opens a video through the media protocol: what the player reports, and how much the picture
@@ -213,14 +272,22 @@ export async function probeVideo(url: string, at?: number): Promise<VideoProbe> 
   v.muted = true;
   v.crossOrigin = 'anonymous';
   v.src = url;
-  const ok = await new Promise<boolean>((res) => { v.onloadedmetadata = () => res(true); v.onerror = () => res(false); setTimeout(() => res(false), 8000); });
+  const ok = await new Promise<boolean>((res) => {
+    v.onloadedmetadata = () => res(true);
+    v.onerror = () => res(false);
+    setTimeout(() => res(false), 8000);
+  });
   let spread = Number.NaN;
   if (ok && at !== undefined) {
     v.currentTime = Math.min(at, Math.max(0, v.duration - 0.1));
-    const seeked = await new Promise<boolean>((res) => { v.onseeked = () => res(true); setTimeout(() => res(false), 5000); });
+    const seeked = await new Promise<boolean>((res) => {
+      v.onseeked = () => res(true);
+      setTimeout(() => res(false), 5000);
+    });
     if (seeked && v.readyState >= 2) {
       const c = document.createElement('canvas');
-      c.width = 64; c.height = 36;
+      c.width = 64;
+      c.height = 36;
       const g = c.getContext('2d', { willReadFrequently: true })!;
       g.drawImage(v, 0, 0, 64, 36);
       const d = g.getImageData(0, 0, 64, 36).data;

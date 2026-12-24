@@ -28,12 +28,18 @@ const RELATIVE_GATE = -10;
 const lufs = (power: number) => -0.691 + 10 * Math.log10(power);
 
 class Biquad {
-  private x1 = 0; private x2 = 0; private y1 = 0; private y2 = 0;
+  private x1 = 0;
+  private x2 = 0;
+  private y1 = 0;
+  private y2 = 0;
   constructor(private readonly c: Coefs) {}
   step(x: number): number {
     const [b0, b1, b2, a1, a2] = this.c;
     const y = b0 * x + b1 * this.x1 + b2 * this.x2 - a1 * this.y1 - a2 * this.y2;
-    this.x2 = this.x1; this.x1 = x; this.y2 = this.y1; this.y1 = y;
+    this.x2 = this.x1;
+    this.x1 = x;
+    this.y2 = this.y1;
+    this.y1 = y;
     return y;
   }
 }

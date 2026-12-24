@@ -6,7 +6,11 @@ import { z } from 'zod';
  */
 
 export const ProjectId = z.string().regex(/^prj_[A-Za-z0-9-]{8,64}$/);
-const RelPath = z.string().min(1).max(512).refine((p) => !p.includes('..') && !p.startsWith('/') && !p.includes('\\'), 'ruta no válida');
+const RelPath = z
+  .string()
+  .min(1)
+  .max(512)
+  .refine((p) => !p.includes('..') && !p.startsWith('/') && !p.includes('\\'), 'ruta no válida');
 
 export const CaptureTarget = z.object({
   kind: z.enum(['display', 'window', 'region']),
@@ -49,7 +53,14 @@ export const RecorderPrefs = z.object({
 });
 export type RecorderPrefs = z.infer<typeof RecorderPrefs>;
 export const DEFAULT_RECORDER_PREFS: RecorderPrefs = {
-  cameraOn: true, micOn: true, systemAudio: true, cameraDeviceId: null, micDeviceId: null, fps: 60, quality: 'high', countdown: 3,
+  cameraOn: true,
+  micOn: true,
+  systemAudio: true,
+  cameraDeviceId: null,
+  micDeviceId: null,
+  fps: 60,
+  quality: 'high',
+  countdown: 3,
 };
 
 export type CapturePhase = 'idle' | 'preparing' | 'countdown' | 'recording' | 'paused' | 'finishing' | 'error';
@@ -144,8 +155,13 @@ export interface ThirdPartyInfo {
   packages: { name: string; version: string; license: string; copyright: string[]; repository: string; text: string }[];
   electron: { version: string; license: string; copyright: string[]; text: string; chromiumEntries: number; chromiumFile: string };
   codecs: {
-    id: string; name: string; nameEn?: string; profiles: ('mp4' | 'webm')[];
-    where: { es: string; en: string }; license: { es: string; en: string }; patent: { es: string; en: string };
+    id: string;
+    name: string;
+    nameEn?: string;
+    profiles: ('mp4' | 'webm')[];
+    where: { es: string; en: string };
+    license: { es: string; en: string };
+    patent: { es: string; en: string };
     status: 'legal-review' | 'low-risk-unverified';
     inChromiumNotice: boolean | null;
   }[];
@@ -245,7 +261,13 @@ export interface EncoderInfo {
   route?: 'mf' | 'webm';
 }
 
-const Even = (max: number) => z.number().int().min(16).max(max).refine((n) => n % 2 === 0, 'debe ser un número par');
+const Even = (max: number) =>
+  z
+    .number()
+    .int()
+    .min(16)
+    .max(max)
+    .refine((n) => n % 2 === 0, 'debe ser un número par');
 
 /** Starts an MP4 export through the Windows helper (Media Foundation), at the place `token` names. */
 export const ExportMfBegin = z.object({

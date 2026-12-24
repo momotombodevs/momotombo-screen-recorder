@@ -52,10 +52,18 @@ export class Compositor {
   private drawnTextBoxes = new Map<ID, Rect>();
   readonly stats: CompositorStats;
 
-  constructor(readonly canvas: HTMLCanvasElement | OffscreenCanvas, opts: { preserveDrawingBuffer?: boolean } = {}) {
+  constructor(
+    readonly canvas: HTMLCanvasElement | OffscreenCanvas,
+    opts: { preserveDrawingBuffer?: boolean } = {},
+  ) {
     const gl = canvas.getContext('webgl2', {
-      alpha: false, antialias: false, premultipliedAlpha: true, depth: false, stencil: false,
-      preserveDrawingBuffer: opts.preserveDrawingBuffer ?? false, powerPreference: 'high-performance',
+      alpha: false,
+      antialias: false,
+      premultipliedAlpha: true,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: opts.preserveDrawingBuffer ?? false,
+      powerPreference: 'high-performance',
     }) as GL | null;
     if (!gl) throw new GLError('WebGL2 no está disponible');
     this.gl = gl;
@@ -113,12 +121,19 @@ export class Compositor {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
   }
 
-  private drawShadow(t: { size: readonly [number, number]; flip: number }, rect: Rect, radius: number, exp: number, blur: number, opacity: number, offsetY = 0) {
+  private drawShadow(
+    t: { size: readonly [number, number]; flip: number },
+    rect: Rect,
+    radius: number,
+    exp: number,
+    blur: number,
+    opacity: number,
+    offsetY = 0,
+  ) {
     if (opacity <= 0.001) return;
     const pad = blur * 2 + 2;
     const r: Rect = { x: rect.x - pad, y: rect.y - pad + offsetY, w: rect.w + 2 * pad, h: rect.h + 2 * pad };
-    this.shadow.use().set('uShape', [pad, pad, rect.w, rect.h]).set('uRadius', radius).set('uExp', exp)
-      .set('uBlur', blur).set('uOpacity', opacity);
+    this.shadow.use().set('uShape', [pad, pad, rect.w, rect.h]).set('uRadius', radius).set('uExp', exp).set('uBlur', blur).set('uOpacity', opacity);
     this.draw(this.shadow, r, t);
   }
 
@@ -132,8 +147,7 @@ export class Compositor {
     this.fx.ensure(w, h);
     let t = this.bindTarget(this.fx, w, h);
     gl.disable(gl.BLEND);
-    this.layer.use().set('uTex', 0).set('uUV', [0, 0, 1, 1]).set('uSize', [w, h]).set('uRadius', 0).set('uExp', 2)
-      .set('uBorder', 0).set('uOpacity', 1);
+    this.layer.use().set('uTex', 0).set('uUV', [0, 0, 1, 1]).set('uSize', [w, h]).set('uRadius', 0).set('uExp', 2).set('uBorder', 0).set('uOpacity', 1);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
     this.draw(this.layer, { x: 0, y: 0, w, h }, t);
@@ -159,7 +173,10 @@ export class Compositor {
       const step = sigmaPx / down / passes / 1.5;
       for (let i = 0; i < passes; i++) {
         bt = this.bindTarget(this.blurB, bw, bh);
-        this.blur.use().set('uTex', 0).set('uDir', [step / bw, 0]);
+        this.blur
+          .use()
+          .set('uTex', 0)
+          .set('uDir', [step / bw, 0]);
         gl.bindTexture(gl.TEXTURE_2D, this.blurA.tex);
         this.draw(this.blur, { x: 0, y: 0, w: bw, h: bh }, bt);
         bt = this.bindTarget(this.blurA, bw, bh);
@@ -191,7 +208,9 @@ export class Compositor {
       const region: Rect = { x: rx - grow, y: ry - grow, w: rw + 2 * grow, h: rh + 2 * grow };
       const e = l.effect;
       const mode = e.kind === 'solid' ? 1 : e.kind === 'pixelate' ? 2 : e.kind === 'blur' ? 3 : 4;
-      p.set('uMode', mode).set('uRegion', [region.x, region.y, region.w, region.h]).set('uRadius', radius)
+      p.set('uMode', mode)
+        .set('uRegion', [region.x, region.y, region.w, region.h])
+        .set('uRadius', radius)
         .set('uColor', premul(hexToRgba(e.kind === 'solid' ? e.color : '#000000')))
         .set('uBlock', e.kind === 'pixelate' ? Math.max(12 * scale, e.block * scale, rh / 6) : 16);
       // Frosted samples outside the region from the untouched source copy (TEXTURE0).
@@ -219,9 +238,7 @@ export class Compositor {
     let screenTex: WebGLTexture | null = null;
     if (plan.screen && src.screen && src.screenSize) {
       this.upload(this.screenTex, src.screen);
-      screenTex = plan.privacy.length > 0
-        ? this.applyPrivacy(plan.privacy, src.screenSize.width, src.screenSize.height, plan.screen.crop)
-        : this.screenTex;
+      screenTex = plan.privacy.length > 0 ? this.applyPrivacy(plan.privacy, src.screenSize.width, src.screenSize.height, plan.screen.crop) : this.screenTex;
     }
     if (plan.camera && src.camera) this.upload(this.cameraTex, src.camera);
 
@@ -239,9 +256,16 @@ export class Compositor {
         gl.bindTexture(gl.TEXTURE_2D, screenTex);
         const [br, bg, bb, ba] = premul(hexToRgba(sc.border.color));
         const uv = [sc.crop.x + sc.viewport.x * sc.crop.w, sc.crop.y + sc.viewport.y * sc.crop.h, sc.viewport.w * sc.crop.w, sc.viewport.h * sc.crop.h];
-        this.layer.use().set('uTex', 0).set('uUV', uv)
-          .set('uSize', [sc.frame.w, sc.frame.h]).set('uRadius', sc.radius).set('uExp', 2)
-          .set('uBorder', sc.border.width).set('uBorderColor', [br, bg, bb, ba]).set('uOpacity', 1);
+        this.layer
+          .use()
+          .set('uTex', 0)
+          .set('uUV', uv)
+          .set('uSize', [sc.frame.w, sc.frame.h])
+          .set('uRadius', sc.radius)
+          .set('uExp', 2)
+          .set('uBorder', sc.border.width)
+          .set('uBorderColor', [br, bg, bb, ba])
+          .set('uOpacity', 1);
         this.draw(this.layer, sc.frame, t);
       } else {
         this.shape.use().set('uSize', [sc.frame.w, sc.frame.h]).set('uRadius', sc.radius).set('uColor', [0.08, 0.08, 0.1, 1]).set('uRing', 0);
@@ -259,8 +283,16 @@ export class Compositor {
       const crop = cam.crop;
       const uv = cam.mirror ? [crop.x + crop.w, crop.y, -crop.w, crop.h] : [crop.x, crop.y, crop.w, crop.h];
       const [br, bg, bb, ba] = premul(hexToRgba(cam.border.color));
-      this.layer.use().set('uTex', 0).set('uUV', uv).set('uSize', [cam.rect.w, cam.rect.h]).set('uRadius', cam.radius)
-        .set('uExp', cam.cornerExponent).set('uBorder', cam.border.width).set('uBorderColor', [br, bg, bb, ba]).set('uOpacity', cam.opacity);
+      this.layer
+        .use()
+        .set('uTex', 0)
+        .set('uUV', uv)
+        .set('uSize', [cam.rect.w, cam.rect.h])
+        .set('uRadius', cam.radius)
+        .set('uExp', cam.cornerExponent)
+        .set('uBorder', cam.border.width)
+        .set('uBorderColor', [br, bg, bb, ba])
+        .set('uOpacity', cam.opacity);
       this.draw(this.layer, cam.rect, t);
     }
     this.drawTexts(plan.texts, t);
@@ -299,7 +331,10 @@ export class Compositor {
       const s = layer.scale * k;
       let x = cx - (raster.boxInImage.x + raster.boxInImage.w / 2) * s;
       let y = cy - (raster.boxInImage.y + raster.boxInImage.h / 2) * s;
-      if (s === 1) { x = Math.round(x); y = Math.round(y); }
+      if (s === 1) {
+        x = Math.round(x);
+        y = Math.round(y);
+      }
       const w = raster.image.width * s;
       const h = raster.image.height * s;
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -314,11 +349,20 @@ export class Compositor {
     const p = this.bg.use().set('uSize', [plan.width, plan.height]);
     const c = (hex: string) => hexToRgba(hex).slice(0, 3);
     switch (b.kind) {
-      case 'solid': p.set('uKind', 0).set('uC0', c(b.color)); break;
-      case 'gradient': p.set('uKind', 1).set('uC0', c(b.from)).set('uC1', c(b.to)).set('uAngle', b.angle); break;
+      case 'solid':
+        p.set('uKind', 0).set('uC0', c(b.color));
+        break;
+      case 'gradient':
+        p.set('uKind', 1).set('uC0', c(b.from)).set('uC1', c(b.to)).set('uAngle', b.angle);
+        break;
       case 'aurora':
-        p.set('uKind', 2).set('uC0', c(b.colors[0])).set('uC1', c(b.colors[1])).set('uC2', c(b.colors[2]))
-          .set('uC3', c(b.colors[3])).set('uSeed', b.seed).set('uGrain', b.grain);
+        p.set('uKind', 2)
+          .set('uC0', c(b.colors[0]))
+          .set('uC1', c(b.colors[1]))
+          .set('uC2', c(b.colors[2]))
+          .set('uC3', c(b.colors[3]))
+          .set('uSeed', b.seed)
+          .set('uGrain', b.grain);
         break;
       case 'image': {
         if (src.backgroundImage && src.backgroundImageSize) {
@@ -330,7 +374,9 @@ export class Compositor {
             gl.generateMipmap(gl.TEXTURE_2D);
             this.bgTexKey = src.backgroundImage;
           }
-          p.set('uKind', 3).set('uTex', 0).set('uTexSize', [src.backgroundImageSize.width, src.backgroundImageSize.height])
+          p.set('uKind', 3)
+            .set('uTex', 0)
+            .set('uTexSize', [src.backgroundImageSize.width, src.backgroundImageSize.height])
             .set('uLod', Math.max(0, b.blur) * 6);
         } else p.set('uKind', 0).set('uC0', [0.09, 0.09, 0.11]);
         break;
@@ -349,10 +395,17 @@ export class Compositor {
     const [br, bg, bb, ba] = premul(hexToRgba(m.border.color));
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    this.magnifier.use().set('uTex', 0).set('uUV0', [uv0.x, uv0.y]).set('uUVPerPx', [uvPerPx.x, uvPerPx.y])
+    this.magnifier
+      .use()
+      .set('uTex', 0)
+      .set('uUV0', [uv0.x, uv0.y])
+      .set('uUVPerPx', [uvPerPx.x, uvPerPx.y])
       .set('uBounds', [bounds.x, bounds.y, bounds.x + bounds.w, bounds.y + bounds.h])
-      .set('uSize', [m.rect.w, m.rect.h]).set('uRadius', m.radius)
-      .set('uBorder', m.border.width).set('uBorderColor', [br, bg, bb, ba]).set('uOpacity', m.opacity);
+      .set('uSize', [m.rect.w, m.rect.h])
+      .set('uRadius', m.radius)
+      .set('uBorder', m.border.width)
+      .set('uBorderColor', [br, bg, bb, ba])
+      .set('uOpacity', m.opacity);
     this.draw(this.magnifier, m.rect, t);
   }
 
@@ -372,7 +425,11 @@ export class Compositor {
         const r = (8 + 26 * (1 - (1 - k) * (1 - k))) * plan.unit * zoomBoost;
         const alpha = (1 - k) * 0.55;
         const ring = cur.click.effect === 'ring' ? 3 * plan.unit : 0;
-        this.shape.use().set('uSize', [2 * r, 2 * r]).set('uRadius', r).set('uRing', ring)
+        this.shape
+          .use()
+          .set('uSize', [2 * r, 2 * r])
+          .set('uRadius', r)
+          .set('uRing', ring)
           .set('uColor', premul([1, 1, 1, alpha]));
         this.draw(this.shape, { x: c.x - r, y: c.y - r, w: 2 * r, h: 2 * r }, t);
       }
@@ -384,8 +441,15 @@ export class Compositor {
       const x = p.x - this.cursor.hotspot.x * wid;
       const y = p.y - this.cursor.hotspot.y * hgt;
       gl.bindTexture(gl.TEXTURE_2D, this.cursorTex);
-      this.layer.use().set('uTex', 0).set('uUV', [0, 0, 1, 1]).set('uSize', [wid, hgt]).set('uRadius', 0).set('uExp', 2)
-        .set('uBorder', 0).set('uOpacity', cur.opacity);
+      this.layer
+        .use()
+        .set('uTex', 0)
+        .set('uUV', [0, 0, 1, 1])
+        .set('uSize', [wid, hgt])
+        .set('uRadius', 0)
+        .set('uExp', 2)
+        .set('uBorder', 0)
+        .set('uOpacity', cur.opacity);
       this.draw(this.layer, { x, y, w: wid, h: hgt }, t);
     }
     gl.disable(gl.SCISSOR_TEST);

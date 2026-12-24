@@ -10,7 +10,11 @@ export class History<T> {
   private lastTime = 0;
   private _present: T;
 
-  constructor(present: T, private readonly limit = 500, private readonly coalesceWindowMs = 1000) {
+  constructor(
+    present: T,
+    private readonly limit = 500,
+    private readonly coalesceWindowMs = 1000,
+  ) {
     this._present = present;
   }
 

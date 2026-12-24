@@ -16,10 +16,20 @@ const { join } = require('node:path');
 
 const argv = process.argv;
 const out = argv[argv.indexOf('--out') + 1];
-const files = argv.flatMap((a, i) => (a === '--file' ? [argv[i + 1]] : [])).map((spec) => {
-  const m = /^(.*?)(?::((?:[\d.]+,[\d.]+,[\d.]+,[\d.]+;?)+))?$/.exec(spec);
-  return { path: m[1], regions: m[2] ? m[2].split(';').filter(Boolean).map((r) => r.split(',').map(Number)) : null };
-});
+const files = argv
+  .flatMap((a, i) => (a === '--file' ? [argv[i + 1]] : []))
+  .map((spec) => {
+    const m = /^(.*?)(?::((?:[\d.]+,[\d.]+,[\d.]+,[\d.]+;?)+))?$/.exec(spec);
+    return {
+      path: m[1],
+      regions: m[2]
+        ? m[2]
+            .split(';')
+            .filter(Boolean)
+            .map((r) => r.split(',').map(Number))
+        : null,
+    };
+  });
 
 async function page(items) {
   const audioOnsets = (ch, rate) => {
@@ -27,8 +37,16 @@ async function page(items) {
     const coeff = 2 * Math.cos((2 * Math.PI * 1000) / rate);
     const series = [];
     for (let i = 0; i + window <= ch.length; i += window) {
-      let s1 = 0, s2 = 0, energy = 0;
-      for (let k = i; k < i + window; k++) { const x = ch[k]; energy += x * x; const s0 = x + coeff * s1 - s2; s2 = s1; s1 = s0; }
+      let s1 = 0,
+        s2 = 0,
+        energy = 0;
+      for (let k = i; k < i + window; k++) {
+        const x = ch[k];
+        energy += x * x;
+        const s0 = x + coeff * s1 - s2;
+        s2 = s1;
+        s1 = s0;
+      }
       const power = (s1 * s1 + s2 * s2 - coeff * s1 * s2) / (window * window);
       series.push([i / rate, power, energy > 0 ? (2 * power) / (energy / window) : 0]);
     }
@@ -49,9 +67,14 @@ async function page(items) {
         const bin = Uint8Array.from(atob(it.base64), (c) => c.charCodeAt(0));
         const buf = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bin.buffer);
         const mono = new Float32Array(buf.length);
-        for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / buf.numberOfChannels; }
+        for (let c = 0; c < buf.numberOfChannels; c++) {
+          const d = buf.getChannelData(c);
+          for (let i = 0; i < d.length; i++) mono[i] += d[i] / buf.numberOfChannels;
+        }
         results.push({ file: it.name, kind: 'audio', duration: buf.duration, sampleRate: buf.sampleRate, toneOnsets: audioOnsets(mono, buf.sampleRate) });
-      } catch (e) { results.push({ file: it.name, kind: 'audio', error: String(e) }); }
+      } catch (e) {
+        results.push({ file: it.name, kind: 'audio', error: String(e) });
+      }
       continue;
     }
     const v = document.createElement('video');
@@ -60,15 +83,32 @@ async function page(items) {
     document.body.appendChild(v); // frames are only presented (and reported) for a rendered element
     v.src = it.url;
     try {
-      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error(v.error?.message ?? 'video error')); });
+      await new Promise((res, rej) => {
+        v.onloadeddata = res;
+        v.onerror = () => rej(new Error(v.error?.message ?? 'video error'));
+      });
       if (!Number.isFinite(v.duration)) {
         // A WebM written by MediaRecorder has no length in its header; it is known after a seek to the end.
-        await new Promise((res) => { v.ondurationchange = () => { if (Number.isFinite(v.duration)) res(); }; setTimeout(res, 10_000); v.currentTime = 1e9; });
-        await new Promise((res) => { v.onseeked = res; v.currentTime = 0; });
+        await new Promise((res) => {
+          v.ondurationchange = () => {
+            if (Number.isFinite(v.duration)) res();
+          };
+          setTimeout(res, 10_000);
+          v.currentTime = 1e9;
+        });
+        await new Promise((res) => {
+          v.onseeked = res;
+          v.currentTime = 0;
+        });
       }
       const c = new OffscreenCanvas(v.videoWidth, v.videoHeight);
       const g = c.getContext('2d', { willReadFrequently: true });
-      const boxes = it.regions.map(([rx, ry, rw, rh]) => [Math.round(rx * v.videoWidth), Math.round(ry * v.videoHeight), Math.max(1, Math.round(rw * v.videoWidth)), Math.max(1, Math.round(rh * v.videoHeight))]);
+      const boxes = it.regions.map(([rx, ry, rw, rh]) => [
+        Math.round(rx * v.videoWidth),
+        Math.round(ry * v.videoHeight),
+        Math.max(1, Math.round(rw * v.videoWidth)),
+        Math.max(1, Math.round(rh * v.videoHeight)),
+      ]);
       const all = boxes.map(() => []);
       let presented = 0;
       await new Promise((resolve) => {
@@ -90,34 +130,62 @@ async function page(items) {
       });
       const risesOf = (series) => {
         const vals = series.map((x) => x[1]);
-        const lo = Math.min(...vals), hi = Math.max(...vals), mid = (lo + hi) / 2;
+        const lo = Math.min(...vals),
+          hi = Math.max(...vals),
+          mid = (lo + hi) / 2;
         const rises = [];
         for (let i = 1; i < series.length; i++) {
-          if (hi - lo >= 60 && series[i - 1][1] < mid && series[i][1] >= mid && (!rises.length || series[i][0] - rises[rises.length - 1] >= 0.3)) rises.push(Math.round(series[i][0] * 1e4) / 1e4);
+          if (hi - lo >= 60 && series[i - 1][1] < mid && series[i][1] >= mid && (!rises.length || series[i][0] - rises[rises.length - 1] >= 0.3))
+            rises.push(Math.round(series[i][0] * 1e4) / 1e4);
         }
         return rises;
       };
       const regions = all.map((series, b) => ({ region: it.regions[b], rises: risesOf(series) }));
-      results.push({ file: it.name, kind: 'video', duration: v.duration, framesSeen: all[0].length, presentedFrames: presented, rises: regions[0].rises, regions });
-    } catch (e) { results.push({ file: it.name, kind: 'video', error: String(e) }); }
-    v.removeAttribute('src'); v.load(); v.remove();
+      results.push({
+        file: it.name,
+        kind: 'video',
+        duration: v.duration,
+        framesSeen: all[0].length,
+        presentedFrames: presented,
+        rises: regions[0].rises,
+        regions,
+      });
+    } catch (e) {
+      results.push({ file: it.name, kind: 'video', error: String(e) });
+    }
+    v.removeAttribute('src');
+    v.load();
+    v.remove();
   }
   return results;
 }
 
-app.whenReady().then(async () => {
-  const items = files.map((f) => {
-    const name = f.path.split('/').pop();
-    const audio = /\.(m4a|weba|wav|ogg|opus)$/i.test(f.path) && !f.regions;
-    return audio ? { name, kind: 'audio', base64: readFileSync(f.path).toString('base64') } : { name, kind: 'video', url: pathToFileURL(f.path).href, regions: f.regions ?? [[0.89, 0.05, 0.08, 0.12]] };
+app
+  .whenReady()
+  .then(async () => {
+    const items = files.map((f) => {
+      const name = f.path.split('/').pop();
+      const audio = /\.(m4a|weba|wav|ogg|opus)$/i.test(f.path) && !f.regions;
+      return audio
+        ? { name, kind: 'audio', base64: readFileSync(f.path).toString('base64') }
+        : { name, kind: 'video', url: pathToFileURL(f.path).href, regions: f.regions ?? [[0.89, 0.05, 0.08, 0.12]] };
+    });
+    // Offscreen rendering: nothing appears on screen, yet video frames are composited and presented.
+    const win = new BrowserWindow({
+      show: false,
+      width: 320,
+      height: 200,
+      webPreferences: { offscreen: true, sandbox: true, contextIsolation: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
+    });
+    win.webContents.setFrameRate(60);
+    const html = join(app.getPath('temp'), `momotombo-chromium-probe-${process.pid}.html`);
+    writeFileSync(html, '<!doctype html><meta charset="utf-8"><title>probe</title>');
+    await win.loadFile(html);
+    const results = await win.webContents.executeJavaScript(`(${page.toString()})(${JSON.stringify(items)})`, true);
+    writeFileSync(out, `${JSON.stringify({ electron: process.versions.electron, chrome: process.versions.chrome, results }, null, 1)}\n`);
+    app.exit(0);
+  })
+  .catch((e) => {
+    process.stderr.write(String(e?.stack ?? e));
+    app.exit(1);
   });
-  // Offscreen rendering: nothing appears on screen, yet video frames are composited and presented.
-  const win = new BrowserWindow({ show: false, width: 320, height: 200, webPreferences: { offscreen: true, sandbox: true, contextIsolation: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
-  win.webContents.setFrameRate(60);
-  const html = join(app.getPath('temp'), `momotombo-chromium-probe-${process.pid}.html`);
-  writeFileSync(html, '<!doctype html><meta charset="utf-8"><title>probe</title>');
-  await win.loadFile(html);
-  const results = await win.webContents.executeJavaScript(`(${page.toString()})(${JSON.stringify(items)})`, true);
-  writeFileSync(out, `${JSON.stringify({ electron: process.versions.electron, chrome: process.versions.chrome, results }, null, 1)}\n`);
-  app.exit(0);
-}).catch((e) => { process.stderr.write(String(e?.stack ?? e)); app.exit(1); });

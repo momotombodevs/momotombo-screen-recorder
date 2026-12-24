@@ -5,10 +5,35 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, powerSaveBlocker, shell, Tray, type IpcMainInvokeEvent, type OpenDialogOptions, type SaveDialogOptions,
+  app,
+  BrowserWindow,
+  dialog,
+  globalShortcut,
+  ipcMain,
+  Menu,
+  nativeImage,
+  powerSaveBlocker,
+  shell,
+  Tray,
+  type IpcMainInvokeEvent,
+  type OpenDialogOptions,
+  type SaveDialogOptions,
 } from 'electron';
 import type { ZodType } from 'zod';
-import { CaptureWorker, IMPORT_VIDEO_TYPES, Schemas, type AppInfo, type Channel, type CliExportJob, type CpuSample, type EncoderInfo, type ExportTarget, type OpenedProject, type PickedFile, type ThirdPartyInfo } from '@momotombo/protocol';
+import {
+  CaptureWorker,
+  IMPORT_VIDEO_TYPES,
+  Schemas,
+  type AppInfo,
+  type Channel,
+  type CliExportJob,
+  type CpuSample,
+  type EncoderInfo,
+  type ExportTarget,
+  type OpenedProject,
+  type PickedFile,
+  type ThirdPartyInfo,
+} from '@momotombo/protocol';
 import { newId, type Recording } from '@momotombo/project-model';
 import { APP_NAME, PROJECTS_FOLDER } from '../shared/brand';
 import { projectIdFromArgv } from '../shared/open-project';
@@ -27,7 +52,17 @@ import { getPermissions, openPermissionSettings, requestPermission } from './per
 import { appIcon, circleIcon } from './png';
 import { shortcutLabel } from '../shared/shortcut-label';
 import { suiteFromArgv } from '../shared/test-suite';
-import { getLastExportFolder, loadSettings, onSettingsChanged, setLastExportFolder, recorderPrefs, settingsInfo, tm, updateRecorderPrefs, updateSettings } from './settings';
+import {
+  getLastExportFolder,
+  loadSettings,
+  onSettingsChanged,
+  setLastExportFolder,
+  recorderPrefs,
+  settingsInfo,
+  tm,
+  updateRecorderPrefs,
+  updateSettings,
+} from './settings';
 import { ProjectStore } from './projects';
 import { createCaptureWindow, createMainWindow, hideHud, hudWindow, showHud } from './windows';
 import { activateDll, askForTerms, dllFiles, recordAcceptance, startupAction, tellActivationFailed, termsAccepted } from './windows-terms';
@@ -36,13 +71,16 @@ import { activateDll, askForTerms, dllFiles, recordAcceptance, startupAction, te
 // synthetic devices, test-only channels. SUITE says which one the renderer runs.
 const SUITE = suiteFromArgv(process.argv);
 const SMOKE = SUITE !== null;
-const argAfter = (flag: string): string | null => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] ?? null : null; };
+const argAfter = (flag: string): string | null => {
+  const i = process.argv.indexOf(flag);
+  return i >= 0 ? (process.argv[i + 1] ?? null) : null;
+};
 // Distribution check: reports the codecs this build offers, then exits (tools/codec-audit.mjs).
 const CODEC_PROBE = argAfter('--codec-probe');
 app.setName(APP_NAME);
 // Real-use tests (tests/real-capture-web): settings and projects in a throwaway folder, so a test
 // run never touches the user's own projects or settings. Unset in normal use.
-const TEST_HOME = SMOKE || CODEC_PROBE ? null : process.env.MOMOTOMBO_TEST_HOME ?? null;
+const TEST_HOME = SMOKE || CODEC_PROBE ? null : (process.env.MOMOTOMBO_TEST_HOME ?? null);
 if (TEST_HOME) app.setPath('userData', join(TEST_HOME, 'userData'));
 registerMediaScheme();
 if (SMOKE) {
@@ -84,7 +122,9 @@ if (startupExportRequest) exportRequests.push(startupExportRequest);
 let drainExportRequests: (() => void) | null = null;
 let exportAcceptsInFlight = 0;
 let userInteracted = false;
-const markInteracted = () => { userInteracted = true; };
+const markInteracted = () => {
+  userInteracted = true;
+};
 let failCliJobNow: ((error: string) => void) | null = null;
 let watchCliWindow: ((wc: Electron.WebContents) => void) | null = null;
 
@@ -92,7 +132,9 @@ function openMainWindow(inactive = false): BrowserWindow {
   const win = createMainWindow(!SMOKE && !inactive, SMOKE, icon);
   // Timing and interface tests need a window that is really drawn; it is shown without taking focus.
   if (SUITE === 'perf' || SUITE === 'ui' || (inactive && !SMOKE)) win.once('ready-to-show', () => win.showInactive());
-  win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null;
+  });
   win.webContents.on('did-finish-load', () => {
     if (pendingFinished) {
       win.webContents.send('capture:finished', pendingFinished);
@@ -139,7 +181,9 @@ const exportsWriter = new ExportWriter();
  */
 const mfExports = new MfExports(() => {
   if (process.platform !== 'win32') return null;
-  const exe = app.isPackaged ? join(process.resourcesPath, 'bin', 'momotombo-win.exe') : resolve(app.getAppPath(), '..', '..', 'native', 'helper-windows', 'bin', 'momotombo-win.exe');
+  const exe = app.isPackaged
+    ? join(process.resourcesPath, 'bin', 'momotombo-win.exe')
+    : resolve(app.getAppPath(), '..', '..', 'native', 'helper-windows', 'bin', 'momotombo-win.exe');
   return existsSync(exe) ? { command: exe, args: [] } : null;
 });
 const endExport = (exportId: string, cancel: boolean) => (exportId.startsWith('mf_') ? mfExports.end(exportId, cancel) : exportsWriter.end(exportId, cancel));
@@ -191,11 +235,19 @@ function handleSmoke<P>(channel: string, fn: (e: IpcMainInvokeEvent, payload: P)
 function registerIpc(): void {
   const isMainWindow = (e: IpcMainInvokeEvent) => e.sender === mainWindow?.webContents;
   // macOS applies a new screen recording permission only to a freshly started app.
-  handleNoArgs('app:relaunch', () => { app.relaunch(); app.exit(0); });
+  handleNoArgs('app:relaunch', () => {
+    app.relaunch();
+    app.exit(0);
+  });
   handleNoArgs('app:info', (): AppInfo => ({
-    platform: process.platform, arch: process.arch, version: app.getVersion(),
-    electron: process.versions.electron ?? '', chrome: process.versions.chrome ?? '',
-    osVersion: process.getSystemVersion(), projectsRoot: store.root, smoke: SMOKE,
+    platform: process.platform,
+    arch: process.arch,
+    version: app.getVersion(),
+    electron: process.versions.electron ?? '',
+    chrome: process.versions.chrome ?? '',
+    osVersion: process.getSystemVersion(),
+    projectsRoot: store.root,
+    smoke: SMOKE,
     ...(SUITE ? { suite: SUITE } : {}),
     ...(SMOKE && process.env.MOMOTOMBO_SMOKE_EXPORT_MATRIX === '1' ? { smokeExportMatrix: true } : {}),
   }));
@@ -306,11 +358,14 @@ function registerIpc(): void {
   /** Test runs only: this run's own stand-in for a folder picked in the save dialog. */
   let chosenTestDir: string | null = null;
   const issueTarget = (path: string, overwrite: boolean, chosen: boolean): ExportTarget => ({
-    token: exportTargets.issue({ path, overwrite, chosen }), name: basename(path), folder: displayFolder(dirname(path)), chosen,
+    token: exportTargets.issue({ path, overwrite, chosen }),
+    name: basename(path),
+    folder: displayFolder(dirname(path)),
+    chosen,
   });
   const defaultExportFolder = async (projectId: string): Promise<string> => {
     const last = getLastExportFolder();
-    if (last && await writableFolder(last)) return last;
+    if (last && (await writableFolder(last))) return last;
     if (SMOKE) return join(store.dirOf(projectId), 'exports');
     for (const kind of ['videos', 'documents', 'home'] as const) {
       const dir = app.getPath(kind);
@@ -319,7 +374,8 @@ function registerIpc(): void {
     return app.getPath('home');
   };
   handle('export:defaultTarget', async ({ projectId, suggestedName, extension }) =>
-    issueTarget(await uniquePath(await defaultExportFolder(projectId), safeBaseName(suggestedName), extension), false, false));
+    issueTarget(await uniquePath(await defaultExportFolder(projectId), safeBaseName(suggestedName), extension), false, false),
+  );
   handle('export:chooseTarget', async ({ projectId, suggestedName, extension }, e): Promise<ExportTarget | null> => {
     const base = safeBaseName(suggestedName);
     if (SMOKE) {
@@ -331,9 +387,10 @@ function registerIpc(): void {
       return issueTarget(await uniquePath(dir, base, extension), false, true);
     }
     const opts: SaveDialogOptions = {
-      title: tm("Exportar a"), buttonLabel: tm("Seleccionar"),
+      title: tm('Exportar a'),
+      buttonLabel: tm('Seleccionar'),
       defaultPath: join(await defaultExportFolder(projectId), `${base}.${extension}`),
-      filters: [{ name: extension === 'mp4' ? tm("Video MP4") : tm("Video WebM"), extensions: [extension] }],
+      filters: [{ name: extension === 'mp4' ? tm('Video MP4') : tm('Video WebM'), extensions: [extension] }],
       properties: ['createDirectory', 'showOverwriteConfirmation'],
     };
     const win = BrowserWindow.fromWebContents(e.sender);
@@ -347,12 +404,12 @@ function registerIpc(): void {
     await setLastExportFolder(dir);
     // The dialog itself asked before replacing an existing file. A name we had to add the
     // extension to was not asked about, so it is never replaced (it becomes "name (2)").
-    return issueTarget(path, typed && await exists(path), true);
+    return issueTarget(path, typed && (await exists(path)), true);
   });
   const watchExport = async (exportId: string, wc: Electron.WebContents) => {
     if (wc.isDestroyed()) {
       await endExport(exportId, true);
-      throw new Error(tm("No se encontró la exportación"));
+      throw new Error(tm('No se encontró la exportación'));
     }
     exporting.set(exportId, wc);
     if (!watched.has(wc)) {
@@ -366,13 +423,14 @@ function registerIpc(): void {
   handle('export:encoderInfo', async ({ probe }): Promise<EncoderInfo> => {
     const forced = SMOKE ? process.env.MOMOTOMBO_TEST_EXPORT_ROUTE : undefined;
     const route = forced === 'mf' || forced === 'webm' ? forced : undefined;
-    const mf = process.platform !== 'win32' ? { available: false, reason: 'platform' } : probe ? await mfExports.probe() : { available: false, reason: 'not-probed' };
+    const mf =
+      process.platform !== 'win32' ? { available: false, reason: 'platform' } : probe ? await mfExports.probe() : { available: false, reason: 'not-probed' };
     return { mf, ...(route ? { route } : {}) };
   });
   handle('export:mfBegin', async ({ token, width, height, fps, bitrate, audio }, e) => {
     const target = exportTargets.take(token);
-    if (!target) throw new Error(tm("La ubicación para guardar ya no es válida. Vuelve a elegirla."));
-    if (!target.path.toLowerCase().endsWith('.mp4')) throw new Error(tm("La ubicación para guardar ya no es válida. Vuelve a elegirla."));
+    if (!target) throw new Error(tm('La ubicación para guardar ya no es válida. Vuelve a elegirla.'));
+    if (!target.path.toLowerCase().endsWith('.mp4')) throw new Error(tm('La ubicación para guardar ya no es válida. Vuelve a elegirla.'));
     const r = await mfExports.begin(target.path, { overwrite: target.overwrite }, { width, height, fps, bitrate, audio });
     await watchExport(r.exportId, e.sender);
     cli.noteBegin(token, r.exportId);
@@ -381,13 +439,13 @@ function registerIpc(): void {
   handle('export:mfWrite', ({ exportId, kind, time, duration, data }) => mfExports.write(exportId, kind, time, duration, data));
   handle('export:begin', async ({ token }, e) => {
     const target = exportTargets.take(token);
-    if (!target) throw new Error(tm("La ubicación para guardar ya no es válida. Vuelve a elegirla."));
+    if (!target) throw new Error(tm('La ubicación para guardar ya no es válida. Vuelve a elegirla.'));
     const r = await exportsWriter.begin(target.path, { overwrite: target.overwrite });
     cli.noteBegin(token, r.exportId);
     const wc = e.sender;
     if (wc.isDestroyed()) {
       await exportsWriter.end(r.exportId, true);
-      throw new Error(tm("No se encontró la exportación"));
+      throw new Error(tm('No se encontró la exportación'));
     }
     exporting.set(r.exportId, wc);
     if (!watched.has(wc)) {
@@ -440,8 +498,11 @@ function registerIpc(): void {
   });
   const quitIfOnlyForCli = () => {
     const quit = quitAfterCliJob({
-      launchedForExport: startupExportRequest !== null, interacted: userInteracted, jobActive: cli.busy,
-      pendingRequests: exportRequests.length + exportAcceptsInFlight, capturePhase: capture.state.phase,
+      launchedForExport: startupExportRequest !== null,
+      interacted: userInteracted,
+      jobActive: cli.busy,
+      pendingRequests: exportRequests.length + exportAcceptsInFlight,
+      capturePhase: capture.state.phase,
       exportsRunning: exportsWriter.pending + mfExports.pending,
     });
     if (quit && !SMOKE) app.quit();
@@ -450,7 +511,8 @@ function registerIpc(): void {
   drainExportRequests = () => {
     for (const path of exportRequests.splice(0)) {
       exportAcceptsInFlight++;
-      void cli.accept(path)
+      void cli
+        .accept(path)
         .catch((e: unknown) => process.stderr.write(`Export request failed: ${String(e)}\n`))
         .finally(() => {
           exportAcceptsInFlight--;
@@ -473,11 +535,11 @@ function registerIpc(): void {
   handleNoArgs('licenses:get', async (): Promise<ThirdPartyInfo> => JSON.parse(await readFile(join(LICENSES, 'third-party.json'), 'utf8')) as ThirdPartyInfo);
   handleNoArgs('licenses:openChromium', async () => {
     const error = await shell.openPath(join(LICENSES, 'LICENSES.chromium.html'));
-    if (error) throw new Error(tm("No se pudieron abrir los avisos de licencia de Chromium: {msg}", { msg: error }));
+    if (error) throw new Error(tm('No se pudieron abrir los avisos de licencia de Chromium: {msg}', { msg: error }));
   });
   handleNoArgs('licenses:openNotices', async () => {
     const error = await shell.openPath(join(LICENSES, 'THIRD_PARTY_NOTICES.md'));
-    if (error) throw new Error(tm("No se pudo abrir el archivo de licencia: {msg}", { msg: error }));
+    if (error) throw new Error(tm('No se pudo abrir el archivo de licencia: {msg}', { msg: error }));
   });
   handle('settings:set', ({ language }) => updateSettings({ language }));
 
@@ -491,8 +553,10 @@ function registerIpc(): void {
   };
   handleNoArgs('media:pickVideo', async (e): Promise<PickedFile | null> => {
     const opts: OpenDialogOptions = {
-      title: tm("Añadir video"), buttonLabel: tm("Añadir"), properties: ['openFile'],
-      filters: [{ name: tm("Video"), extensions: Object.keys(IMPORT_VIDEO_TYPES).map((x) => x.slice(1)) }],
+      title: tm('Añadir video'),
+      buttonLabel: tm('Añadir'),
+      properties: ['openFile'],
+      filters: [{ name: tm('Video'), extensions: Object.keys(IMPORT_VIDEO_TYPES).map((x) => x.slice(1)) }],
     };
     const win = BrowserWindow.fromWebContents(e.sender);
     const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
@@ -502,7 +566,7 @@ function registerIpc(): void {
   handle('media:importVideo', async ({ id, token }) => {
     const path = picked.get(token);
     picked.delete(token);
-    if (!path) throw new Error(tm("No se encontró el archivo seleccionado."));
+    if (!path) throw new Error(tm('No se encontró el archivo seleccionado.'));
     const imp = await store.importVideo(id, path);
     const r = await extractImportAudio(store.resolve(id, imp.file), imp.file).catch(() => null);
     if (r && 'audio' in r) return { ...imp, audio: r.audio };
@@ -522,7 +586,10 @@ function registerIpc(): void {
       const full = p.projectId ? store.resolve(p.projectId, p.path) : resolve(p.path);
       const roots = [store.root, ...(chosenTestDir ? [chosenTestDir] : [])];
       // relative(), not a '/' prefix: Windows paths use backslashes.
-      const inside = (r: string) => { const rel = relative(r, full); return !!rel && !rel.startsWith('..') && !isAbsolute(rel); };
+      const inside = (r: string) => {
+        const rel = relative(r, full);
+        return !!rel && !rel.startsWith('..') && !isAbsolute(rel);
+      };
       if (!roots.some(inside)) throw new Error('test path outside the test folders');
       return full;
     };
@@ -560,7 +627,9 @@ function registerIpc(): void {
       if ('op' in p) return realCaptureOp(p);
       const dir = process.env.MOMOTOMBO_REAL_RECORDING_DIR;
       if (!dir) return null;
-      const meta = JSON.parse(await readFile(join(dir, 'recording.json'), 'utf8')) as Omit<Recording, 'id' | 'createdAt' | 'duration' | 'syncOffsets'> & { durationTicks: number };
+      const meta = JSON.parse(await readFile(join(dir, 'recording.json'), 'utf8')) as Omit<Recording, 'id' | 'createdAt' | 'duration' | 'syncOffsets'> & {
+        durationTicks: number;
+      };
       const recordingId = newId('rec');
       const media = await store.mediaDir(p.projectId, recordingId);
       const moved = (file: string) => `media/${recordingId}/${basename(file)}`;
@@ -572,9 +641,14 @@ function registerIpc(): void {
       }
       if (meta.cursorFile) await copyFile(join(dir, basename(meta.cursorFile)), join(media, basename(meta.cursorFile)));
       const recording: Recording = {
-        id: recordingId, createdAt: new Date().toISOString(), duration: meta.durationTicks, sources,
+        id: recordingId,
+        createdAt: new Date().toISOString(),
+        duration: meta.durationTicks,
+        sources,
         cursorFile: meta.cursorFile ? moved(meta.cursorFile) : undefined,
-        capture: { ...meta.capture, platform: `${process.platform}-${process.arch}` }, syncOffsets: {}, markers: meta.markers,
+        capture: { ...meta.capture, platform: `${process.platform}-${process.arch}` },
+        syncOffsets: {},
+        markers: meta.markers,
       };
       await store.appendRecording(p.projectId, recording);
       return { recordingId, duration: meta.durationTicks };
@@ -599,8 +673,10 @@ function registerIpc(): void {
       // MOMOTOMBO_TEST_EXPECT_ROUTE: the export route this machine must pick (webcodecs | mf | webm-fallback).
       if (p.op === 'env') {
         return {
-          realCapture: process.env.MOMOTOMBO_TEST_REAL_CAPTURE === '1', signals: !!signalDir,
-          only: process.env.MOMOTOMBO_UITEST_ONLY ?? null, expectRoute: process.env.MOMOTOMBO_TEST_EXPECT_ROUTE ?? null,
+          realCapture: process.env.MOMOTOMBO_TEST_REAL_CAPTURE === '1',
+          signals: !!signalDir,
+          only: process.env.MOMOTOMBO_UITEST_ONLY ?? null,
+          expectRoute: process.env.MOMOTOMBO_TEST_EXPECT_ROUTE ?? null,
         };
       }
       if (p.op === 'signal') {
@@ -666,7 +742,10 @@ function registerIpc(): void {
     if (!SMOKE) return;
     process.stdout.write(`SMOKE_REPORT ${JSON.stringify(report)}\n`);
     const reportFile = argAfter('--smoke-report');
-    if (reportFile) await writeFile(reportFile, `${JSON.stringify(report, null, 1)}\n`).catch((e: Error) => process.stderr.write(`Could not write the smoke report: ${e.message}\n`));
+    if (reportFile)
+      await writeFile(reportFile, `${JSON.stringify(report, null, 1)}\n`).catch((e: Error) =>
+        process.stderr.write(`Could not write the smoke report: ${e.message}\n`),
+      );
     const ok = typeof report === 'object' && report !== null && (report as { ok?: unknown }).ok === true;
     setTimeout(() => app.exit(ok ? 0 : 1), 100);
   });
@@ -696,15 +775,17 @@ function updateRecordingChrome(): void {
   if (tray) {
     const s = Math.floor(capture.state.elapsedMs / 1000);
     if (process.platform === 'darwin') tray.setTitle(` ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
-    tray.setContextMenu(Menu.buildFromTemplate([
-      phase === 'paused'
-        ? { label: `${tm('Reanudar')} (${shortcutLabel('alt+shift+P', process.platform)})`, click: () => void capture.resume() }
-        : { label: `${tm('Pausar')} (${shortcutLabel('alt+shift+P', process.platform)})`, click: () => void capture.pause(), enabled: phase === 'recording' },
-      { label: `${tm('Añadir marca')} (${shortcutLabel('alt+shift+M', process.platform)})`, click: () => capture.mark(), enabled: phase === 'recording' },
-      { type: 'separator' },
-      { label: `${tm('Finalizar grabación')} (${shortcutLabel('alt+shift+S', process.platform)})`, click: () => void capture.stop() },
-      { label: tm('Cancelar grabación'), click: () => void capture.cancel() },
-    ]));
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        phase === 'paused'
+          ? { label: `${tm('Reanudar')} (${shortcutLabel('alt+shift+P', process.platform)})`, click: () => void capture.resume() }
+          : { label: `${tm('Pausar')} (${shortcutLabel('alt+shift+P', process.platform)})`, click: () => void capture.pause(), enabled: phase === 'recording' },
+        { label: `${tm('Añadir marca')} (${shortcutLabel('alt+shift+M', process.platform)})`, click: () => capture.mark(), enabled: phase === 'recording' },
+        { type: 'separator' },
+        { label: `${tm('Finalizar grabación')} (${shortcutLabel('alt+shift+S', process.platform)})`, click: () => void capture.stop() },
+        { label: tm('Cancelar grabación'), click: () => void capture.cancel() },
+      ]),
+    );
   }
 }
 
@@ -712,7 +793,10 @@ function updateRecordingChrome(): void {
 
 async function boot(): Promise<void> {
   if (!SMOKE && !CODEC_PROBE && !TEST_HOME) {
-    const copied = await migrateLegacySettings(app.getPath('userData')).catch((e: unknown) => { console.error(`[momotombo] could not copy the earlier settings: ${String(e)}`); return null; });
+    const copied = await migrateLegacySettings(app.getPath('userData')).catch((e: unknown) => {
+      console.error(`[momotombo] could not copy the earlier settings: ${String(e)}`);
+      return null;
+    });
     if (copied) console.log(`[momotombo] settings copied: ${copied.from} → ${copied.to}`);
   }
   await loadSettings(SMOKE ? { ephemeral: true, language: 'es' } : {});
@@ -738,14 +822,21 @@ async function boot(): Promise<void> {
     updateRecordingChrome();
     if (capture) broadcast('capture:recovered', capture.recoveryNotices());
   });
-  const root = SMOKE ? await mkdtemp(join(tmpdir(), 'momotombo-smoke-')) : TEST_HOME ? join(TEST_HOME, 'projects') : join(app.getPath('videos'), PROJECTS_FOLDER);
+  const root = SMOKE
+    ? await mkdtemp(join(tmpdir(), 'momotombo-smoke-'))
+    : TEST_HOME
+      ? join(TEST_HOME, 'projects')
+      : join(app.getPath('videos'), PROJECTS_FOLDER);
   store = new ProjectStore(root);
   await store.init();
   handleMediaProtocol(store);
   icon = nativeImage.createFromBuffer(appIcon(512));
   if (process.platform === 'darwin') app.dock?.setIcon(icon);
   capture = new CaptureManager({
-    store, createCaptureWindow, showHud, hideHud,
+    store,
+    createCaptureWindow,
+    showHud,
+    hideHud,
     onSessionStart: minimizeForCapture,
     beforeRecording: waitForWindowsSettled,
   });
@@ -766,7 +857,9 @@ async function boot(): Promise<void> {
     restoreMain();
   });
   // Cancelled or failed sessions bring the window back too.
-  capture.on('state', (s) => { if ((s.phase === 'error' || s.phase === 'idle') && minimizedForCapture) restoreMain(); });
+  capture.on('state', (s) => {
+    if ((s.phase === 'error' || s.phase === 'idle') && minimizedForCapture) restoreMain();
+  });
   registerIpc();
   openMainWindow(startupExportRequest !== null);
   drainExportRequests?.();
@@ -776,10 +869,13 @@ async function boot(): Promise<void> {
     // MOMOTOMBO_TEST_TIMEOUT_MIN: slower machines (a CI runner without a graphics card exports at a few
     // frames per second) get more time; the default fits a desktop.
     const minutes = Number(process.env.MOMOTOMBO_TEST_TIMEOUT_MIN);
-    setTimeout(() => {
-      process.stdout.write('SMOKE_REPORT {"ok":false,"error":"timeout"}\n');
-      app.exit(2);
-    }, minutes > 0 ? minutes * 60_000 : SUITE === 'smoke' ? 240_000 : 420_000);
+    setTimeout(
+      () => {
+        process.stdout.write('SMOKE_REPORT {"ok":false,"error":"timeout"}\n');
+        app.exit(2);
+      },
+      minutes > 0 ? minutes * 60_000 : SUITE === 'smoke' ? 240_000 : 420_000,
+    );
   }
 }
 
@@ -796,13 +892,19 @@ app.on('second-instance', (_event, argv) => {
   restoreMain();
 });
 
-app.whenReady().then(() => (CODEC_PROBE ? runCodecProbe(CODEC_PROBE, argAfter('--codec-fixtures')).then((code) => app.exit(code)) : boot())).catch((e) => {
-  process.stderr.write(`Startup error: ${String(e)}\n`);
-  app.exit(1);
-});
+app
+  .whenReady()
+  .then(() => (CODEC_PROBE ? runCodecProbe(CODEC_PROBE, argAfter('--codec-fixtures')).then((code) => app.exit(code)) : boot()))
+  .catch((e) => {
+    process.stderr.write(`Startup error: ${String(e)}\n`);
+    app.exit(1);
+  });
 
 app.on('window-all-closed', () => {
-  if (SMOKE) { app.quit(); return; }
+  if (SMOKE) {
+    app.quit();
+    return;
+  }
   if (CODEC_PROBE) return; // runCodecProbe exits by itself
   // Never quit in the middle of a recording; the tray and shortcuts still control it.
   const p = capture?.state.phase;

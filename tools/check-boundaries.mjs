@@ -19,7 +19,9 @@ function walk(dir, out = []) {
 for (const pkg of [...PURE, ...BROWSER_OK]) {
   for (const file of walk(join('packages', pkg, 'src'))) {
     // Comments are ignored so prose like "time window." does not count as DOM use.
-    const src = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+    const src = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:])\/\/.*$/gm, '$1');
     const imports = [...src.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
     for (const imp of imports) {
       if (imp === 'electron' || imp.startsWith('node:') || ['fs', 'path', 'child_process', 'os'].includes(imp)) {

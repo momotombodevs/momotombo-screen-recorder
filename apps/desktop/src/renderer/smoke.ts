@@ -6,8 +6,19 @@
 import { Compositor } from '@momotombo/compositor';
 import { Mp4Writer, WebmWriter, type Mp4VideoConfig } from '@momotombo/media-web';
 import {
-  addCameraMoveAt, addMagnifier, addPrivacy, addRecording, createProject, evaluate, parseCursorLog, prepareCursor, presetTransition, sourceToCanvas,
-  type CursorTrack, type PrivacyEffect, type Project,
+  addCameraMoveAt,
+  addMagnifier,
+  addPrivacy,
+  addRecording,
+  createProject,
+  evaluate,
+  parseCursorLog,
+  prepareCursor,
+  presetTransition,
+  sourceToCanvas,
+  type CursorTrack,
+  type PrivacyEffect,
+  type Project,
 } from '@momotombo/project-model';
 import { secondsToTicks } from '@momotombo/timing';
 import { suggestZooms } from '@momotombo/zoom-engine';
@@ -21,8 +32,18 @@ import { importVideo } from './screens/editor/import-media';
 import { warmUpCamera } from './capture-devices';
 import type { PickedFile } from '@momotombo/protocol';
 import type { EditorStore } from './state/editor-store';
-import { addPrivacy as addPrivacyCmd, conflictsFor, parseProject, removeSegment, sequenceDuration, setActiveVariant, timelineToSource, trimSegment, layoutSegments, type TrackItem } from '@momotombo/project-model';
-
+import {
+  addPrivacy as addPrivacyCmd,
+  conflictsFor,
+  parseProject,
+  removeSegment,
+  sequenceDuration,
+  setActiveVariant,
+  timelineToSource,
+  trimSegment,
+  layoutSegments,
+  type TrackItem,
+} from '@momotombo/project-model';
 
 function syntheticScreen(secret: string, w = 1280, h = 800): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -45,14 +66,30 @@ function syntheticScreen(secret: string, w = 1280, h = 800): HTMLCanvasElement {
 function projectWith(effect: PrivacyEffect): Project {
   let p = createProject('smoke');
   p = addRecording(p, {
-    id: 'rec_smoke', createdAt: new Date().toISOString(), duration: secondsToTicks(10),
+    id: 'rec_smoke',
+    createdAt: new Date().toISOString(),
+    duration: secondsToTicks(10),
     sources: { screen: { kind: 'screen', file: 'x.mp4', mime: 'video/mp4', width: 1280, height: 800, startOffset: 0, duration: secondsToTicks(10) } },
-    capture: { backend: 'web', platform: 'smoke', target: { kind: 'display', label: 'test', bounds: { x: 0, y: 0, w: 1280, h: 800 }, scaleFactor: 1 }, cursorInFrames: true, hasClicks: false },
-    syncOffsets: {}, markers: [],
+    capture: {
+      backend: 'web',
+      platform: 'smoke',
+      target: { kind: 'display', label: 'test', bounds: { x: 0, y: 0, w: 1280, h: 800 }, scaleFactor: 1 },
+      cursorInFrames: true,
+      hasClicks: false,
+    },
+    syncOffsets: {},
+    markers: [],
   });
   return addPrivacy(p, {
-    recordingId: 'rec_smoke', start: secondsToTicks(1), end: secondsToTicks(3), origin: 'manual',
-    region: { x: 360 / 1280, y: 290 / 800, w: 560 / 1280, h: 140 / 800 }, keyframes: [], effect, cornerRadius: 0.1, padFrames: 0,
+    recordingId: 'rec_smoke',
+    start: secondsToTicks(1),
+    end: secondsToTicks(3),
+    origin: 'manual',
+    region: { x: 360 / 1280, y: 290 / 800, w: 560 / 1280, h: 140 / 800 },
+    keyframes: [],
+    effect,
+    cornerRadius: 0.1,
+    padFrames: 0,
   }).project;
 }
 
@@ -90,7 +127,11 @@ async function privacyChecks(checks: Check[]): Promise<void> {
     const pb = regionPixels(comp, p, secondsToTicks(2), b);
     let diff = 0;
     for (let i = 0; i < pa.length; i++) if (pa[i] !== pb[i]) diff++;
-    checks.push({ name: 'Frosted glass carries no information from the content under the area', ok: diff === 0, detail: `${diff} differing bytes (should be 0)` });
+    checks.push({
+      name: 'Frosted glass carries no information from the content under the area',
+      ok: diff === 0,
+      detail: `${diff} differing bytes (should be 0)`,
+    });
   }
   // Outside the item's time range the content must be untouched (and differ between secrets).
   {
@@ -101,7 +142,10 @@ async function privacyChecks(checks: Check[]): Promise<void> {
     for (let i = 0; i < pa.length; i++) if (pa[i] !== pb[i]) diff++;
     checks.push({ name: 'The picture does not change outside the time range', ok: diff > 0 });
   }
-  for (const effect of [{ kind: 'blur', strength: 0.8 }, { kind: 'pixelate', block: 18 }] as PrivacyEffect[]) {
+  for (const effect of [
+    { kind: 'blur', strength: 0.8 },
+    { kind: 'pixelate', block: 18 },
+  ] as PrivacyEffect[]) {
     const p = projectWith(effect);
     const t0 = performance.now();
     regionPixels(comp, p, secondsToTicks(2), a);
@@ -120,7 +164,9 @@ async function magnifierChecks(checks: Check[]): Promise<void> {
   const size = { width: 960, height: 540 };
   // Pointer resting on the secret box of syntheticScreen (and inside projectWith's privacy region).
   const at = { x: 640 / 1280, y: 360 / 800 };
-  const cursors = { rec_smoke: prepareCursor({ samples: Array.from({ length: 201 }, (_, i) => ({ t: secondsToTicks(i * 0.05), ...at })), clicks: [], scrolls: [] }) };
+  const cursors = {
+    rec_smoke: prepareCursor({ samples: Array.from({ length: 201 }, (_, i) => ({ t: secondsToTicks(i * 0.05), ...at })), clicks: [], scrolls: [] }),
+  };
   /** A magnifier range over recording seconds [from, to). */
   const lens = (p: Project, size: number, zoom: number, from = 0, to = 10) =>
     addMagnifier(p, { recordingId: 'rec_smoke', start: secondsToTicks(from), end: secondsToTicks(to), origin: 'manual', size, zoom }).project;
@@ -148,10 +194,13 @@ async function magnifierChecks(checks: Check[]): Promise<void> {
   // A small white square right under the pointer: the lens must show it `zoom` times wider.
   {
     const src = document.createElement('canvas');
-    src.width = 1280; src.height = 800;
+    src.width = 1280;
+    src.height = 800;
     const g = src.getContext('2d')!;
-    g.fillStyle = '#406080'; g.fillRect(0, 0, 1280, 800);
-    g.fillStyle = '#ffffff'; g.fillRect(620, 340, 40, 40);
+    g.fillStyle = '#406080';
+    g.fillRect(0, 0, 1280, 800);
+    g.fillStyle = '#ffffff';
+    g.fillRect(620, 340, 40, 40);
     const base = projectWith({ kind: 'solid', color: '#ff00ff' });
     const t = secondsToTicks(5); // after the privacy range
     const off = grab(base, src, t);
@@ -160,13 +209,21 @@ async function magnifierChecks(checks: Check[]): Promise<void> {
     const after = grab(lens(base, 300, 3, 0, 4), src, t);
     let diffAfter = 0;
     for (let i = 0; i < off.out.length; i++) if (off.out[i] !== after.out[i]) diffAfter++;
-    checks.push({ name: 'The magnifier shows only in its own time range', ok: !!on.plan.magnifier && after.plan.magnifier === null && diffAfter === 0, detail: `${diffAfter} differing bytes outside the range` });
+    checks.push({
+      name: 'The magnifier shows only in its own time range',
+      ok: !!on.plan.magnifier && after.plan.magnifier === null && diffAfter === 0,
+      detail: `${diffAfter} differing bytes outside the range`,
+    });
     const m = on.plan.magnifier;
     const f = m?.focus ?? { x: 0, y: 0 };
     const wOff = run(off.px, f.x, f.y);
     const wOn = run(on.px, f.x, f.y);
     const ratio = wOff > 0 ? wOn / wOff : 0;
-    checks.push({ name: 'The magnifier enlarges what is under the pointer by the chosen factor (3×)', ok: !!m && off.plan.magnifier === null && ratio > 2.7 && ratio < 3.3, detail: `square ${wOff} px → ${wOn} px (${ratio.toFixed(2)}×)` });
+    checks.push({
+      name: 'The magnifier enlarges what is under the pointer by the chosen factor (3×)',
+      ok: !!m && off.plan.magnifier === null && ratio > 2.7 && ratio < 3.3,
+      detail: `square ${wOff} px → ${wOn} px (${ratio.toFixed(2)}×)`,
+    });
     // Outside the lens and its shadow, the frame is byte-identical.
     let changedOutside = 0;
     let changedInside = 0;
@@ -178,11 +235,16 @@ async function magnifierChecks(checks: Check[]): Promise<void> {
           const diff = off.out[i] !== on.out[i] || off.out[i + 1] !== on.out[i + 1] || off.out[i + 2] !== on.out[i + 2];
           if (!diff) continue;
           const inside = x >= m.rect.x - pad && x <= m.rect.x + m.rect.w + pad && y >= m.rect.y - pad && y <= m.rect.y + m.rect.h + pad;
-          if (inside) changedInside++; else changedOutside++;
+          if (inside) changedInside++;
+          else changedOutside++;
         }
       }
     }
-    checks.push({ name: 'The magnifier leaves the picture outside the lens alone', ok: !!m && changedOutside === 0 && changedInside > 0, detail: `${changedOutside} changed pixels outside, ${changedInside} in the lens` });
+    checks.push({
+      name: 'The magnifier leaves the picture outside the lens alone',
+      ok: !!m && changedOutside === 0 && changedInside > 0,
+      detail: `${changedOutside} changed pixels outside, ${changedInside} in the lens`,
+    });
   }
 
   // Privacy: the lens reads the filtered picture, so an opaque area stays opaque inside the lens...
@@ -203,7 +265,11 @@ async function magnifierChecks(checks: Check[]): Promise<void> {
         }
       }
     }
-    checks.push({ name: 'The magnifier does not show what is under an opaque privacy area', ok: !!m && n > 0 && bad === 0, detail: `${bad} of ${n} pixels differ` });
+    checks.push({
+      name: 'The magnifier does not show what is under an opaque privacy area',
+      ok: !!m && n > 0 && bad === 0,
+      detail: `${bad} of ${n} pixels differ`,
+    });
   }
   // ...and frosted glass under the lens carries no information from inside the area.
   {
@@ -221,7 +287,11 @@ async function magnifierChecks(checks: Check[]): Promise<void> {
         }
       }
     }
-    checks.push({ name: 'The magnifier carries no information from the content under frosted glass', ok: !!m && diff === 0, detail: `${diff} differing pixels (should be 0)` });
+    checks.push({
+      name: 'The magnifier carries no information from the content under frosted glass',
+      ok: !!m && diff === 0,
+      detail: `${diff} differing pixels (should be 0)`,
+    });
   }
   comp.dispose();
 }
@@ -242,7 +312,9 @@ async function contextLifetime(checks: Check[]): Promise<void> {
   const loss: { at: { round: number; ms: number; statusMessage: string } | null } = { at: null };
   let round = 0;
   const t0 = performance.now();
-  first.addEventListener('webglcontextlost', (ev) => { loss.at ??= { round, ms: Math.round(performance.now() - t0), statusMessage: (ev as WebGLContextEvent).statusMessage || '-' }; });
+  first.addEventListener('webglcontextlost', (ev) => {
+    loss.at ??= { round, ms: Math.round(performance.now() - t0), statusMessage: (ev as WebGLContextEvent).statusMessage || '-' };
+  });
   const held: HTMLCanvasElement[] = []; // kept alive on purpose: garbage collection must not be what frees them
   const roundMs: number[] = [];
   for (let i = 0; i < 40; i++) {
@@ -259,13 +331,24 @@ async function contextLifetime(checks: Check[]): Promise<void> {
   const ok = !lost && !keep.gl.isContextLost();
   let after = 'not tried';
   if (!ok) {
-    try { const probe = new Compositor(document.createElement('canvas')); after = probe.gl.isContextLost() ? 'the new context is lost too' : 'the new context is intact'; probe.dispose(); } catch (e) { after = `a new context could not be opened: ${(e as Error).message}`; }
+    try {
+      const probe = new Compositor(document.createElement('canvas'));
+      after = probe.gl.isContextLost() ? 'the new context is lost too' : 'the new context is intact';
+      probe.dispose();
+    } catch (e) {
+      after = `a new context could not be opened: ${(e as Error).message}`;
+    }
   }
   keep.dispose();
   const slowest = Math.round(Math.max(...roundMs));
-  const why = lost ? `lost at open-close ${lost.round}, after ${lost.ms} ms, statusMessage "${lost.statusMessage}"` : keep.gl.isContextLost() ? 'shows as lost without an event' : '';
+  const why = lost
+    ? `lost at open-close ${lost.round}, after ${lost.ms} ms, statusMessage "${lost.statusMessage}"`
+    : keep.gl.isContextLost()
+      ? 'shows as lost without an event'
+      : '';
   checks.push({
-    name: 'The compositor releases its WebGL context when disposed: the first context is intact after 40 open-close rounds', ok,
+    name: 'The compositor releases its WebGL context when disposed: the first context is intact after 40 open-close rounds',
+    ok,
     detail: `${held.length} open-close rounds ${loopMs} ms (slowest ${slowest} ms), first context ${ok ? 'intact' : `lost: ${why}; ${after}`}`,
   });
 }
@@ -275,38 +358,61 @@ async function codecMatrix(): Promise<Record<string, string>> {
   // The B build carries no H.264/AAC/HEVC strings at all (tools/codec-audit.mjs checks the bundle);
   // its package-level codec check is `--codec-probe`.
   const video: [string, string, number, number, number][] = [
-    ...(PATENT_POOL_CODECS ? [
-      ['H.264 1080p30', 'avc1.640028', 1920, 1080, 30], ['H.264 1080p60', 'avc1.64002a', 1920, 1080, 60],
-      ['H.264 4K30', 'avc1.640033', 3840, 2160, 30], ['H.264 4K60', 'avc1.640034', 3840, 2160, 60],
-      ['HEVC 4K30', 'hvc1.1.6.L153.B0', 3840, 2160, 30],
-    ] as [string, string, number, number, number][] : []),
-    ['VP9 1080p30', 'vp09.00.41.08', 1920, 1080, 30], ['VP9 4K30', 'vp09.00.51.08', 3840, 2160, 30],
-    ['VP8 1080p30', 'vp8', 1920, 1080, 30], ['VP8 4K30', 'vp8', 3840, 2160, 30], ['AV1 1080p30', 'av01.0.08M.08', 1920, 1080, 30],
+    ...(PATENT_POOL_CODECS
+      ? ([
+          ['H.264 1080p30', 'avc1.640028', 1920, 1080, 30],
+          ['H.264 1080p60', 'avc1.64002a', 1920, 1080, 60],
+          ['H.264 4K30', 'avc1.640033', 3840, 2160, 30],
+          ['H.264 4K60', 'avc1.640034', 3840, 2160, 60],
+          ['HEVC 4K30', 'hvc1.1.6.L153.B0', 3840, 2160, 30],
+        ] as [string, string, number, number, number][])
+      : []),
+    ['VP9 1080p30', 'vp09.00.41.08', 1920, 1080, 30],
+    ['VP9 4K30', 'vp09.00.51.08', 3840, 2160, 30],
+    ['VP8 1080p30', 'vp8', 1920, 1080, 30],
+    ['VP8 4K30', 'vp8', 3840, 2160, 30],
+    ['AV1 1080p30', 'av01.0.08M.08', 1920, 1080, 30],
   ];
   for (const [name, codec, width, height, framerate] of video) {
     const res: string[] = [];
     // H.264/HEVC are only ever asked of the hardware encoder: asking Chromium about software
     // H.264 starts OpenH264, which no Momotombo code path may do (checked from the smoke log).
-    const accels = codec.startsWith('avc1') || codec.startsWith('hvc1') ? ['prefer-hardware'] as const : ['prefer-hardware', 'prefer-software'] as const;
+    const accels = codec.startsWith('avc1') || codec.startsWith('hvc1') ? (['prefer-hardware'] as const) : (['prefer-hardware', 'prefer-software'] as const);
     for (const hw of accels) {
       try {
         const s = await VideoEncoder.isConfigSupported({ codec, width, height, framerate, bitrate: 10e6, hardwareAcceleration: hw });
         res.push(`${hw === 'prefer-hardware' ? 'hardware' : 'software'}:${s.supported ? 'yes' : 'no'}`);
-      } catch { res.push(`${hw}:error`); }
+      } catch {
+        res.push(`${hw}:error`);
+      }
     }
     out[`encoding ${name}`] = res.join(' ');
   }
-  for (const [name, codec] of [...(PATENT_POOL_CODECS ? [['AAC', 'mp4a.40.2']] as const : []), ['Opus', 'opus']] as const) {
+  for (const [name, codec] of [...(PATENT_POOL_CODECS ? ([['AAC', 'mp4a.40.2']] as const) : []), ['Opus', 'opus']] as const) {
     try {
       const s = await AudioEncoder.isConfigSupported({ codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 });
       out[`audio encoding ${name}`] = s.supported ? 'yes' : 'no';
-    } catch { out[`audio encoding ${name}`] = 'error'; }
+    } catch {
+      out[`audio encoding ${name}`] = 'error';
+    }
   }
-  for (const [name, codec] of [...(PATENT_POOL_CODECS ? [['H.264', 'avc1.640028'], ['HEVC', 'hvc1.1.6.L120.B0']] as const : []), ['VP9', 'vp09.00.41.08'], ['VP8', 'vp8'], ['AV1', 'av01.0.08M.08']] as const) {
+  for (const [name, codec] of [
+    ...(PATENT_POOL_CODECS
+      ? ([
+          ['H.264', 'avc1.640028'],
+          ['HEVC', 'hvc1.1.6.L120.B0'],
+        ] as const)
+      : []),
+    ['VP9', 'vp09.00.41.08'],
+    ['VP8', 'vp8'],
+    ['AV1', 'av01.0.08M.08'],
+  ] as const) {
     try {
       const s = await VideoDecoder.isConfigSupported({ codec, codedWidth: 1920, codedHeight: 1080 });
       out[`decoding ${name}`] = s.supported ? 'yes' : 'no';
-    } catch { out[`decoding ${name}`] = 'error'; }
+    } catch {
+      out[`decoding ${name}`] = 'error';
+    }
   }
   for (const m of [...PROFILE.recorderVideo, ...PROFILE.recorderAudio]) {
     out[`MediaRecorder ${m}`] = MediaRecorder.isTypeSupported(m) ? 'yes' : 'no';
@@ -333,10 +439,14 @@ const roundTripFormats = () => usableFormats().filter((f) => f !== 'mp4' || webC
 const mainFormat = (): 'mp4' | 'webm' => (PROFILE.defaultExport === 'mp4' && mp4Missing ? 'webm' : PROFILE.defaultExport);
 
 async function mp4Support(checks: Check[]): Promise<void> {
-  webCodecsH264 = await pickVideoConfig('mp4', 1920, 1080, 30, 10e6).then(() => true, () => false);
+  webCodecsH264 = await pickVideoConfig('mp4', 1920, 1080, 30, 10e6).then(
+    () => true,
+    () => false,
+  );
   const sample = await createSampleProject(2, 'MP4 support');
   const { project } = await loadProject(sample.id);
-  const ask = (format: 'mp4' | 'webm') => checkExportSupport(project, { variantId: 'v_16x9', format, resolution: '1080', fps: 30, quality: 'high', includeAudio: true });
+  const ask = (format: 'mp4' | 'webm') =>
+    checkExportSupport(project, { variantId: 'v_16x9', format, resolution: '1080', fps: 30, quality: 'high', includeAudio: true });
   const mp4 = await ask('mp4');
   if (mp4.ok) {
     mp4Route = mp4.route.kind;
@@ -369,16 +479,29 @@ async function roundTrip(format: 'mp4' | 'webm', checks: Check[]): Promise<void>
   const frames = 60;
   const t0 = performance.now();
   const parts: { data: Uint8Array; pos: number | null }[] = [];
-  const sink = async (data: Uint8Array, position: number | null) => { parts.push({ data: data.slice(), pos: position }); };
+  const sink = async (data: Uint8Array, position: number | null) => {
+    parts.push({ data: data.slice(), pos: position });
+  };
   try {
     const { config, label } = await pickVideoConfig(format, width, height, fps, 6e6);
     const vp9 = config.codec.startsWith('vp09');
     const videoCfg: Mp4VideoConfig = vp9 ? { codec: 'vp09', width, height, codecString: config.codec } : { codec: 'avc1', width, height };
     // The distribution's first audio choice for this format (AAC in A's MP4, Opus otherwise).
     const aCodec = PROFILE.exports[format]!.audio[0]!;
-    const audioCfg: { codec: 'mp4a' | 'opus'; sampleRate: number; channels: number; description?: Uint8Array } = { codec: aCodec === 'opus' ? 'opus' : 'mp4a', sampleRate: 48000, channels: 2 };
+    const audioCfg: { codec: 'mp4a' | 'opus'; sampleRate: number; channels: number; description?: Uint8Array } = {
+      codec: aCodec === 'opus' ? 'opus' : 'mp4a',
+      sampleRate: 48000,
+      channels: 2,
+    };
     const mp4 = format === 'mp4' ? new Mp4Writer({ video: videoCfg, audio: audioCfg, sink }) : null;
-    const webm = format === 'webm' ? new WebmWriter({ video: { codec: config.codec.startsWith('vp8') ? 'V_VP8' : 'V_VP9', width, height }, audio: { codec: 'A_OPUS', sampleRate: 48000, channels: 2 }, sink }) : null;
+    const webm =
+      format === 'webm'
+        ? new WebmWriter({
+            video: { codec: config.codec.startsWith('vp8') ? 'V_VP8' : 'V_VP9', width, height },
+            audio: { codec: 'A_OPUS', sampleRate: 48000, channels: 2 },
+            sink,
+          })
+        : null;
     let chain = Promise.resolve();
     // Audio: 2 s sine.
     const aSupported = (await AudioEncoder.isConfigSupported({ codec: aCodec, sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 })).supported;
@@ -397,7 +520,11 @@ async function roundTrip(format: 'mp4' | 'webm', checks: Check[]): Promise<void>
       ae.configure({ codec: aCodec, sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 });
       const n = 96000;
       const pcm = new Float32Array(n * 2);
-      for (let i = 0; i < n; i++) { const v = Math.sin((2 * Math.PI * 440 * i) / 48000) * 0.2; pcm[i] = v; pcm[n + i] = v; }
+      for (let i = 0; i < n; i++) {
+        const v = Math.sin((2 * Math.PI * 440 * i) / 48000) * 0.2;
+        pcm[i] = v;
+        pcm[n + i] = v;
+      }
       ae.encode(new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: 0, data: pcm }));
       await ae.flush();
       ae.close();
@@ -407,12 +534,38 @@ async function roundTrip(format: 'mp4' | 'webm', checks: Check[]): Promise<void>
     const src = syntheticScreen('MOMOTOMBO');
     let p = createProject('rt');
     p = addRecording(p, {
-      id: 'rec_rt', createdAt: '', duration: secondsToTicks(2),
+      id: 'rec_rt',
+      createdAt: '',
+      duration: secondsToTicks(2),
       sources: { screen: { kind: 'screen', file: 'x', mime: 'video/mp4', width: 1280, height: 800, startOffset: 0, duration: secondsToTicks(2) } },
-      capture: { backend: 'web', platform: 'smoke', target: { kind: 'display', label: '', bounds: { x: 0, y: 0, w: 1280, h: 800 }, scaleFactor: 1 }, cursorInFrames: true, hasClicks: false },
-      syncOffsets: {}, markers: [],
+      capture: {
+        backend: 'web',
+        platform: 'smoke',
+        target: { kind: 'display', label: '', bounds: { x: 0, y: 0, w: 1280, h: 800 }, scaleFactor: 1 },
+        cursorInFrames: true,
+        hasClicks: false,
+      },
+      syncOffsets: {},
+      markers: [],
     });
-    p = { ...p, zooms: [{ id: 'z', type: 'zoom', recordingId: 'rec_rt', start: 0, end: secondsToTicks(2), origin: 'manual', mode: 'region', center: { x: 0.5, y: 0.45 }, scale: 2, enter: presetTransition('fast'), exit: presetTransition('fast') }] };
+    p = {
+      ...p,
+      zooms: [
+        {
+          id: 'z',
+          type: 'zoom',
+          recordingId: 'rec_rt',
+          start: 0,
+          end: secondsToTicks(2),
+          origin: 'manual',
+          mode: 'region',
+          center: { x: 0.5, y: 0.45 },
+          scale: 2,
+          enter: presetTransition('fast'),
+          exit: presetTransition('fast'),
+        },
+      ],
+    };
     const enc = new VideoEncoder({
       output: (c, meta) => {
         const d = new Uint8Array(c.byteLength);
@@ -422,7 +575,9 @@ async function roundTrip(format: 'mp4' | 'webm', checks: Check[]): Promise<void>
         const key = c.type === 'key';
         chain = chain.then(() => (mp4 ? mp4.addVideo(d, ts, 1e6 / fps, key) : webm!.addVideo(d, ts, key)));
       },
-      error: (e) => { throw e; },
+      error: (e) => {
+        throw e;
+      },
     });
     enc.configure({ ...config, width, height });
     for (let i = 0; i < frames; i++) {
@@ -436,23 +591,40 @@ async function roundTrip(format: 'mp4' | 'webm', checks: Check[]): Promise<void>
     enc.close();
     comp.dispose();
     await chain;
-    if (mp4) await mp4.finish(); else await webm!.finish(33);
+    if (mp4) await mp4.finish();
+    else await webm!.finish(33);
     // Assemble the positioned writes into a file.
     let size = 0;
     let pos = 0;
-    for (const part of parts) { const at = part.pos ?? pos; size = Math.max(size, at + part.data.length); if (part.pos === null) pos += part.data.length; }
+    for (const part of parts) {
+      const at = part.pos ?? pos;
+      size = Math.max(size, at + part.data.length);
+      if (part.pos === null) pos += part.data.length;
+    }
     const file = new Uint8Array(size);
     pos = 0;
-    for (const part of parts) { const at = part.pos ?? pos; file.set(part.data, at); if (part.pos === null) pos += part.data.length; }
+    for (const part of parts) {
+      const at = part.pos ?? pos;
+      file.set(part.data, at);
+      if (part.pos === null) pos += part.data.length;
+    }
     const encodeMs = performance.now() - t0;
     roundTripFiles[format] = file;
     const url = URL.createObjectURL(new Blob([file], { type: format === 'mp4' ? 'video/mp4' : 'video/webm' }));
     const v = document.createElement('video');
     v.muted = true;
     v.src = url;
-    await new Promise<void>((res, rej) => { v.onloadedmetadata = () => res(); v.onerror = () => rej(new Error(v.error?.message ?? 'could not decode')); setTimeout(() => rej(new Error('timeout')), 8000); });
+    await new Promise<void>((res, rej) => {
+      v.onloadedmetadata = () => res();
+      v.onerror = () => rej(new Error(v.error?.message ?? 'could not decode'));
+      setTimeout(() => rej(new Error('timeout')), 8000);
+    });
     const duration = v.duration;
-    await new Promise<void>((res) => { v.onseeked = () => res(); v.currentTime = 1.0; setTimeout(res, 4000); });
+    await new Promise<void>((res) => {
+      v.onseeked = () => res();
+      v.currentTime = 1.0;
+      setTimeout(res, 4000);
+    });
     const seekedOk = Math.abs(v.currentTime - 1.0) < 0.05;
     URL.revokeObjectURL(url);
     checks.push({
@@ -472,17 +644,30 @@ function zoomPerf(checks: Check[]): void {
   let x = 0.5;
   let y = 0.5;
   for (let s = 0; s < 3600; s += 1 / 60) {
-    if (Math.floor(s * 60) % 240 === 0) { x = Math.random(); y = Math.random(); track.clicks.push({ t: secondsToTicks(s), x, y, button: 'left', kind: 'down' }); }
+    if (Math.floor(s * 60) % 240 === 0) {
+      x = Math.random();
+      y = Math.random();
+      track.clicks.push({ t: secondsToTicks(s), x, y, button: 'left', kind: 'down' });
+    }
     track.samples.push({ t: secondsToTicks(s), x, y });
   }
   const t0 = performance.now();
-  const items = suggestZooms({ recordingId: 'r', duration: secondsToTicks(3600), track, hasClicks: true, sensitivity: 'medium', defaults: { scale: 1.8, enter: presetTransition('smooth'), exit: presetTransition('smooth') } });
+  const items = suggestZooms({
+    recordingId: 'r',
+    duration: secondsToTicks(3600),
+    track,
+    hasClicks: true,
+    sensitivity: 'medium',
+    defaults: { scale: 1.8, enter: presetTransition('smooth'), exit: presetTransition('smooth') },
+  });
   const ms = performance.now() - t0;
   checks.push({ name: 'Zoom suggestion time on a 1-hour recording', ok: ms < 3000, detail: `${items.length} suggestions, ${ms.toFixed(0)} ms`, ms });
 }
 
 const pointer = (target: EventTarget, type: string, x: number, y: number) =>
-  target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, pointerId: 1, pointerType: 'mouse' }));
+  target.dispatchEvent(
+    new PointerEvent(type, { clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, pointerId: 1, pointerType: 'mouse' }),
+  );
 
 /**
  * Adding zooms and camera moves: ranges drawn on the camera lane, and presses on the preview
@@ -514,10 +699,16 @@ async function addingRanges(store: EditorStore, checks: Check[], shot: (name: st
     await draw(6.5, 4.5);
     const moves = store.project.cameraLayouts;
     lens = moves.map((m) => ((m.end - m.start) / 705_600_000).toFixed(2));
-    drawn = moves.length === n0 + 2 && store.getState().playhead === startPlayhead
-      && moves.every((m) => conflictsFor(store.project, 'cameraLayouts', m as TrackItem).length === 0);
+    drawn =
+      moves.length === n0 + 2 &&
+      store.getState().playhead === startPlayhead &&
+      moves.every((m) => conflictsFor(store.project, 'cameraLayouts', m as TrackItem).length === 0);
   }
-  checks.push({ name: 'Dynamic camera: dragging on its row adds several ranges at different times, the playhead stays', ok: drawn, detail: `durations: ${lens.join(', ')} s` });
+  checks.push({
+    name: 'Dynamic camera: dragging on its row adds several ranges at different times, the playhead stays',
+    ok: drawn,
+    detail: `durations: ${lens.join(', ')} s`,
+  });
   while (store.project.cameraLayouts.length > n0 && store.getState().canUndo) store.undo();
 
   const overlay = document.querySelector('.preview-overlay');
@@ -527,7 +718,10 @@ async function addingRanges(store: EditorStore, checks: Check[], shot: (name: st
     const y = o.top + fy * o.height;
     pointer(overlay!, 'pointerdown', x, y);
     await frame();
-    if (drag) { pointer(overlay!, 'pointermove', x + drag[0], y + drag[1]); await frame(); }
+    if (drag) {
+      pointer(overlay!, 'pointermove', x + drag[0], y + drag[1]);
+      await frame();
+    }
     pointer(overlay!, 'pointerup', x + (drag?.[0] ?? 0), y + (drag?.[1] ?? 0));
     await frame();
     await frame();
@@ -540,18 +734,28 @@ async function addingRanges(store: EditorStore, checks: Check[], shot: (name: st
     store.select(null);
     store.setTool('zoom');
     await frame();
-    store.setPlayhead(sec(0.5)); await frame(); await frame();
+    store.setPlayhead(sec(0.5));
+    await frame();
+    await frame();
     await press(0.3, 0.3);
-    store.setPlayhead(sec(4)); await frame(); await frame();
+    store.setPlayhead(sec(4));
+    await frame();
+    await frame();
     await press(0.7, 0.6);
     const second = manualZooms().find((z) => z.start === sec(4));
     const c0 = JSON.stringify(second?.center);
-    store.setPlayhead(sec(4.5)); await frame(); await frame();
+    store.setPlayhead(sec(4.5));
+    await frame();
+    await frame();
     await press(0.2, 0.7);
     const after = manualZooms();
     zoomDetail = `manual zoom: ${z0} → ${after.length}, tool: ${store.getState().tool}`;
-    zoomOk = after.length === z0 + 2 && !!second && JSON.stringify(after.find((z) => z.id === second.id)?.center) !== c0
-      && store.getState().tool === 'zoom' && store.getState().playhead === sec(4.5);
+    zoomOk =
+      after.length === z0 + 2 &&
+      !!second &&
+      JSON.stringify(after.find((z) => z.id === second.id)?.center) !== c0 &&
+      store.getState().tool === 'zoom' &&
+      store.getState().playhead === sec(4.5);
   }
   checks.push({ name: 'Zoom tool: each press on the preview adds a new zoom at the playhead, the tool stays on', ok: zoomOk, detail: zoomDetail });
 
@@ -560,39 +764,62 @@ async function addingRanges(store: EditorStore, checks: Check[], shot: (name: st
   let camDetail = '';
   if (overlay) {
     store.setTool('camera');
-    store.setPlayhead(sec(0.5)); await frame(); await frame();
+    store.setPlayhead(sec(0.5));
+    await frame();
+    await frame();
     await press(0.25, 0.3);
-    store.setPlayhead(sec(4)); await frame(); await frame(); // the first move is still selected
+    store.setPlayhead(sec(4));
+    await frame();
+    await frame(); // the first move is still selected
     await press(0.75, 0.3);
     const moves = store.project.cameraLayouts;
     const first = moves.find((m) => m.start === sec(0.5));
     const second = moves.find((m) => m.start === sec(4));
-    const look = (id?: string) => { const m = store.project.cameraLayouts.find((x) => x.id === id); return JSON.stringify([m?.layout.position, m?.second]); };
+    const look = (id?: string) => {
+      const m = store.project.cameraLayouts.find((x) => x.id === id);
+      return JSON.stringify([m?.layout.position, m?.second]);
+    };
     const firstPos = look(first?.id);
     const secondPos = look(second?.id);
     // Drag while inside the second move: only that one changes.
-    store.setPlayhead(sec(4.5)); await frame(); await frame();
+    store.setPlayhead(sec(4.5));
+    await frame();
+    await frame();
     await press(0.75, 0.3, [-160, 90]);
     const pos = look;
     // Pressing the camera itself (no drag) still adds a range there.
-    store.setPlayhead(sec(7.2)); await frame(); await frame();
+    store.setPlayhead(sec(7.2));
+    await frame();
+    await frame();
     const box = document.querySelector('.camera-box')?.getBoundingClientRect();
     const o = overlay.getBoundingClientRect();
     if (box) await press((box.left + box.width / 2 - o.left) / o.width, (box.top + box.height / 2 - o.top) / o.height);
     const count = store.project.cameraLayouts.length;
     await shot('09-adding-ranges');
     camDetail = `camera move: ${n0} → ${count}, tool: ${store.getState().tool}`;
-    camOk = !!first && !!second && count === n0 + 3 && pos(first.id) === firstPos && pos(second.id) !== secondPos
-      && store.getState().tool === 'camera' && store.project.cameraLayouts.every((m) => conflictsFor(store.project, 'cameraLayouts', m as TrackItem).length === 0);
+    camOk =
+      !!first &&
+      !!second &&
+      count === n0 + 3 &&
+      pos(first.id) === firstPos &&
+      pos(second.id) !== secondPos &&
+      store.getState().tool === 'camera' &&
+      store.project.cameraLayouts.every((m) => conflictsFor(store.project, 'cameraLayouts', m as TrackItem).length === 0);
   }
-  checks.push({ name: 'Dynamic camera tool: each press on the preview adds a new range at the playhead (also while another range is selected)', ok: camOk, detail: camDetail });
+  checks.push({
+    name: 'Dynamic camera tool: each press on the preview adds a new range at the playhead (also while another range is selected)',
+    ok: camOk,
+    detail: camDetail,
+  });
 
   // 4) After the playhead jumps, the camera outline sits on the camera (no stale overlay).
   let syncOk = false;
   let syncDetail = '';
   if (overlay) {
     store.setPlayhead(sec(3.8));
-    await frame(); await frame(); await frame();
+    await frame();
+    await frame();
+    await frame();
     const box = document.querySelector('.camera-box')?.getBoundingClientRect();
     const o = overlay.getBoundingClientRect();
     const cam = evaluate(store.project, sec(3.8), { cursors: store.getState().cursors, size: { width: 1920, height: 1080 } }).camera;
@@ -666,7 +893,10 @@ async function addingAnywhere(store: EditorStore, checks: Check[], shot: (name: 
   await frame();
   await click(document.querySelector('.tl-seg-mic'), 0.3);
   const x6 = at(rowBody('tr-camlayout'), 6.0).x;
-  const camItem = [...document.querySelectorAll('.tl-camera')].find((el) => { const r = el.getBoundingClientRect(); return r.left < x6 && x6 < r.right; });
+  const camItem = [...document.querySelectorAll('.tl-camera')].find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.left < x6 && x6 < r.right;
+  });
   await click(camItem ?? null, 6.0);
   const zooms = store.project.zooms.filter((z) => z.origin === 'manual');
   const zoomOk = zooms.length === c0.zoom + 2 && startsAt(zooms, 0.3) && startsAt(zooms, 6.0) && store.project.cameraLayouts.length === c0.cam + 3;
@@ -682,17 +912,23 @@ async function addingAnywhere(store: EditorStore, checks: Check[], shot: (name: 
   await frame();
   const hover = at(rowBody('tr-privacy'), 2.6);
   const content = document.querySelector('.tl-content');
-  if (content) content.dispatchEvent(new PointerEvent('pointermove', { clientX: hover.x, clientY: hover.y, bubbles: true, pointerId: 1, pointerType: 'mouse' }));
+  if (content)
+    content.dispatchEvent(new PointerEvent('pointermove', { clientX: hover.x, clientY: hover.y, bubbles: true, pointerId: 1, pointerType: 'mouse' }));
   await frame();
   await shot('10-add-anywhere');
   const c1 = counts();
   checks.push({
-    name: 'With a tool on, pressing any timeline row adds to the tool\'s own row',
+    name: "With a tool on, pressing any timeline row adds to the tool's own row",
     ok: camOk && zoomOk && privOk && store.getState().playhead === ph,
     detail: `camera ${c0.cam}→${c1.cam}, zoom ${c0.zoom}→${c1.zoom}, privacy ${c0.priv}→${c1.priv}`,
   });
-  while ((store.project.cameraLayouts.length > c0.cam || store.project.zooms.filter((z) => z.origin === 'manual').length > c0.zoom
-    || store.project.privacy.length > c0.priv) && store.getState().canUndo) store.undo();
+  while (
+    (store.project.cameraLayouts.length > c0.cam ||
+      store.project.zooms.filter((z) => z.origin === 'manual').length > c0.zoom ||
+      store.project.privacy.length > c0.priv) &&
+    store.getState().canUndo
+  )
+    store.undo();
   store.select(null);
   store.setTool('select');
 }
@@ -709,7 +945,8 @@ async function twoPositions(store: EditorStore, checks: Check[], shot: (name: st
   store.select(null);
   store.setTool('camera');
   store.setPlayhead(sec(1));
-  await frame(); await frame();
+  await frame();
+  await frame();
   const body = document.querySelector('.tr-camlayout .tl-row-body');
   const overlay = document.querySelector('.preview-overlay');
   let emptyShown = false;
@@ -721,21 +958,33 @@ async function twoPositions(store: EditorStore, checks: Check[], shot: (name: st
     const r = body.getBoundingClientRect();
     pointer(body, 'pointerdown', r.left + 4.2 * pps, r.top + r.height / 2);
     pointer(window, 'pointerup', r.left + 4.2 * pps, r.top + r.height / 2);
-    await frame(); await frame(); await frame();
+    await frame();
+    await frame();
+    await frame();
     const move = () => store.project.cameraLayouts.find((c) => Math.abs(c.start - sec(4.2)) < sec(0.05));
     const m0 = move();
-    emptyShown = !!m0 && !m0.second && !!document.querySelector('.tl-cam-part.is-empty') && !!document.querySelector('.tl-cam-divider')
-      && !!document.querySelector('.cam-frame.is-empty .cam-slot-text') && !!document.querySelector('.cam-position.is-empty');
+    emptyShown =
+      !!m0 &&
+      !m0.second &&
+      !!document.querySelector('.tl-cam-part.is-empty') &&
+      !!document.querySelector('.tl-cam-divider') &&
+      !!document.querySelector('.cam-frame.is-empty .cam-slot-text') &&
+      !!document.querySelector('.cam-position.is-empty');
     await shot('11-camera-pick-second');
     // Pick the 2. konum: top centre of the frame.
     const o = overlay.getBoundingClientRect();
     pointer(overlay, 'pointerdown', o.left + o.width * 0.5, o.top + o.height * 0.18);
     await frame();
     pointer(overlay, 'pointerup', o.left + o.width * 0.5, o.top + o.height * 0.18);
-    await frame(); await frame();
+    await frame();
+    await frame();
     const m1 = move();
     const secondLabel = document.querySelector('.tl-cam-part.is-second:not(.is-empty)')?.textContent ?? '';
-    picked = !!m1?.second && Math.abs(m1.second.position.x - 0.5) < 0.02 && secondLabel.includes(t("Arriba al centro")) && !document.querySelector('.cam-frame.is-empty');
+    picked =
+      !!m1?.second &&
+      Math.abs(m1.second.position.x - 0.5) < 0.02 &&
+      secondLabel.includes(t('Arriba al centro')) &&
+      !document.querySelector('.cam-frame.is-empty');
     // Drag frame 1 to the left: only the 1. konum changes.
     const f1 = document.querySelector('.cam-frame.is-one')?.getBoundingClientRect();
     if (f1 && m1) {
@@ -746,7 +995,8 @@ async function twoPositions(store: EditorStore, checks: Check[], shot: (name: st
       pointer(overlay, 'pointermove', x - o.width * 0.6, y);
       await frame();
       pointer(overlay, 'pointerup', x - o.width * 0.6, y);
-      await frame(); await frame();
+      await frame();
+      await frame();
       const m2 = move()!;
       firstMoved = m2.layout.position.x < m1.layout.position.x - 0.3 && JSON.stringify(m2.second) === JSON.stringify(m1.second);
     }
@@ -760,7 +1010,8 @@ async function twoPositions(store: EditorStore, checks: Check[], shot: (name: st
       pointer(window, 'pointermove', x + 5, y);
       pointer(window, 'pointermove', x + 0.6 * pps, y);
       pointer(window, 'pointerup', x + 0.6 * pps, y);
-      await frame(); await frame();
+      await frame();
+      await frame();
       splitMoved = (move()?.split ?? 0.5) > 0.6;
     }
     detail = `block: "${document.querySelector('.tl-camera.is-selected')?.textContent ?? ''}"`;
@@ -787,7 +1038,12 @@ async function importing(store: EditorStore, checks: Check[], shot: (name: strin
   const lastSeg = [...document.querySelectorAll('.tl-seg-screen')].pop();
   const buttonAtEnd = !!button && !!lastSeg && button.getBoundingClientRect().left >= lastSeg.getBoundingClientRect().right;
 
-  const scrollEnd = async () => { const el = document.querySelector('.tl-scroll'); if (el) el.scrollLeft = el.scrollWidth; await frame(); await frame(); };
+  const scrollEnd = async () => {
+    const el = document.querySelector('.tl-scroll');
+    if (el) el.scrollLeft = el.scrollWidth;
+    await frame();
+    await frame();
+  };
   await scrollEnd();
   await shot('13-add-video-button');
   const segs0 = store.project.sequence.segments.length;
@@ -800,22 +1056,34 @@ async function importing(store: EditorStore, checks: Check[], shot: (name: strin
   // Two WebM files also where this device writes no MP4 (no H.264 encoder).
   const withMp4 = PROFILE.formats.length > 1 && !!roundTripFiles.mp4;
   const incoming = withMp4
-    ? [['incoming/with-sound.mp4', roundTripFiles.mp4], ['incoming/clip.webm', roundTripFiles.webm]] as const
-    : [['incoming/with-sound.webm', roundTripFiles.webm], ['incoming/clip.webm', roundTripFiles.webm]] as const;
+    ? ([
+        ['incoming/with-sound.mp4', roundTripFiles.mp4],
+        ['incoming/clip.webm', roundTripFiles.webm],
+      ] as const)
+    : ([
+        ['incoming/with-sound.webm', roundTripFiles.webm],
+        ['incoming/clip.webm', roundTripFiles.webm],
+      ] as const);
   if (incoming.every(([, data]) => data)) {
     const oks: boolean[] = [];
     for (const [file, data] of incoming) await write(file, data!);
     for (const [file] of incoming) oks.push(await importVideo(store, pickPath(file)));
     const imported = Object.values(store.project.recordings).filter((r) => r.capture.backend === 'import');
     const added = sequenceDuration(store.project) - dur0;
-    withSound = oks.every(Boolean) && imported.length === 2 && imported.every((r) => !!r.sources.screen && !!r.sources.system)
-      && store.project.sequence.segments.length === segs0 + 2 && Math.abs(added / 705_600_000 - 4.1) < 0.3;
+    withSound =
+      oks.every(Boolean) &&
+      imported.length === 2 &&
+      imported.every((r) => !!r.sources.screen && !!r.sources.system) &&
+      store.project.sequence.segments.length === segs0 + 2 &&
+      Math.abs(added / 705_600_000 - 4.1) < 0.3;
     detail = `added duration ${(added / 705_600_000).toFixed(2)} s, segments ${segs0} → ${store.project.sequence.segments.length}`;
   }
   // A video without sound gets no sound track.
   const n1 = Object.keys(store.project.recordings).length;
   const okSilent = await importVideo(store, pickPath(silentFile));
-  const last = Object.values(store.project.recordings).filter((r) => r.capture.backend === 'import').pop();
+  const last = Object.values(store.project.recordings)
+    .filter((r) => r.capture.backend === 'import')
+    .pop();
   silent = okSilent && Object.keys(store.project.recordings).length === n1 + 1 && !!last && !last.sources.system;
   // Broken files and other file types are refused without changing the project.
   await write('incoming/broken.mp4', new TextEncoder().encode('this is not a video'));
@@ -829,7 +1097,13 @@ async function importing(store: EditorStore, checks: Check[], shot: (name: strin
   await shot('14-imported-videos');
   checks.push({ name: 'Error message is plain: no technical prefix shown', ok: !!msg && !msg.includes('Error invoking'), detail: msg.slice(0, 120) });
   checks.push({ name: 'Add video: the + button is at the end of the timeline', ok: buttonAtEnd });
-  checks.push({ name: withMp4 ? 'Add video: an MP4 and a WebM are added at the end, with their own audio' : 'Add video: two WebMs are added at the end, with their own audio', ok: withSound, detail });
+  checks.push({
+    name: withMp4
+      ? 'Add video: an MP4 and a WebM are added at the end, with their own audio'
+      : 'Add video: two WebMs are added at the end, with their own audio',
+    ok: withSound,
+    detail,
+  });
   checks.push({ name: 'Add video: a silent video gets no audio track', ok: silent });
   checks.push({ name: 'Add video: a broken file and other types are refused, the project does not change', ok: refused });
 }
@@ -837,8 +1111,13 @@ async function importing(store: EditorStore, checks: Check[], shot: (name: strin
 /** Real pointer events against the timeline DOM. */
 async function timelineInteractions(store: EditorStore, checks: Check[]): Promise<void> {
   const fire = (target: EventTarget, type: string, x: number, y: number) =>
-    target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, pointerId: 1, pointerType: 'mouse' }));
-  const center = (el: Element) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+    target.dispatchEvent(
+      new PointerEvent(type, { clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, pointerId: 1, pointerType: 'mouse' }),
+    );
+  const center = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
 
   // 1) Clicking a camera/mic segment selects it and leaves the playhead alone.
   const seg = document.querySelector('.tl-seg-camera, .tl-seg-mic');
@@ -912,11 +1191,21 @@ async function timelineInteractions(store: EditorStore, checks: Check[]): Promis
     fire(window, 'pointerup', cx, cy);
     await frame();
     toolbarState = `selected tool button: "${onLabel}", scissors button ${scissorsActive ? 'active' : 'not active'}`;
-    cutOk = onLabel === t("Cortar") && scissorsActive && line && store.project.sequence.segments.length === segsBefore + 1 && store.getState().playhead === ph && store.getState().tool === 'cut';
+    cutOk =
+      onLabel === t('Cortar') &&
+      scissorsActive &&
+      line &&
+      store.project.sequence.segments.length === segsBefore + 1 &&
+      store.getState().playhead === ph &&
+      store.getState().tool === 'cut';
     store.undo();
   }
   store.setTool('select');
-  checks.push({ name: 'Cut mode: the button only turns the mode on, it cuts where clicked, the playhead stays', ok: segsAfterArming === segsBefore && cutOk, detail: toolbarState });
+  checks.push({
+    name: 'Cut mode: the button only turns the mode on, it cuts where clicked, the playhead stays',
+    ok: segsAfterArming === segsBefore && cutOk,
+    detail: toolbarState,
+  });
 }
 
 /** Full flow on a synthetic recording: project → editor → auto zoom → privacy → export → playback. */
@@ -990,7 +1279,11 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
   const recId = `rec_${crypto.randomUUID()}`;
   const dir = `media/${recId}`;
   const ext = rec.videoMime === 'video/webm' ? 'webm' : 'mp4';
-  for (const [name, data] of [[`screen.${ext}`, rec.screen], [`camera.${ext}`, rec.camera], ['mic.m4a', rec.mic]] as const) {
+  for (const [name, data] of [
+    [`screen.${ext}`, rec.screen],
+    [`camera.${ext}`, rec.camera],
+    ['mic.m4a', rec.mic],
+  ] as const) {
     await window.momotombo.invoke('smoke:writeFile', { projectId: id, path: `${dir}/${name}`, data });
   }
   await window.momotombo.invoke('smoke:writeFile', { projectId: id, path: `${dir}/cursor.jsonl`, data: new TextEncoder().encode(rec.cursorLog) });
@@ -998,31 +1291,76 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
   await window.momotombo.invoke('smoke:appendRecording', {
     projectId: id,
     recording: {
-      id: recId, createdAt: new Date().toISOString(), duration: dur,
+      id: recId,
+      createdAt: new Date().toISOString(),
+      duration: dur,
       sources: {
-        screen: { kind: 'screen', file: `${dir}/screen.${ext}`, mime: rec.videoMime, width: rec.screenSize.width, height: rec.screenSize.height, fps: 30, startOffset: 0, duration: dur },
-        camera: { kind: 'camera', file: `${dir}/camera.${ext}`, mime: rec.videoMime, width: rec.cameraSize.width, height: rec.cameraSize.height, fps: 30, startOffset: 0, duration: dur },
+        screen: {
+          kind: 'screen',
+          file: `${dir}/screen.${ext}`,
+          mime: rec.videoMime,
+          width: rec.screenSize.width,
+          height: rec.screenSize.height,
+          fps: 30,
+          startOffset: 0,
+          duration: dur,
+        },
+        camera: {
+          kind: 'camera',
+          file: `${dir}/camera.${ext}`,
+          mime: rec.videoMime,
+          width: rec.cameraSize.width,
+          height: rec.cameraSize.height,
+          fps: 30,
+          startOffset: 0,
+          duration: dur,
+        },
         mic: { kind: 'mic', file: `${dir}/mic.m4a`, mime: 'audio/mp4', sampleRate: 48000, channels: 1, startOffset: 0, duration: dur },
       },
       cursorFile: `${dir}/cursor.jsonl`,
-      capture: { backend: 'native-macos', platform: 'smoke', target: { kind: 'display', label: 'Synthetic', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 1 }, cursorInFrames: false, hasClicks: true },
-      syncOffsets: {}, markers: [],
+      capture: {
+        backend: 'native-macos',
+        platform: 'smoke',
+        target: { kind: 'display', label: 'Synthetic', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 1 },
+        cursorInFrames: false,
+        hasClicks: true,
+      },
+      syncOffsets: {},
+      markers: [],
     },
   });
-  checks.push({ name: 'Synthetic recording made and added to the project', ok: true, ms: performance.now() - t0, detail: `${(rec.screen.length / 1024).toFixed(0)} KB screen, ${(rec.camera.length / 1024).toFixed(0)} KB camera` });
+  checks.push({
+    name: 'Synthetic recording made and added to the project',
+    ok: true,
+    ms: performance.now() - t0,
+    detail: `${(rec.screen.length / 1024).toFixed(0)} KB screen, ${(rec.camera.length / 1024).toFixed(0)} KB camera`,
+  });
 
   window.dispatchEvent(new CustomEvent('momotombo:smoke-open', { detail: id }));
   const ed = await until(() => (window as unknown as { __momotomboEditor?: { store: EditorStore } }).__momotomboEditor);
-  if (!ed) { checks.push({ name: 'Editor opened', ok: false }); return; }
+  if (!ed) {
+    checks.push({ name: 'Editor opened', ok: false });
+    return;
+  }
   const store = ed.store;
   const zooms = await until(() => store.project.zooms.length > 0 && store.project.zooms.length, 12_000);
   checks.push({ name: 'Automatic zoom suggestions created on first open', ok: !!zooms, detail: `${zooms ?? 0} suggestions` });
   // Privacy over the fake phone number from 3.0 s to 5.0 s.
   const pos = timelineToSource(store.project, secondsToTicks(3), layoutSegments(store.project));
-  store.apply((p) => addPrivacyCmd(p, {
-    recordingId: pos!.recordingId, start: secondsToTicks(3), end: secondsToTicks(5), origin: 'manual',
-    region: rec.secretRegion, keyframes: [], effect: { kind: 'frosted' }, cornerRadius: 0.12, padFrames: 2,
-  }).project);
+  store.apply(
+    (p) =>
+      addPrivacyCmd(p, {
+        recordingId: pos!.recordingId,
+        start: secondsToTicks(3),
+        end: secondsToTicks(5),
+        origin: 'manual',
+        region: rec.secretRegion,
+        keyframes: [],
+        effect: { kind: 'frosted' },
+        cornerRadius: 0.12,
+        padFrames: 2,
+      }).project,
+  );
   store.setPlayhead(secondsToTicks(3.6));
   await sleep(600);
   await timelineInteractions(store, checks);
@@ -1054,8 +1392,10 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
     await frame();
     const toolbar = document.querySelector('.stage-toolbar')?.textContent ?? '';
     const exportLabel = document.querySelector('.topbar-right .btn-primary')?.textContent ?? '';
-    const clippedTabs = (lang: string) => [...document.querySelectorAll<HTMLElement>('.inspector-tabs button span')]
-      .filter((s) => s.scrollWidth > s.clientWidth + 0.5).map((s) => `${lang}:${s.textContent}`);
+    const clippedTabs = (lang: string) =>
+      [...document.querySelectorAll<HTMLElement>('.inspector-tabs button span')]
+        .filter((s) => s.scrollWidth > s.clientWidth + 0.5)
+        .map((s) => `${lang}:${s.textContent}`);
     const clipped = clippedTabs('en');
     await shot('08-editor-english');
     const enOk = toolbar.includes('Dynamic camera') && toolbar.includes('Cut') && exportLabel.includes('Export');
@@ -1067,8 +1407,16 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
     const esOk = back.includes('Cámara dinámica') && back.includes('Cortar');
     clipped.push(...clippedTabs('es'));
     store.setTool('select');
-    checks.push({ name: 'Language: switching to English translates the whole editor, then it returns to Spanish', ok: enOk && esOk, detail: `EN toolbar: "${toolbar.slice(0, 90)}", export: "${exportLabel}"` });
-    checks.push({ name: 'Settings tab names fit without clipping in both languages', ok: clipped.length === 0, detail: clipped.length ? `clipped: ${clipped.join(', ')}` : '6 tabs' });
+    checks.push({
+      name: 'Language: switching to English translates the whole editor, then it returns to Spanish',
+      ok: enOk && esOk,
+      detail: `EN toolbar: "${toolbar.slice(0, 90)}", export: "${exportLabel}"`,
+    });
+    checks.push({
+      name: 'Settings tab names fit without clipping in both languages',
+      ok: clipped.length === 0,
+      detail: clipped.length ? `clipped: ${clipped.join(', ')}` : '6 tabs',
+    });
   }
 
   // Settings (⌘,) → Licenses section, as the user sees it.
@@ -1096,9 +1444,21 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
   for (const format of usableFormats()) {
     const t1 = performance.now();
     const ctl = new AbortController();
-    const result = await routedExport(store.project, store.getState().cursors, store.getState().mediaBase, {
-      variantId: 'v_16x9', format, resolution: '1080', fps: 30, quality: 'high', includeAudio: true,
-    }, () => undefined, ctl.signal);
+    const result = await routedExport(
+      store.project,
+      store.getState().cursors,
+      store.getState().mediaBase,
+      {
+        variantId: 'v_16x9',
+        format,
+        resolution: '1080',
+        fps: 30,
+        quality: 'high',
+        includeAudio: true,
+      },
+      () => undefined,
+      ctl.signal,
+    );
     const ms = performance.now() - t1;
     let detail = result.message ?? '';
     let ok = result.phase === 'done' && !!result.path;
@@ -1108,7 +1468,7 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
       // An MP4 is opened with the system's own decoders when the run has the probe (the packaged
       // app's Chromium has no AAC decoder); everything else with Chromium.
       const written = result.support?.ok ? result.support.written : format;
-      const sys = written === 'mp4' ? await window.momotombo.invoke('smoke:avCheck', { path: result.path, duration: expected }) as SystemProbe : null;
+      const sys = written === 'mp4' ? ((await window.momotombo.invoke('smoke:avCheck', { path: result.path, duration: expected })) as SystemProbe) : null;
       let seen: { duration: number; width: number; height: number; by: string };
       if (sys && !sys.skipped) {
         seen = { duration: sys.duration, width: Math.round(sys.video?.width ?? 0), height: Math.round(sys.video?.height ?? 0), by: sys.engine ?? 'sistem' };
@@ -1118,24 +1478,51 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
         v.muted = true;
         v.crossOrigin = 'anonymous';
         v.src = store.getState().mediaBase + rel.split('/').map(encodeURIComponent).join('/');
-        const loaded = await new Promise<boolean>((res) => { v.onloadedmetadata = () => res(true); v.onerror = () => res(false); setTimeout(() => res(false), 8000); });
+        const loaded = await new Promise<boolean>((res) => {
+          v.onloadedmetadata = () => res(true);
+          v.onerror = () => res(false);
+          setTimeout(() => res(false), 8000);
+        });
         seen = { duration: loaded ? v.duration : Number.NaN, width: v.videoWidth, height: v.videoHeight, by: 'Chromium' };
       }
       ok = (!sys || sys.skipped || sys.ok) && Math.abs(seen.duration - expected) < 0.2 && seen.width === 1920 && seen.height === 1080;
       detail += `${result.encoder}, ${seen.by}: ${seen.width}×${seen.height}, ${seen.duration.toFixed(2)} s (expected ${expected.toFixed(2)}), ${((result.bytes ?? 0) / 1024 / 1024).toFixed(1)} MB, ${(result.total / (ms / 1000)).toFixed(1)} fps`;
     }
-    const via = result.support?.ok && result.support.route.kind !== 'webcodecs' ? ` [route ${result.support.route.kind}, written ${result.support.written}]` : '';
-    checks.push({ name: `Real project export ${format.toUpperCase()} 1080p30 (zoom + camera + privacy + magnifier + audio)`, ok, detail: `${detail}${via}`, ms });
+    const via =
+      result.support?.ok && result.support.route.kind !== 'webcodecs' ? ` [route ${result.support.route.kind}, written ${result.support.written}]` : '';
+    checks.push({
+      name: `Real project export ${format.toUpperCase()} 1080p30 (zoom + camera + privacy + magnifier + audio)`,
+      ok,
+      detail: `${detail}${via}`,
+      ms,
+    });
   }
 
   // Optional (MOMOTOMBO_SMOKE_EXPORT_MATRIX=1): export time of the same project at 1080p/4K, 30/60 fps
   // in the distribution's default format, to compare distributions.
   if ((await api.appInfo()).smokeExportMatrix) {
-    for (const [resolution, fps] of [['1080', 30], ['1080', 60], ['2160', 30], ['2160', 60]] as const) {
+    for (const [resolution, fps] of [
+      ['1080', 30],
+      ['1080', 60],
+      ['2160', 30],
+      ['2160', 60],
+    ] as const) {
       const t1 = performance.now();
-      const result = await routedExport(store.project, store.getState().cursors, store.getState().mediaBase, {
-        variantId: 'v_16x9', format: mainFormat(), resolution, fps, quality: 'high', includeAudio: true,
-      }, () => undefined, new AbortController().signal);
+      const result = await routedExport(
+        store.project,
+        store.getState().cursors,
+        store.getState().mediaBase,
+        {
+          variantId: 'v_16x9',
+          format: mainFormat(),
+          resolution,
+          fps,
+          quality: 'high',
+          includeAudio: true,
+        },
+        () => undefined,
+        new AbortController().signal,
+      );
       const sec = (performance.now() - t1) / 1000;
       const seconds = sequenceDuration(store.project) / 705_600_000;
       checks.push({
@@ -1174,12 +1561,24 @@ async function flashStarts(url: string, fps: number, windows: Array<[number, num
   v.muted = true;
   v.crossOrigin = 'anonymous';
   v.src = url;
-  if (!(await new Promise<boolean>((res) => { v.onloadeddata = () => res(true); v.onerror = () => res(false); setTimeout(() => res(false), 8000); }))) return [];
+  if (
+    !(await new Promise<boolean>((res) => {
+      v.onloadeddata = () => res(true);
+      v.onerror = () => res(false);
+      setTimeout(() => res(false), 8000);
+    }))
+  )
+    return [];
   const c = document.createElement('canvas');
-  c.width = 192; c.height = 108;
+  c.width = 192;
+  c.height = 108;
   const g = c.getContext('2d', { willReadFrequently: true })!;
   const grab = async (t: number) => {
-    await new Promise<void>((res) => { v.onseeked = () => res(); v.currentTime = t; setTimeout(res, 2000); });
+    await new Promise<void>((res) => {
+      v.onseeked = () => res();
+      v.currentTime = t;
+      setTimeout(res, 2000);
+    });
     g.drawImage(v, 0, 0, c.width, c.height);
     return g.getImageData(0, 0, c.width, c.height).data;
   };
@@ -1195,7 +1594,10 @@ async function flashStarts(url: string, fps: number, windows: Array<[number, num
     for (let k = Math.ceil(from * fps); k / fps < to; k++) {
       const d = await grab((k + 0.5) / fps);
       const on = mask.reduce((s, i) => s + d[i]!, 0) / mask.length > 128;
-      if (on && !wasLit) { out.push(k / fps); break; }
+      if (on && !wasLit) {
+        out.push(k / fps);
+        break;
+      }
       wasLit = on;
     }
   }
@@ -1222,7 +1624,11 @@ async function aacImport(store: EditorStore, checks: Check[]): Promise<void> {
   checks.push({
     name: 'Video with AAC audio (H.264 + AAC): the audio was decoded by the operating system and added, no warning',
     ok: converted,
-    detail: sound ? `${sound.file} (${sound.mime}), video ${rec?.sources.screen?.width}×${rec?.sources.screen?.height}` : warned ? 'warning shown' : 'no audio track',
+    detail: sound
+      ? `${sound.file} (${sound.mime}), video ${rec?.sources.screen?.width}×${rec?.sources.screen?.height}`
+      : warned
+        ? 'warning shown'
+        : 'no audio track',
   });
   if (!converted || !rec || !sound) return;
 
@@ -1243,22 +1649,46 @@ async function aacImport(store: EditorStore, checks: Check[]): Promise<void> {
     for (const s of q.sequence.segments) if (s.id !== seg.id) q = removeSegment(q, s.id);
     return q;
   });
-  const result = await routedExport(store.project, store.getState().cursors, store.getState().mediaBase, {
-    variantId: 'v_16x9', format: mainFormat(), resolution: '1080', fps: 30, quality: 'high', includeAudio: true,
-  }, () => undefined, new AbortController().signal);
+  const result = await routedExport(
+    store.project,
+    store.getState().cursors,
+    store.getState().mediaBase,
+    {
+      variantId: 'v_16x9',
+      format: mainFormat(),
+      resolution: '1080',
+      fps: 30,
+      quality: 'high',
+      includeAudio: true,
+    },
+    () => undefined,
+    new AbortController().signal,
+  );
   let exportOk = false;
   let detail = result.message ?? '';
   if (result.phase === 'done' && result.path) {
     const url = media(exportsRel(result.path));
     const out = await decodeSound(url);
     const t = toneStarts(out.getChannelData(0), out.sampleRate);
-    const f = await flashStarts(url, 30, [[0.3, 0.8], [2.3, 2.8]], 0.55);
+    const f = await flashStarts(
+      url,
+      30,
+      [
+        [0.3, 0.8],
+        [2.3, 2.8],
+      ],
+      0.55,
+    );
     const expected = sequenceDuration(store.project) / 705_600_000;
     const near = (xs: number[], ys: number[], tol: number) => xs.length === ys.length && xs.every((x, i) => Math.abs(x - ys[i]!) < tol);
     exportOk = near(t, [0.5, 2.5], 0.03) && near(f, [0.5, 2.5], 0.04) && near(t, f, 0.04) && Math.abs(out.duration - expected) < 0.1;
     detail = `${result.encoder} · duration ${out.duration.toFixed(2)} s (expected ${expected.toFixed(2)}) · tone ${t.map((x) => x.toFixed(3)).join(', ')} · flash ${f.map((x) => x.toFixed(3)).join(', ')} s`;
   }
-  checks.push({ name: `Video with AAC audio: with 0.5 s cut from the start and exported as ${mainFormat().toUpperCase()}, audio and picture shift together and stay in sync`, ok: exportOk, detail });
+  checks.push({
+    name: `Video with AAC audio: with 0.5 s cut from the start and exported as ${mainFormat().toUpperCase()}, audio and picture shift together and stay in sync`,
+    ok: exportOk,
+    detail,
+  });
 }
 
 /**
@@ -1275,7 +1705,10 @@ async function realRecording(checks: Check[], shots: string[]): Promise<void> {
     const e = (window as unknown as { __momotomboEditor?: { store: EditorStore } }).__momotomboEditor;
     return e && e.store.project.id === id ? e : null;
   });
-  if (!ed) { checks.push({ name: 'Real recording: editor opened', ok: false }); return; }
+  if (!ed) {
+    checks.push({ name: 'Real recording: editor opened', ok: false });
+    return;
+  }
   const store = ed.store;
   const rec = store.project.recordings[r.recordingId]!;
   checks.push({
@@ -1290,7 +1723,9 @@ async function realRecording(checks: Check[], shots: string[]): Promise<void> {
   const clicks = parseCursorLog(log).clicks.filter((c) => c.kind === 'down');
   const zooms = store.project.zooms.filter((z) => z.recordingId === r.recordingId);
   // A zoom has fully zoomed out at its end, so the end itself is full view.
-  const inView = clicks.filter((c) => zooms.some((z) => z.start <= c.t && c.t < z.end && Math.abs(z.center.x - c.x) < 0.4 / z.scale && Math.abs(z.center.y - c.y) < 0.4 / z.scale)).length;
+  const inView = clicks.filter((c) =>
+    zooms.some((z) => z.start <= c.t && c.t < z.end && Math.abs(z.center.x - c.x) < 0.4 / z.scale && Math.abs(z.center.y - c.y) < 0.4 / z.scale),
+  ).length;
   const fullView = clicks.filter((c) => !zooms.some((z) => z.start <= c.t && c.t < z.end)).length;
   checks.push({
     name: 'Real recording: automatic zoom suggested from the clicks, every click stays visible',
@@ -1308,17 +1743,30 @@ async function realRecording(checks: Check[], shots: string[]): Promise<void> {
     store.apply(() => moved.project);
     const after = evaluate(store.project, at + secondsToTicks(1.5), { cursors: store.getState().cursors });
     const same = evaluate(store.project, at, { cursors: store.getState().cursors });
-    cameraOk = !!after.camera && !!before.camera && JSON.stringify(same.screen?.viewport) === JSON.stringify(before.screen?.viewport)
-      && Math.abs(after.camera.rect.y - before.camera.rect.y) > 50;
+    cameraOk =
+      !!after.camera &&
+      !!before.camera &&
+      JSON.stringify(same.screen?.viewport) === JSON.stringify(before.screen?.viewport) &&
+      Math.abs(after.camera.rect.y - before.camera.rect.y) > 50;
     cameraDetail = `camera ${before.camera ? `${Math.round(before.camera.rect.x)},${Math.round(before.camera.rect.y)}` : '-'} → ${after.camera ? `${Math.round(after.camera.rect.x)},${Math.round(after.camera.rect.y)}` : '-'}; screen view unchanged: ${JSON.stringify(same.screen?.viewport) === JSON.stringify(before.screen?.viewport)}`;
   }
   checks.push({ name: 'Real recording: the dynamic camera moves independently of the screen', ok: cameraOk, detail: cameraDetail });
 
   // Hide the first target of the test pattern for the whole recording.
-  store.apply((p) => addPrivacyCmd(p, {
-    recordingId: r.recordingId, start: 0, end: r.duration, origin: 'manual',
-    region: { x: 0.14, y: 0.33, w: 0.12, h: 0.18 }, keyframes: [], effect: { kind: 'blur', strength: 1 }, cornerRadius: 0.1, padFrames: 2,
-  }).project);
+  store.apply(
+    (p) =>
+      addPrivacyCmd(p, {
+        recordingId: r.recordingId,
+        start: 0,
+        end: r.duration,
+        origin: 'manual',
+        region: { x: 0.14, y: 0.33, w: 0.12, h: 0.18 },
+        keyframes: [],
+        effect: { kind: 'blur', strength: 1 },
+        cornerRadius: 0.1,
+        padFrames: 2,
+      }).project,
+  );
   const hidden = evaluate(store.project, at, { cursors: store.getState().cursors }).privacy.length;
   checks.push({ name: 'Real recording: the privacy area is active for the whole recording', ok: hidden === 1 });
   store.setPlayhead(at);
@@ -1327,9 +1775,21 @@ async function realRecording(checks: Check[], shots: string[]): Promise<void> {
   void shots;
 
   const t1 = performance.now();
-  const result = await routedExport(store.project, store.getState().cursors, store.getState().mediaBase, {
-    variantId: 'v_16x9', format: usableFormats().includes('mp4') ? 'mp4' : 'webm', resolution: '1080', fps: 30, quality: 'high', includeAudio: true,
-  }, () => undefined, new AbortController().signal);
+  const result = await routedExport(
+    store.project,
+    store.getState().cursors,
+    store.getState().mediaBase,
+    {
+      variantId: 'v_16x9',
+      format: usableFormats().includes('mp4') ? 'mp4' : 'webm',
+      resolution: '1080',
+      fps: 30,
+      quality: 'high',
+      includeAudio: true,
+    },
+    () => undefined,
+    new AbortController().signal,
+  );
   const ms = performance.now() - t1;
   let ok = result.phase === 'done' && !!result.path;
   let detail = result.message ?? '';
@@ -1339,7 +1799,11 @@ async function realRecording(checks: Check[], shots: string[]): Promise<void> {
     v.muted = true;
     v.crossOrigin = 'anonymous';
     v.src = store.getState().mediaBase + rel.split('/').map(encodeURIComponent).join('/');
-    const loaded = await new Promise<boolean>((res) => { v.onloadedmetadata = () => res(true); v.onerror = () => res(false); setTimeout(() => res(false), 8000); });
+    const loaded = await new Promise<boolean>((res) => {
+      v.onloadedmetadata = () => res(true);
+      v.onerror = () => res(false);
+      setTimeout(() => res(false), 8000);
+    });
     const expected = sequenceDuration(store.project) / 705_600_000;
     ok = loaded && Math.abs(v.duration - expected) < 0.2 && v.videoWidth === 1920 && v.videoHeight === 1080;
     detail = `${result.encoder}, ${v.videoWidth}×${v.videoHeight}, ${v.duration.toFixed(2)} s (expected ${expected.toFixed(2)}), ${((result.bytes ?? 0) / 1024 / 1024).toFixed(1)} MB, ${(result.total / (ms / 1000)).toFixed(1)} fps`;
@@ -1352,11 +1816,17 @@ async function licenseChecks(checks: Check[]): Promise<void> {
   try {
     const info = await api.licenses();
     const names = info.packages.map((p) => p.name);
-    const ok = ['react', 'react-dom', 'scheduler', 'zod'].every((n) => names.includes(n))
-      && info.packages.every((p) => p.text.length > 200 && p.license === 'MIT')
-      && info.electron.chromiumEntries > 500 && !!info.ownLicense
-      && info.codecs.every((c) => c.status === 'legal-review' || c.status === 'low-risk-unverified');
-    checks.push({ name: 'Licenses: the in-app notices ship with the package', ok, detail: `${names.join(', ')} · Electron ${info.electron.version} · ${info.electron.chromiumEntries} Chromium entries` });
+    const ok =
+      ['react', 'react-dom', 'scheduler', 'zod'].every((n) => names.includes(n)) &&
+      info.packages.every((p) => p.text.length > 200 && p.license === 'MIT') &&
+      info.electron.chromiumEntries > 500 &&
+      !!info.ownLicense &&
+      info.codecs.every((c) => c.status === 'legal-review' || c.status === 'low-risk-unverified');
+    checks.push({
+      name: 'Licenses: the in-app notices ship with the package',
+      ok,
+      detail: `${names.join(', ')} · Electron ${info.electron.version} · ${info.electron.chromiumEntries} Chromium entries`,
+    });
   } catch (e) {
     checks.push({ name: 'Licenses: the in-app notices ship with the package', ok: false, detail: String(e) });
   }
@@ -1377,7 +1847,8 @@ async function gone(url: string): Promise<boolean> {
 }
 
 /** The file name runExport asks for: "<project> <format name>.<ext>" in exports/. */
-const exportPath = (project: Project, ext: string) => `exports/${project.name} ${project.variants.find((v) => v.id === 'v_16x9')!.name.replace(':', 'x')}.${ext}`;
+const exportPath = (project: Project, ext: string) =>
+  `exports/${project.name} ${project.variants.find((v) => v.id === 'v_16x9')!.name.replace(':', 'x')}.${ext}`;
 
 /**
  * A source video that is broken or missing ends the export with "error", a message naming
@@ -1386,19 +1857,28 @@ const exportPath = (project: Project, ext: string) => `exports/${project.name} $
 async function exportWithBadSource(checks: Check[]): Promise<void> {
   const format = mainFormat();
   const cases: [string, (p: Project, screenFile: string) => Promise<{ project: Project; file: string }>][] = [
-    ['broken', async (p, screenFile) => {
-      // Random bytes in place of the screen video.
-      const junk = crypto.getRandomValues(new Uint8Array(64 * 1024));
-      await window.momotombo.invoke('smoke:writeFile', { projectId: p.id, path: screenFile, data: junk });
-      return { project: p, file: screenFile.split('/').pop()! };
-    }],
-    ['missing', async (p, screenFile) => {
-      // The project points at a file that is not on disk (moved or deleted by hand).
-      const missing = screenFile.replace(/screen\.(\w+)$/, 'missing-screen.$1');
-      const rec = Object.values(p.recordings)[0]!;
-      const project = { ...p, recordings: { ...p.recordings, [rec.id]: { ...rec, sources: { ...rec.sources, screen: { ...rec.sources.screen!, file: missing } } } } };
-      return { project, file: missing.split('/').pop()! };
-    }],
+    [
+      'broken',
+      async (p, screenFile) => {
+        // Random bytes in place of the screen video.
+        const junk = crypto.getRandomValues(new Uint8Array(64 * 1024));
+        await window.momotombo.invoke('smoke:writeFile', { projectId: p.id, path: screenFile, data: junk });
+        return { project: p, file: screenFile.split('/').pop()! };
+      },
+    ],
+    [
+      'missing',
+      async (p, screenFile) => {
+        // The project points at a file that is not on disk (moved or deleted by hand).
+        const missing = screenFile.replace(/screen\.(\w+)$/, 'missing-screen.$1');
+        const rec = Object.values(p.recordings)[0]!;
+        const project = {
+          ...p,
+          recordings: { ...p.recordings, [rec.id]: { ...rec, sources: { ...rec.sources, screen: { ...rec.sources.screen!, file: missing } } } },
+        };
+        return { project, file: missing.split('/').pop()! };
+      },
+    ],
   ];
   for (const [kind, spoil] of cases) {
     const name = `Export error: a ${kind} source video ends in "error", the message names the file, exports/ stays empty`;
@@ -1408,13 +1888,25 @@ async function exportWithBadSource(checks: Check[]): Promise<void> {
       const { project, file } = await spoil(opened.project, sample.screenFile);
       const t0 = performance.now();
       const result = await Promise.race([
-        routedExport(project, {}, opened.mediaBase, { variantId: 'v_16x9', format, resolution: '1080', fps: 30, quality: 'standard', includeAudio: true }, () => undefined, new AbortController().signal),
+        routedExport(
+          project,
+          {},
+          opened.mediaBase,
+          { variantId: 'v_16x9', format, resolution: '1080', fps: 30, quality: 'standard', includeAudio: true },
+          () => undefined,
+          new AbortController().signal,
+        ),
         sleep(60_000).then(() => null),
       ]);
       const ms = performance.now() - t0;
       const left = !(await gone(mediaUrl(opened.mediaBase, exportPath(project, format))));
       const ok = !!result && result.phase === 'error' && !!result.message?.includes(file) && !left;
-      checks.push({ name, ok, ms, detail: result ? `${result.phase}: "${result.message ?? ''}"${left ? ', a partial file stayed in exports/' : ''}` : 'did not finish within 60 s' });
+      checks.push({
+        name,
+        ok,
+        ms,
+        detail: result ? `${result.phase}: "${result.message ?? ''}"${left ? ', a partial file stayed in exports/' : ''}` : 'did not finish within 60 s',
+      });
     } catch (e) {
       checks.push({ name, ok: false, detail: (e as Error).message });
     }
@@ -1436,12 +1928,18 @@ async function exportContextLoss(checks: Check[]): Promise<void> {
     if (args[0] === 'webgl2' && ctx) made.push(ctx as WebGL2RenderingContext);
     return ctx;
   };
-  const lose = (gl: WebGL2RenderingContext | undefined) => { if (gl && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext(); };
+  const lose = (gl: WebGL2RenderingContext | undefined) => {
+    if (gl && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+  };
 
-  for (const [kind, total] of [['once', 1], ['always', 99]] as const) {
-    const name = kind === 'once'
-      ? 'When the WebGL context is lost once during an export, it finishes with a new context and the frames are not blank'
-      : 'When the WebGL context keeps getting lost during an export, it stops with a clear error and leaves no file';
+  for (const [kind, total] of [
+    ['once', 1],
+    ['always', 99],
+  ] as const) {
+    const name =
+      kind === 'once'
+        ? 'When the WebGL context is lost once during an export, it finishes with a new context and the frames are not blank'
+        : 'When the WebGL context keeps getting lost during an export, it stops with a clear error and leaves no file';
     try {
       const sample = await createSampleProject(3, `Context loss ${kind}`);
       const { project, mediaBase } = await loadProject(sample.id);
@@ -1451,12 +1949,19 @@ async function exportContextLoss(checks: Check[]): Promise<void> {
       HTMLCanvasElement.prototype.getContext = patched as typeof original;
       let result;
       try {
-        result = await routedExport(project, {}, mediaBase, { variantId: 'v_16x9', format, resolution: '1080', fps: 30, quality: 'standard', includeAudio: true }, (pr) => {
-          if (pr.phase !== 'video' || pr.frame < 10 || losses >= total) return;
-          lose(made[made.length - 1]);
-          losses++;
-          lostAtFrame ||= pr.frame;
-        }, new AbortController().signal);
+        result = await routedExport(
+          project,
+          {},
+          mediaBase,
+          { variantId: 'v_16x9', format, resolution: '1080', fps: 30, quality: 'standard', includeAudio: true },
+          (pr) => {
+            if (pr.phase !== 'video' || pr.frame < 10 || losses >= total) return;
+            lose(made[made.length - 1]);
+            losses++;
+            lostAtFrame ||= pr.frame;
+          },
+          new AbortController().signal,
+        );
       } finally {
         HTMLCanvasElement.prototype.getContext = original;
       }
@@ -1473,7 +1978,9 @@ async function exportContextLoss(checks: Check[]): Promise<void> {
         // A Chromium without a decoder for the written MP4 (the package's, without a graphics card)
         // shows no frame: the system's decoders then decode every frame (none may be missing or blank).
         if (!(after.spread >= 0) && result.path && result.support?.ok && result.support.written === 'mp4') {
-          const sys = await window.momotombo.invoke('smoke:avCheck', { path: result.path, duration: seconds }) as SystemProbe & { video: { decodedFrames?: number; spread?: number } | null };
+          const sys = (await window.momotombo.invoke('smoke:avCheck', { path: result.path, duration: seconds })) as SystemProbe & {
+            video: { decodedFrames?: number; spread?: number } | null;
+          };
           if (!sys.skipped) {
             const frames = sys.video?.decodedFrames ?? 0;
             pictureOk = sys.ok && frames >= Math.round(seconds * 30) - 1 && (sys.video?.spread ?? 0) > 0.02;
@@ -1481,11 +1988,19 @@ async function exportContextLoss(checks: Check[]): Promise<void> {
           }
         }
         const ok = found && result.phase === 'done' && losses === 1 && made.length >= 2 && pictureOk;
-        checks.push({ name, ok, detail: `${result.phase}${result.message ? `: ${result.message}` : ''}${found ? '' : ', file not found in exports/'}; ${losses} losses (at frame ${lostAtFrame}), ${made.length} contexts opened, ${picture}` });
+        checks.push({
+          name,
+          ok,
+          detail: `${result.phase}${result.message ? `: ${result.message}` : ''}${found ? '' : ', file not found in exports/'}; ${losses} losses (at frame ${lostAtFrame}), ${made.length} contexts opened, ${picture}`,
+        });
       } else {
         const left = !(await gone(url));
         const ok = result.phase === 'error' && !!result.message && !left;
-        checks.push({ name, ok, detail: `${result.phase}: "${result.message ?? ''}" · ${losses} losses, ${made.length} contexts${left ? ', the file stayed in exports/' : ''}` });
+        checks.push({
+          name,
+          ok,
+          detail: `${result.phase}: "${result.message ?? ''}" · ${losses} losses, ${made.length} contexts${left ? ', the file stayed in exports/' : ''}`,
+        });
       }
     } catch (e) {
       HTMLCanvasElement.prototype.getContext = original;
@@ -1500,11 +2015,27 @@ export async function runSmokeTests(): Promise<unknown> {
   const dbg = gl?.getExtension('WEBGL_debug_renderer_info');
   const gpu = gl && dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown';
   checks.push({ name: 'WebGL2 is available', ok: !!gl, detail: gpu });
-  try { await privacyChecks(checks); } catch (e) { checks.push({ name: 'Privacy tests', ok: false, detail: (e as Error).message }); }
-  try { await magnifierChecks(checks); } catch (e) { checks.push({ name: 'Magnifier tests', ok: false, detail: (e as Error).message }); }
-  try { await contextLifetime(checks); } catch (e) { checks.push({ name: 'WebGL context lifetime', ok: false, detail: (e as Error).message }); }
+  try {
+    await privacyChecks(checks);
+  } catch (e) {
+    checks.push({ name: 'Privacy tests', ok: false, detail: (e as Error).message });
+  }
+  try {
+    await magnifierChecks(checks);
+  } catch (e) {
+    checks.push({ name: 'Magnifier tests', ok: false, detail: (e as Error).message });
+  }
+  try {
+    await contextLifetime(checks);
+  } catch (e) {
+    checks.push({ name: 'WebGL context lifetime', ok: false, detail: (e as Error).message });
+  }
   if (PROFILE.formats.includes('mp4')) {
-    try { await mp4Support(checks); } catch (e) { checks.push({ name: 'MP4 support query', ok: false, detail: (e as Error).message }); }
+    try {
+      await mp4Support(checks);
+    } catch (e) {
+      checks.push({ name: 'MP4 support query', ok: false, detail: (e as Error).message });
+    }
   }
   for (const format of roundTripFormats()) await roundTrip(format, checks);
   await licenseChecks(checks);
@@ -1520,7 +2051,8 @@ export async function runSmokeTests(): Promise<unknown> {
     await v.play();
     await sleep(100);
     const c = document.createElement('canvas');
-    c.width = 16; c.height = 9;
+    c.width = 16;
+    c.height = 9;
     const g = c.getContext('2d')!;
     g.drawImage(v, 0, 0, 16, 9);
     const d = g.getImageData(0, 0, 16, 9).data;
@@ -1528,16 +2060,38 @@ export async function runSmokeTests(): Promise<unknown> {
     for (let i = 0; i < d.length; i += 4) sum += d[i]! + d[i + 1]! + d[i + 2]!;
     const luma = sum / (16 * 9 * 3 * 255);
     for (const t of cam.getTracks()) t.stop();
-    checks.push({ name: 'Camera warm-up: the recording starts with a settled, non-black picture', ok: luma > 0.03 && ms < 3100, detail: `warm-up ${ms.toFixed(0)} ms, first frame brightness ${(luma * 100).toFixed(0)}%` });
+    checks.push({
+      name: 'Camera warm-up: the recording starts with a settled, non-black picture',
+      ok: luma > 0.03 && ms < 3100,
+      detail: `warm-up ${ms.toFixed(0)} ms, first frame brightness ${(luma * 100).toFixed(0)}%`,
+    });
   } catch (e) {
     checks.push({ name: 'Camera warm-up', ok: false, detail: (e as Error).message });
   }
   const shots: string[] = [];
-  try { await endToEnd(checks, shots); } catch (e) { checks.push({ name: 'End-to-end flow', ok: false, detail: (e as Error).stack ?? String(e) }); }
-  try { await realRecording(checks, shots); } catch (e) { checks.push({ name: 'Real recording flow', ok: false, detail: (e as Error).stack ?? String(e) }); }
+  try {
+    await endToEnd(checks, shots);
+  } catch (e) {
+    checks.push({ name: 'End-to-end flow', ok: false, detail: (e as Error).stack ?? String(e) });
+  }
+  try {
+    await realRecording(checks, shots);
+  } catch (e) {
+    checks.push({ name: 'Real recording flow', ok: false, detail: (e as Error).stack ?? String(e) });
+  }
   await exportWithBadSource(checks);
   await exportContextLoss(checks);
-  return { ok: checks.every((c) => c.ok), gpu, checks, capabilities, shots, userAgent: navigator.userAgent, webCodecsH264, mp4Route, ...(mp4Missing ? { mp4Missing } : {}) };
+  return {
+    ok: checks.every((c) => c.ok),
+    gpu,
+    checks,
+    capabilities,
+    shots,
+    userAgent: navigator.userAgent,
+    webCodecsH264,
+    mp4Route,
+    ...(mp4Missing ? { mp4Missing } : {}),
+  };
 }
 
 /** What tests/media-check reports through smoke:avCheck (AVFoundation or Media Foundation). */

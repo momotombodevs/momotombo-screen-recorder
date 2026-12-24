@@ -9,17 +9,22 @@ export const projectExportRequestPath = (requestId: string): string => `cache/ex
 export const projectExportCancelPath = (requestId: string): string => `cache/export-cancel-${requestId}`;
 const EXPORT_FILE = /^export-(?:status|request|cancel)-(xr_[0-9a-f]{16})(?:\.json)?$/;
 
-export const ExportRequest = z.object({
-  requestId: z.string().regex(/^xr_[0-9a-f]{16}$/),
-  projectId: ProjectId,
-  variantId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).optional(),
-  format: z.enum(['mp4', 'webm']),
-  resolution: z.enum(['1080', '2160']).optional(),
-  fps: z.union([z.literal(30), z.literal(60)]).optional(),
-  quality: z.enum(['standard', 'high']).optional(),
-  includeAudio: z.boolean().optional(),
-  out: z.string().min(1).max(1024).optional(),
-}).strict();
+export const ExportRequest = z
+  .object({
+    requestId: z.string().regex(/^xr_[0-9a-f]{16}$/),
+    projectId: ProjectId,
+    variantId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,64}$/)
+      .optional(),
+    format: z.enum(['mp4', 'webm']),
+    resolution: z.enum(['1080', '2160']).optional(),
+    fps: z.union([z.literal(30), z.literal(60)]).optional(),
+    quality: z.enum(['standard', 'high']).optional(),
+    includeAudio: z.boolean().optional(),
+    out: z.string().min(1).max(1024).optional(),
+  })
+  .strict();
 export type ExportRequest = z.infer<typeof ExportRequest>;
 
 export const EXPORT_STATES = ['queued', 'running', 'done', 'failed', 'refused'] as const;
@@ -61,11 +66,7 @@ export function parseExportRequest(text: string): { ok: true; request: ExportReq
   return { ok: true, request: parsed.data };
 }
 
-export function outPathProblem(
-  out: string,
-  format: 'mp4' | 'webm',
-  facts: { realParent: string | null; projectsRoot: string; taken: boolean },
-): string | null {
+export function outPathProblem(out: string, format: 'mp4' | 'webm', facts: { realParent: string | null; projectsRoot: string; taken: boolean }): string | null {
   if (!isAbsolute(out)) return `--out must be an absolute path: ${out}`;
   if (extname(out).toLowerCase() !== `.${format}`) return `--out must end in .${format} for a ${format} export: ${out}`;
   if (basename(out).startsWith('.')) return `--out must not be a hidden file: ${out}`;
@@ -75,8 +76,7 @@ export function outPathProblem(
   const inside = rel === '' || (!rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel));
   if (inside) {
     const parts = rel.split(sep);
-    if (parts.length < 2 || parts[1] !== 'exports')
-      return `Inside the projects folder an export may only go to a project's exports/ folder: ${out}`;
+    if (parts.length < 2 || parts[1] !== 'exports') return `Inside the projects folder an export may only go to a project's exports/ folder: ${out}`;
   }
   return null;
 }
@@ -84,8 +84,7 @@ export function outPathProblem(
 export function busyReason(s: { capturePhase: string; exportsRunning: number; jobActive: boolean }): { reason: RefusalReason; error: string } | null {
   if (s.capturePhase !== 'idle' && s.capturePhase !== 'error')
     return { reason: 'recording', error: 'Momotombo Record is recording; try again when the recording ends.' };
-  if (s.exportsRunning > 0 || s.jobActive)
-    return { reason: 'exporting', error: 'Momotombo Record is already exporting; try again when that export ends.' };
+  if (s.exportsRunning > 0 || s.jobActive) return { reason: 'exporting', error: 'Momotombo Record is already exporting; try again when that export ends.' };
   return null;
 }
 
@@ -106,8 +105,17 @@ export type ExportReport = Pick<ExportStatus, 'state' | 'progress' | 'phase' | '
 export function startStatus(requestId: string, now: Date, report: Partial<ExportReport> = {}): ExportStatus {
   const state = report.state ?? 'queued';
   return {
-    requestId, state, progress: 0, phase: null, outFile: null, bytes: null, error: null, reason: null, ...report,
-    startedAt: now.toISOString(), finishedAt: TERMINAL_STATES.includes(state) ? now.toISOString() : null,
+    requestId,
+    state,
+    progress: 0,
+    phase: null,
+    outFile: null,
+    bytes: null,
+    error: null,
+    reason: null,
+    ...report,
+    startedAt: now.toISOString(),
+    finishedAt: TERMINAL_STATES.includes(state) ? now.toISOString() : null,
   };
 }
 
@@ -130,13 +138,36 @@ export function staleExportFiles(entries: readonly { name: string; mtimeMs: numb
     const id = EXPORT_FILE.exec(e.name)?.[1];
     if (id) newest.set(id, Math.max(newest.get(id) ?? 0, e.mtimeMs));
   }
-  const kept = new Set([current, ...[...newest].filter(([id]) => id !== current).sort((a, b) => b[1] - a[1]).slice(0, keep).map(([id]) => id)]);
-  return entries.filter((e) => { const id = EXPORT_FILE.exec(e.name)?.[1]; return id !== undefined && !kept.has(id); }).map((e) => e.name);
+  const kept = new Set([
+    current,
+    ...[...newest]
+      .filter(([id]) => id !== current)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, keep)
+      .map(([id]) => id),
+  ]);
+  return entries
+    .filter((e) => {
+      const id = EXPORT_FILE.exec(e.name)?.[1];
+      return id !== undefined && !kept.has(id);
+    })
+    .map((e) => e.name);
 }
 
 export function quitAfterCliJob(s: {
-  launchedForExport: boolean; interacted: boolean; jobActive: boolean; pendingRequests: number; capturePhase: string; exportsRunning: number;
+  launchedForExport: boolean;
+  interacted: boolean;
+  jobActive: boolean;
+  pendingRequests: number;
+  capturePhase: string;
+  exportsRunning: number;
 }): boolean {
-  return s.launchedForExport && !s.interacted && !s.jobActive && s.pendingRequests === 0
-    && (s.capturePhase === 'idle' || s.capturePhase === 'error') && s.exportsRunning === 0;
+  return (
+    s.launchedForExport &&
+    !s.interacted &&
+    !s.jobActive &&
+    s.pendingRequests === 0 &&
+    (s.capturePhase === 'idle' || s.capturePhase === 'error') &&
+    s.exportsRunning === 0
+  );
 }

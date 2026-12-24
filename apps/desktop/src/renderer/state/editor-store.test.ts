@@ -18,11 +18,18 @@ function openStore(saveProject: (json: string) => Promise<void>): EditorStore {
 }
 
 describe('EditorStore.requestLeave', () => {
-  beforeEach(() => { vi.useFakeTimers(); });
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it('keeps the user in the editor when the latest edits could not be saved', async () => {
-    const store = openStore(async () => { throw new Error('disk full'); });
+    const store = openStore(async () => {
+      throw new Error('disk full');
+    });
     store.apply((p) => renameProject(p, 'Edited'));
     await expect(store.requestLeave()).resolves.toBe(false);
     expect(store.getState().save).toBe('error');
@@ -33,7 +40,10 @@ describe('EditorStore.requestLeave', () => {
   it('lets the user leave once a retry saves the edits', async () => {
     let fail = true;
     const saved: string[] = [];
-    const store = openStore(async (json) => { if (fail) throw new Error('disk full'); saved.push(json); });
+    const store = openStore(async (json) => {
+      if (fail) throw new Error('disk full');
+      saved.push(json);
+    });
     store.apply((p) => renameProject(p, 'Edited'));
     await expect(store.requestLeave()).resolves.toBe(false);
     fail = false;

@@ -29,7 +29,10 @@ const RELEASES = {
 
 const key = `${process.platform}-${process.arch}`;
 const rel = RELEASES[key];
-if (!rel) { console.error(`Zig ${ZIG_VERSION}: no pinned archive for this system (${key})`); process.exit(2); }
+if (!rel) {
+  console.error(`Zig ${ZIG_VERSION}: no pinned archive for this system (${key})`);
+  process.exit(2);
+}
 const cacheDir = resolve(process.env.MOMOTOMBO_ZIG_CACHE ?? join(ROOT, 'tools', '.cache', 'zig-dl'));
 const archive = join(cacheDir, rel.file);
 const dest = join(ROOT, 'tools', '.cache', 'zig');
@@ -67,7 +70,12 @@ if (!(existsSync(exe) && existsSync(stamp) && readFileSync(stamp, 'utf8').trim()
   mkdirSync(dirname(dest), { recursive: true });
   const work = mkdtempSync(join(dirname(dest), 'zig-unpack-'));
   // Windows' own bsdtar (System32) reads zip; on macOS /usr/bin/tar reads .tar.xz.
-  const tar = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : process.platform === 'darwin' ? '/usr/bin/tar' : 'tar';
+  const tar =
+    process.platform === 'win32'
+      ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+      : process.platform === 'darwin'
+        ? '/usr/bin/tar'
+        : 'tar';
   execFileSync(tar, ['-x', '-f', archive, '-C', work], { stdio: 'inherit' });
   const top = readdirSync(work).find((n) => n.startsWith('zig-'));
   if (!top) throw new Error(`${rel.file}: expected folder missing`);

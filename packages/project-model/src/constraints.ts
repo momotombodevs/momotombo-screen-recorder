@@ -1,5 +1,16 @@
 import { secondsToTicks, type Ticks } from '@momotombo/timing';
-import { addCameraLayout, addMagnifier, addPrivacy, addText, addZoom, type NewCameraLayout, type NewMagnifier, type NewPrivacy, type NewText, type NewZoom } from './commands';
+import {
+  addCameraLayout,
+  addMagnifier,
+  addPrivacy,
+  addText,
+  addZoom,
+  type NewCameraLayout,
+  type NewMagnifier,
+  type NewPrivacy,
+  type NewText,
+  type NewZoom,
+} from './commands';
 import type { Rect } from './geometry';
 import { layoutSegments, timelineToSource } from './mapping';
 import type { CameraLayoutItem, ID, MagnifierItem, PrivacyItem, Project, TextItem, ZoomItem } from './types';
@@ -78,9 +89,7 @@ export function clampDrag(win: { lo: Ticks; hi: Ticks }, start0: Ticks, end0: Ti
   return { start: start0, end: Math.round(Math.min(win.hi, Math.max(start0 + MIN_ITEM, end0 + dt))) };
 }
 
-export type PlaceResult =
-  | { ok: true; project: Project; id: ID; replacedSuggestions: number; trimmed: boolean }
-  | { ok: false; conflict: TrackItem };
+export type PlaceResult = { ok: true; project: Project; id: ID; replacedSuggestions: number; trimmed: boolean } | { ok: false; conflict: TrackItem };
 
 export type NewByKey = { zooms: NewZoom; cameraLayouts: NewCameraLayout; privacy: NewPrivacy; magnifiers: NewMagnifier; texts: NewText };
 
@@ -111,11 +120,16 @@ export function placeItem<K extends TrackKey>(p: Project, key: K, input: NewByKe
     (item as { end: Ticks }).end = nextStart;
     trimmed = true;
   }
-  const add = key === 'zooms' ? addZoom(project, item as NewZoom)
-    : key === 'privacy' ? addPrivacy(project, item as NewPrivacy)
-      : key === 'magnifiers' ? addMagnifier(project, item as NewMagnifier)
-        : key === 'texts' ? addText(project, item as NewText)
-          : addCameraLayout(project, item as NewCameraLayout);
+  const add =
+    key === 'zooms'
+      ? addZoom(project, item as NewZoom)
+      : key === 'privacy'
+        ? addPrivacy(project, item as NewPrivacy)
+        : key === 'magnifiers'
+          ? addMagnifier(project, item as NewMagnifier)
+          : key === 'texts'
+            ? addText(project, item as NewText)
+            : addCameraLayout(project, item as NewCameraLayout);
   return { ok: true, project: add.project, id: add.id, replacedSuggestions: replaced, trimmed };
 }
 
@@ -134,7 +148,10 @@ export function resolveOverlaps(p: Project): Project {
       let cur = it;
       for (const k of kept) {
         if (!blocks(key, cur, k) || !(cur.start < k.end && k.start < cur.end)) continue;
-        if (cur.origin === 'auto') { cur = { ...cur, end: cur.start }; break; }
+        if (cur.origin === 'auto') {
+          cur = { ...cur, end: cur.start };
+          break;
+        }
         cur = { ...cur, start: k.end };
       }
       const keepShort = key === 'privacy' && cur === it && cur.end > cur.start;
@@ -166,9 +183,7 @@ function manualFirst(a: TrackItem, b: TrackItem): number {
  * track only areas overlapping `region` block. Null when the press time is already taken or
  * there is no room for at least MIN_ITEM.
  */
-export function laneRange(
-  p: Project, key: TrackKey, from: Ticks, to: Ticks, region?: Rect,
-): { recordingId: ID; start: Ticks; end: Ticks } | null {
+export function laneRange(p: Project, key: TrackKey, from: Ticks, to: Ticks, region?: Rect): { recordingId: ID; start: Ticks; end: Ticks } | null {
   const pos = timelineToSource(p, from, layoutSegments(p));
   if (!pos) return null;
   const seg = pos.placement.segment;

@@ -1,4 +1,13 @@
-import { layoutSegments, sequenceDuration, timelineToSource, type ID, type Project, type Recording, type SegmentPlacement, type SourceKind } from '@momotombo/project-model';
+import {
+  layoutSegments,
+  sequenceDuration,
+  timelineToSource,
+  type ID,
+  type Project,
+  type Recording,
+  type SegmentPlacement,
+  type SourceKind,
+} from '@momotombo/project-model';
 import { TICKS_PER_SECOND, type Ticks } from '@momotombo/timing';
 import type { EditorStore } from '../state/editor-store';
 import { probe } from '../perf-probe';
@@ -157,7 +166,9 @@ export class Player {
           el.addEventListener('loadeddata', notify);
           el.addEventListener('seeking', () => probe.count(`seek:${kind}`));
           // The playhead may have been set before the file's metadata arrived.
-          el.addEventListener('loadedmetadata', () => { if (!this.store.getState().playing) this.positionPaused(this.store.getState().playhead); });
+          el.addEventListener('loadedmetadata', () => {
+            if (!this.store.getState().playing) this.positionPaused(this.store.getState().playhead);
+          });
           m[kind] = el;
           if (kind === 'mic' || kind === 'system') this.audio.attach(el, kind);
         }
@@ -207,7 +218,10 @@ export class Player {
     const rec = pos ? project.recordings[pos.recordingId] : undefined;
     for (const [recId, m] of this.media) {
       if (rec && recId === rec.id) continue;
-      for (const kind of KINDS) { const el = m[kind]; if (el && !el.paused) el.pause(); }
+      for (const kind of KINDS) {
+        const el = m[kind];
+        if (el && !el.paused) el.pause();
+      }
     }
     if (!pos || !rec) return null;
     const m = this.media.get(rec.id);
@@ -265,11 +279,14 @@ export class Player {
     const a = this.active(t);
     if (!a || !cue) return true;
     const live = a.items.filter((i) => !exhausted(i.el, i.want));
-    const play = (el: HTMLMediaElement) => { if (el.paused) void el.play().catch(() => undefined); };
+    const play = (el: HTMLMediaElement) => {
+      if (el.paused) void el.play().catch(() => undefined);
+    };
     if (!cue.started) {
       for (const { el, want } of live) {
         // Metadata arrived after the cue: put the element on the cue point once.
-        if (el.readyState >= 1 && !el.seeking && Math.abs(el.currentTime - want) > 0.02 && (this.lastSeek.get(el) ?? 0) < cue.since) this.seek(el, target(el, want), now);
+        if (el.readyState >= 1 && !el.seeking && Math.abs(el.currentTime - want) > 0.02 && (this.lastSeek.get(el) ?? 0) < cue.since)
+          this.seek(el, target(el, want), now);
       }
       const ready = live.every((i) => !i.el.seeking && i.el.readyState >= 3);
       if (!ready && now < cue.until) return false;

@@ -1,6 +1,20 @@
 import {
-  DEFAULT_MAGNIFIER_DURATION, DEFAULT_TEXT_DURATION, TEXT_PRESETS, defaultPrivacyLook, freeTextPosition, laneRange, layoutSegments, newCameraMoveLayout, placeItem,
-  presetTransition, timelineToSource, type ID, type NewByKey, type TextPresetId, type TrackKey, type Vec2,
+  DEFAULT_MAGNIFIER_DURATION,
+  DEFAULT_TEXT_DURATION,
+  TEXT_PRESETS,
+  defaultPrivacyLook,
+  freeTextPosition,
+  laneRange,
+  layoutSegments,
+  newCameraMoveLayout,
+  placeItem,
+  presetTransition,
+  timelineToSource,
+  type ID,
+  type NewByKey,
+  type TextPresetId,
+  type TrackKey,
+  type Vec2,
 } from '@momotombo/project-model';
 import type { Ticks } from '@momotombo/timing';
 import type { EditorStore, SelectionKind } from '../../state/editor-store';
@@ -13,21 +27,30 @@ export function place<K extends TrackKey>(store: EditorStore, key: K, item: NewB
   const r = placeItem(store.project, key, item);
   if (!r.ok) {
     store.select({ kind: KIND[key], id: r.conflict.id });
-    store.notify(key === 'privacy'
-      ? t("Esta área ya se oculta en este momento. Seleccioné el área existente; puedes editarla o dibujar en otro lugar.")
-      : key === 'zooms'
-        ? t("Ya hay un zoom aquí. Los elementos no se pueden superponer; seleccioné el existente.")
-        : key === 'magnifiers'
-          ? t("Ya hay un intervalo de lupa aquí. Los elementos no se pueden superponer; se seleccionó el existente.")
-          : t("Ya hay un movimiento de cámara aquí. Los elementos no se pueden superponer; seleccioné el existente."));
+    store.notify(
+      key === 'privacy'
+        ? t('Esta área ya se oculta en este momento. Seleccioné el área existente; puedes editarla o dibujar en otro lugar.')
+        : key === 'zooms'
+          ? t('Ya hay un zoom aquí. Los elementos no se pueden superponer; seleccioné el existente.')
+          : key === 'magnifiers'
+            ? t('Ya hay un intervalo de lupa aquí. Los elementos no se pueden superponer; se seleccionó el existente.')
+            : t('Ya hay un movimiento de cámara aquí. Los elementos no se pueden superponer; seleccioné el existente.'),
+    );
     return false;
   }
   store.apply(() => r.project);
   store.select({ kind: KIND[key], id: r.id });
-  if (r.replacedSuggestions > 0) store.notify(t("Tu zoom reemplazó la sugerencia de zoom automático en este intervalo."));
+  if (r.replacedSuggestions > 0) store.notify(t('Tu zoom reemplazó la sugerencia de zoom automático en este intervalo.'));
   else if (r.trimmed) {
-    store.notify(key === 'zooms' ? t("El nuevo zoom se acortó para que no choque con el siguiente elemento.") : key === 'privacy' ? t("La nueva área de privacidad se acortó para que no choque con el siguiente elemento.")
-      : key === 'magnifiers' ? t("El nuevo intervalo de lupa se acortó para que no choque con el siguiente elemento.") : t("El nuevo movimiento de cámara se acortó para que no choque con el siguiente elemento."));
+    store.notify(
+      key === 'zooms'
+        ? t('El nuevo zoom se acortó para que no choque con el siguiente elemento.')
+        : key === 'privacy'
+          ? t('La nueva área de privacidad se acortó para que no choque con el siguiente elemento.')
+          : key === 'magnifiers'
+            ? t('El nuevo intervalo de lupa se acortó para que no choque con el siguiente elemento.')
+            : t('El nuevo movimiento de cámara se acortó para que no choque con el siguiente elemento.'),
+    );
   }
   return true;
 }
@@ -40,12 +63,15 @@ export function placeRange(store: EditorStore, key: TrackKey, r: { recordingId: 
   const p = store.project;
   if (key === 'privacy') {
     return place(store, 'privacy', {
-      ...r, origin: 'manual', region: DEFAULT_PRIVACY_REGION, ...defaultPrivacyLook(),
+      ...r,
+      origin: 'manual',
+      region: DEFAULT_PRIVACY_REGION,
+      ...defaultPrivacyLook(),
     });
   }
   if (key === 'cameraLayouts') {
     const ok = place(store, 'cameraLayouts', { ...r, origin: 'manual', layout: newCameraMoveLayout(p), enter: presetTransition('smooth') });
-    if (ok) store.notify(t("Movimiento de cámara añadido. Ahora elige la posición 2 en la vista previa."));
+    if (ok) store.notify(t('Movimiento de cámara añadido. Ahora elige la posición 2 en la vista previa.'));
     return ok;
   }
   if (key === 'magnifiers') {
@@ -66,19 +92,28 @@ export function addMagnifierAt(store: EditorStore, at: Ticks): boolean {
   const pos = timelineToSource(p, at, layoutSegments(p));
   if (!pos) return false;
   const here = p.magnifiers.find((m) => m.recordingId === pos.recordingId && m.start <= pos.sourceTime && pos.sourceTime < m.end);
-  if (here) { store.select({ kind: 'magnifier', id: here.id }); return false; }
+  if (here) {
+    store.select({ kind: 'magnifier', id: here.id });
+    return false;
+  }
   const r = laneRange(p, 'magnifiers', at, at + DEFAULT_MAGNIFIER_DURATION);
-  if (!r) { store.notify(t("Aquí no hay espacio para un nuevo intervalo de lupa.")); return false; }
+  if (!r) {
+    store.notify(t('Aquí no hay espacio para un nuevo intervalo de lupa.'));
+    return false;
+  }
   return placeRange(store, 'magnifiers', r);
 }
 
 export function newText(r: { recordingId: ID; start: Ticks; end: Ticks }, preset: TextPresetId = 'title', position?: Vec2): NewByKey['texts'] {
   const look = TEXT_PRESETS[preset];
-  return { ...r, origin: 'manual', text: t("Escribe tu texto"), ...look, position: position ?? look.position };
+  return { ...r, origin: 'manual', text: t('Escribe tu texto'), ...look, position: position ?? look.position };
 }
 
 export function addTextAt(store: EditorStore, at: Ticks, position?: Vec2): boolean {
   const r = laneRange(store.project, 'texts', at, at + DEFAULT_TEXT_DURATION);
-  if (!r) { store.notify(t("Aquí no hay espacio para un nuevo texto.")); return false; }
+  if (!r) {
+    store.notify(t('Aquí no hay espacio para un nuevo texto.'));
+    return false;
+  }
   return place(store, 'texts', newText(r, 'title', freeTextPosition(store.project.texts, r, position ?? TEXT_PRESETS.title.position)));
 }

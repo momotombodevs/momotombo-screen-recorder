@@ -8,7 +8,14 @@ const REPORT_INTERVAL_MS = 500;
 
 export async function runCliExport(job: CliExportJob, onProgress: (p: ExportProgress) => void, signal: AbortSignal): Promise<CliExportReport> {
   const failed = (error: string): CliExportReport => ({
-    requestId: job.requestId, state: 'failed', progress: 0, phase: 'preparing', outFile: null, bytes: null, error, reason: null,
+    requestId: job.requestId,
+    state: 'failed',
+    progress: 0,
+    phase: 'preparing',
+    outFile: null,
+    bytes: null,
+    error,
+    reason: null,
   });
   const store = new EditorStore(job.opened);
   await store.loadCursors();

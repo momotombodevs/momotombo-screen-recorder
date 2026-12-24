@@ -1,7 +1,18 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  EXPORT_REQUEST_FLAG, busyReason, exportRequestPathFromArgv, nextStatus, outPathProblem, parseExportRequest, parseExportStatus, quitAfterCliJob, requestFileLocation, staleExportFiles, startStatus, statusForRequest,
+  EXPORT_REQUEST_FLAG,
+  busyReason,
+  exportRequestPathFromArgv,
+  nextStatus,
+  outPathProblem,
+  parseExportRequest,
+  parseExportStatus,
+  quitAfterCliJob,
+  requestFileLocation,
+  staleExportFiles,
+  startStatus,
+  statusForRequest,
   type ExportStatus,
 } from './export-request';
 
@@ -60,7 +71,12 @@ describe('outPathProblem', () => {
     ['no extension', '/Users/me/Desktop/out', facts, /\.mp4/],
     ['a missing folder', '/Users/me/Nope/out.mp4', { ...facts, realParent: null }, /folder/],
     ['an existing file', '/Users/me/Desktop/out.mp4', { ...facts, taken: true }, /already exists/],
-    ['a project media folder', join(root, 'Demo abc', 'media', 'rec_1', 'screen.mp4'), { ...facts, realParent: join(root, 'Demo abc', 'media', 'rec_1') }, /exports/],
+    [
+      'a project media folder',
+      join(root, 'Demo abc', 'media', 'rec_1', 'screen.mp4'),
+      { ...facts, realParent: join(root, 'Demo abc', 'media', 'rec_1') },
+      /exports/,
+    ],
     ['a project folder itself', join(root, 'Demo abc', 'x.mp4'), { ...facts, realParent: join(root, 'Demo abc') }, /exports/],
     ['the projects folder', join(root, 'x.mp4'), { ...facts, realParent: root }, /exports/],
     ['a symlinked folder that lands in media', '/Users/me/Desktop/link/x.mp4', { ...facts, realParent: join(root, 'Demo abc', 'media') }, /exports/],
@@ -85,8 +101,16 @@ describe('busyReason', () => {
 
 describe('statusForRequest', () => {
   const status: ExportStatus = {
-    requestId: valid.requestId, state: 'running', progress: 0.5, phase: 'video', outFile: null, bytes: null, error: null, reason: null,
-    startedAt: '2026-11-17T00:00:00.000Z', finishedAt: null,
+    requestId: valid.requestId,
+    state: 'running',
+    progress: 0.5,
+    phase: 'video',
+    outFile: null,
+    bytes: null,
+    error: null,
+    reason: null,
+    startedAt: '2026-11-17T00:00:00.000Z',
+    finishedAt: null,
   };
 
   it('returns the status written for this request', () => {
@@ -128,8 +152,10 @@ describe('status transitions', () => {
 
 describe('requestFileLocation', () => {
   it('names the project folder and request id of a CLI request file', () => {
-    expect(requestFileLocation(join(root, 'Demo abc', 'cache', 'export-request-xr_0123456789abcdef.json'), root))
-      .toEqual({ projectDir: join(root, 'Demo abc'), requestId: 'xr_0123456789abcdef' });
+    expect(requestFileLocation(join(root, 'Demo abc', 'cache', 'export-request-xr_0123456789abcdef.json'), root)).toEqual({
+      projectDir: join(root, 'Demo abc'),
+      requestId: 'xr_0123456789abcdef',
+    });
   });
 
   it.each([
@@ -148,13 +174,19 @@ describe('staleExportFiles', () => {
 
   it('keeps the newest requests and the current one, and names the rest', () => {
     const entries = [
-      file('1'.repeat(16), 'status', 1), file('1'.repeat(16), 'request', 1),
-      file('2'.repeat(16), 'status', 2), file('3'.repeat(16), 'status', 3), file('3'.repeat(16), 'cancel', 3),
-      file('4'.repeat(16), 'status', 4), { name: 'thumbnail.jpg', mtimeMs: 0 },
+      file('1'.repeat(16), 'status', 1),
+      file('1'.repeat(16), 'request', 1),
+      file('2'.repeat(16), 'status', 2),
+      file('3'.repeat(16), 'status', 3),
+      file('3'.repeat(16), 'cancel', 3),
+      file('4'.repeat(16), 'status', 4),
+      { name: 'thumbnail.jpg', mtimeMs: 0 },
     ];
     expect(staleExportFiles(entries, 2, `xr_${'1'.repeat(16)}`).sort()).toEqual([`export-status-xr_${'2'.repeat(16)}.json`]);
     expect(staleExportFiles(entries, 1, `xr_${'4'.repeat(16)}`).sort()).toEqual([
-      `export-request-xr_${'1'.repeat(16)}.json`, `export-status-xr_${'1'.repeat(16)}.json`, `export-status-xr_${'2'.repeat(16)}.json`,
+      `export-request-xr_${'1'.repeat(16)}.json`,
+      `export-status-xr_${'1'.repeat(16)}.json`,
+      `export-status-xr_${'2'.repeat(16)}.json`,
     ]);
   });
 });

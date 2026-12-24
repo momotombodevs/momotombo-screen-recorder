@@ -63,21 +63,28 @@ async function record(kind: Kind, stream: MediaStream, watch: FrameWatch, config
     const s = track?.getSettings() ?? {};
     return {
       firstFrameMs: watch.firstFrameMs(),
-      width: s.width ? Math.round(s.width) : undefined, height: s.height ? Math.round(s.height) : undefined,
+      width: s.width ? Math.round(s.width) : undefined,
+      height: s.height ? Math.round(s.height) : undefined,
       fps: s.frameRate ? Math.round(s.frameRate) : undefined,
       sampleRate: s.sampleRate ? Math.round(s.sampleRate) : undefined,
       channels: s.channelCount ? Math.round(s.channelCount) : undefined,
     };
   };
-  const chunks = new ChunkQueue((channel, payload) => bridge.invoke(channel, payload), handle, meta,
-    (e) => t("No se pudo escribir la grabación en el disco: {msg}", { msg: e.message }));
+  const chunks = new ChunkQueue(
+    (channel, payload) => bridge.invoke(channel, payload),
+    handle,
+    meta,
+    (e) => t('No se pudo escribir la grabación en el disco: {msg}', { msg: e.message }),
+  );
   recorder.addEventListener('dataavailable', (e) => {
     if (!e.data || e.data.size === 0) return;
     const blob = e.data;
     chunks.push(async () => new Uint8Array(await blob.arrayBuffer()));
   });
   a.done = new Promise<void>((resolve) => {
-    recorder.addEventListener('stop', () => { void chunks.close().then(resolve); });
+    recorder.addEventListener('stop', () => {
+      void chunks.close().then(resolve);
+    });
   });
   return a;
 }
@@ -90,7 +97,10 @@ type Processor = new (init: { track: MediaStreamTrack }) => { readable: Readable
  * size change after applyConstraints is seen. Falls back to the settings.
  */
 async function deliveredSize(track: MediaStreamTrack, settleMs = 400): Promise<Partial<PixelSize> & { format?: string | null; colorSpace?: unknown }> {
-  const fromSettings = () => { const st = track.getSettings(); return { width: st.width, height: st.height }; };
+  const fromSettings = () => {
+    const st = track.getSettings();
+    return { width: st.width, height: st.height };
+  };
   const P = (globalThis as { MediaStreamTrackProcessor?: Processor }).MediaStreamTrackProcessor;
   if (!P) return fromSettings();
   const copy = track.clone();
@@ -129,7 +139,12 @@ async function deliveredSize(track: MediaStreamTrack, settleMs = 400): Promise<P
 async function ensureShape(track: MediaStreamTrack, kind: CaptureConfig['target']['kind'], display: PixelSize, fps: number): Promise<void> {
   const first = await deliveredSize(track, 0);
   const report: Record<string, unknown> = {
-    kind, display, capabilities: sizeOnly(track.getCapabilities?.() ?? {}), settings: sizeOnly(track.getSettings()), firstFrame: first, attempts: [] as unknown[],
+    kind,
+    display,
+    capabilities: sizeOnly(track.getCapabilities?.() ?? {}),
+    settings: sizeOnly(track.getSettings()),
+    firstFrame: first,
+    attempts: [] as unknown[],
   };
   let check = checkFrame(kind, display, first);
   // Which step gave the final frames: 'initial' (first request), a correction's name, or
@@ -176,10 +191,12 @@ bridge.on('cw:prepare', async (raw) => {
   const held = new Acquired();
   try {
     const display = { width: msg.pixelWidth, height: msg.pixelHeight };
-    const screenStream = held.track(await navigator.mediaDevices.getDisplayMedia({
-      video: displayVideoConstraints(config.target.kind, display, config.fps),
-      audio: msg.systemAudio,
-    }));
+    const screenStream = held.track(
+      await navigator.mediaDevices.getDisplayMedia({
+        video: displayVideoConstraints(config.target.kind, display, config.fps),
+        audio: msg.systemAudio,
+      }),
+    );
     const screenTrack = screenStream.getVideoTracks()[0];
     if (screenTrack) await ensureShape(screenTrack, config.target.kind, display, config.fps);
     const items: [Kind, MediaStream][] = [['screen', new MediaStream(screenStream.getVideoTracks())]];
@@ -187,9 +204,11 @@ bridge.on('cw:prepare', async (raw) => {
     if (sys.length) items.push(['system', new MediaStream(sys)]);
     let cameraWarmupMs: number | null = null;
     if (config.cameraDeviceId) {
-      const cam = held.track(await acquire('camera', onBusy, {
-        video: { deviceId: { exact: config.cameraDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
-      }));
+      const cam = held.track(
+        await acquire('camera', onBusy, {
+          video: { deviceId: { exact: config.cameraDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+        }),
+      );
       cameraWarmupMs = await warmUpCamera(cam);
       items.push(['camera', cam]);
     }
@@ -201,11 +220,13 @@ bridge.on('cw:prepare', async (raw) => {
       an.fftSize = windowCovering(audioCtx.sampleRate, 120);
       audioCtx.createMediaStreamSource(mic).connect(an);
       const buf = new Float32Array(an.fftSize);
-      levelTimer = held.interval(window.setInterval(() => {
-        an.getFloatTimeDomainData(buf);
-        const { rms, peak } = measure(buf);
-        void bridge.invoke('cw:level', { mic: Math.min(1, rms), peak });
-      }, 120));
+      levelTimer = held.interval(
+        window.setInterval(() => {
+          an.getFloatTimeDomainData(buf);
+          const { rms, peak } = measure(buf);
+          void bridge.invoke('cw:level', { mic: Math.min(1, rms), peak });
+        }, 120),
+      );
     }
     // Each track is watched from now on, so its first recorded frame can be timed at the start.
     const watches = items.map(([, st]) => held.closeLater(new FrameWatch((st.getVideoTracks()[0] ?? st.getAudioTracks()[0])!)));
@@ -217,14 +238,14 @@ bridge.on('cw:prepare', async (raw) => {
     prepared = null;
     audioCtx = null;
     levelTimer = 0;
-    await bridge.invoke('cw:failed', { message: t("No se pudo preparar la grabación: {msg}", { msg: (e as Error).message }) });
+    await bridge.invoke('cw:failed', { message: t('No se pudo preparar la grabación: {msg}', { msg: (e as Error).message }) });
   }
 });
 
 // Go: all recorders start together on already-running, warmed-up streams.
 bridge.on('cw:go', async () => {
   try {
-    if (!prepared) throw new Error(t("Las fuentes no están listas"));
+    if (!prepared) throw new Error(t('Las fuentes no están listas'));
     const p = prepared;
     active = await Promise.all(p.items.map(([k, s], i) => record(k, s, p.watches[i]!, p.config, p.pixels)));
     const startedAt = now();
@@ -234,12 +255,16 @@ bridge.on('cw:go', async () => {
     }
     await bridge.invoke('cw:started', { startedAtMs: startedAt, kinds: active.map((a) => a.kind) });
   } catch (e) {
-    await bridge.invoke('cw:failed', { message: t("No se pudo iniciar la grabación: {msg}", { msg: (e as Error).message }) });
+    await bridge.invoke('cw:failed', { message: t('No se pudo iniciar la grabación: {msg}', { msg: (e as Error).message }) });
   }
 });
 
-bridge.on('cw:pause', () => { for (const a of active) if (a.recorder.state === 'recording') a.recorder.pause(); });
-bridge.on('cw:resume', () => { for (const a of active) if (a.recorder.state === 'paused') a.recorder.resume(); });
+bridge.on('cw:pause', () => {
+  for (const a of active) if (a.recorder.state === 'recording') a.recorder.pause();
+});
+bridge.on('cw:resume', () => {
+  for (const a of active) if (a.recorder.state === 'paused') a.recorder.resume();
+});
 bridge.on('cw:stop', async () => {
   window.clearInterval(levelTimer);
   for (const a of active) if (a.recorder.state !== 'inactive') a.recorder.stop();

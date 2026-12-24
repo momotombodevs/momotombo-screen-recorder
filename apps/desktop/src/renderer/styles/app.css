@@ -107,7 +107,11 @@ h3 {
   border-radius: var(--r-md);
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), opacity var(--t-fast);
+  transition:
+    background var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease),
+    opacity var(--t-fast);
 }
 
 .btn:active:not(:disabled) {
@@ -208,7 +212,9 @@ h3 {
   border: 0;
   color: var(--text-2);
   cursor: pointer;
-  transition: background var(--t-fast), color var(--t-fast);
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
 }
 
 .icon-btn:hover:not(:disabled) {
@@ -247,7 +253,9 @@ h3 {
   height: 28px;
   border-radius: 6px;
   cursor: pointer;
-  transition: background var(--t-fast), color var(--t-fast);
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
 }
 
 .segmented-sm button {
@@ -263,7 +271,9 @@ h3 {
 .segmented button.is-on {
   background: var(--surface-3);
   color: var(--text);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 1px 3px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .toggle-row {
@@ -315,19 +325,21 @@ h3 {
   height: 14px;
   border-radius: 50%;
   background: var(--text-2);
-  transition: transform var(--t-med) var(--ease), background var(--t-med);
+  transition:
+    transform var(--t-med) var(--ease),
+    background var(--t-med);
 }
 
-.toggle-row input:checked+.toggle-track {
+.toggle-row input:checked + .toggle-track {
   background: var(--accent);
 }
 
-.toggle-row input:checked+.toggle-track .toggle-thumb {
+.toggle-row input:checked + .toggle-track .toggle-thumb {
   transform: translateX(14px);
   background: var(--accent-ink);
 }
 
-.toggle-row input:focus-visible+.toggle-track {
+.toggle-row input:focus-visible + .toggle-track {
   box-shadow: var(--focus);
 }
 
@@ -783,7 +795,9 @@ h3 {
   background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
   border: 1px solid var(--line);
   box-shadow: var(--shadow-card);
-  transition: border-color var(--t-med) var(--ease), transform var(--t-med) var(--ease);
+  transition:
+    border-color var(--t-med) var(--ease),
+    transform var(--t-med) var(--ease);
 }
 
 .record-cta:hover {
@@ -832,7 +846,9 @@ h3 {
   border: 1px solid var(--line-soft);
   cursor: pointer;
   text-align: left;
-  transition: border-color var(--t-fast), background var(--t-fast);
+  transition:
+    border-color var(--t-fast),
+    background var(--t-fast);
 }
 
 .quick-card svg {
@@ -931,7 +947,7 @@ h3 {
   padding: 10px 8px 10px 12px;
 }
 
-.project-meta>div:first-child {
+.project-meta > div:first-child {
   min-width: 0;
   display: grid;
 }
@@ -1116,17 +1132,17 @@ h3 {
   gap: 8px;
 }
 
-.nr-card>header {
+.nr-card > header {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.nr-card>header strong {
+.nr-card > header strong {
   flex: 1;
 }
 
-.nr-card>header .toggle-row {
+.nr-card > header .toggle-row {
   padding: 0;
 }
 
@@ -1484,7 +1500,9 @@ h3 {
 .preview-canvas {
   position: absolute;
   border-radius: 4px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
   overflow: hidden;
 }
 
@@ -1777,7 +1795,7 @@ h3 {
   padding: 6px 0 10px;
 }
 
-.section>header {
+.section > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1976,7 +1994,13 @@ h3 {
   height: 19px;
   margin: 1.5px 0;
   border-radius: 4px;
-  background: repeating-linear-gradient(45deg, var(--track-camera), var(--track-camera) 3px, rgba(var(--track-camera-rgb), 0.5) 3px, rgba(var(--track-camera-rgb), 0.5) 6px);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--track-camera),
+    var(--track-camera) 3px,
+    rgba(var(--track-camera-rgb), 0.5) 3px,
+    rgba(var(--track-camera-rgb), 0.5) 6px
+  );
 }
 
 .pos-grid {
@@ -2179,7 +2203,13 @@ h3 {
 }
 
 .tl-zoom {
-  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-rgb), 0.55) var(--ramp-in), rgba(var(--accent-rgb), 0.55) calc(100% - var(--ramp-out)), rgba(var(--accent-rgb), 0.28));
+  background: linear-gradient(
+    90deg,
+    rgba(var(--accent-rgb), 0.28),
+    rgba(var(--accent-rgb), 0.55) var(--ramp-in),
+    rgba(var(--accent-rgb), 0.55) calc(100% - var(--ramp-out)),
+    rgba(var(--accent-rgb), 0.28)
+  );
   color: #e6fbff;
   border-color: rgba(var(--accent-rgb), 0.45);
 }
@@ -2195,7 +2225,13 @@ h3 {
 }
 
 .tl-privacy {
-  background: repeating-linear-gradient(135deg, rgba(var(--track-privacy-rgb), 0.42), rgba(var(--track-privacy-rgb), 0.42) 6px, rgba(var(--track-privacy-rgb), 0.28) 6px, rgba(var(--track-privacy-rgb), 0.28) 12px);
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(var(--track-privacy-rgb), 0.42),
+    rgba(var(--track-privacy-rgb), 0.42) 6px,
+    rgba(var(--track-privacy-rgb), 0.28) 6px,
+    rgba(var(--track-privacy-rgb), 0.28) 12px
+  );
   color: #ffe0e6;
   border-color: rgba(var(--track-privacy-rgb), 0.6);
 }
@@ -2264,7 +2300,10 @@ h3 {
 .timeline.is-cutting .tl-item,
 .timeline.is-cutting .tl-seg,
 .timeline.is-cutting .tl-grip {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 4.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM6 11.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7.6 8l9.4 6.5M7.6 12L17 5.5'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M6 4.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM6 11.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7.6 8l9.4 6.5M7.6 12L17 5.5'/%3E%3C/g%3E%3C/svg%3E") 12 12, crosshair;
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 4.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM6 11.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7.6 8l9.4 6.5M7.6 12L17 5.5'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M6 4.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM6 11.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7.6 8l9.4 6.5M7.6 12L17 5.5'/%3E%3C/g%3E%3C/svg%3E")
+      12 12,
+    crosshair;
 }
 
 .tl-cutline {
@@ -2300,7 +2339,7 @@ h3 {
   cursor: ew-resize;
 }
 
-.tl-playhead-hit:hover+.tl-playhead-knob,
+.tl-playhead-hit:hover + .tl-playhead-knob,
 .tl-playhead-knob:hover {
   transform: scale(1.15);
 }
@@ -2357,23 +2396,23 @@ h3 {
   box-shadow: var(--shadow-pop);
 }
 
-.modal>header {
+.modal > header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   padding: 20px 22px 8px;
 }
 
-.modal>header h2 {
+.modal > header h2 {
   font-size: var(--fs-18);
 }
 
-.modal>header p {
+.modal > header p {
   margin: 4px 0 0;
   font-size: var(--fs-12);
 }
 
-.modal>footer {
+.modal > footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2504,7 +2543,7 @@ h3 {
   border: 1px solid var(--line-soft);
 }
 
-.export-target>svg {
+.export-target > svg {
   flex: none;
   color: var(--text-3);
 }
@@ -2533,7 +2572,7 @@ h3 {
   text-align: left;
 }
 
-.export-unsupported>div {
+.export-unsupported > div {
   display: grid;
   gap: 8px;
   justify-items: start;
@@ -2546,7 +2585,6 @@ h3 {
 .export-fallback-done {
   color: var(--warning);
 }
-
 
 /* ── Polish layer (palette v2) ────────────────────────────────────────── */
 ::-webkit-scrollbar {
@@ -2580,7 +2618,10 @@ body {
 .btn-primary {
   background: linear-gradient(180deg, var(--accent-hover), var(--accent));
   color: var(--accent-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px -8px var(--accent-glow);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 8px 22px -8px var(--accent-glow);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -2605,7 +2646,9 @@ body {
 
 .btn-record {
   background: linear-gradient(180deg, var(--record), var(--record-hover));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 26px -10px rgba(229, 25, 58, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 26px -10px rgba(229, 25, 58, 0.55);
 }
 
 .btn-ghost:hover:not(:disabled) {
@@ -2621,7 +2664,9 @@ body {
 .segmented button.is-on {
   background: var(--surface-3);
   color: var(--white);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 3px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .stage-toolbar .segmented {
@@ -2629,7 +2674,9 @@ body {
   border-radius: 12px;
   background: rgba(23, 23, 23, 0.86);
   backdrop-filter: blur(10px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .stage-toolbar .segmented button {
@@ -2683,7 +2730,9 @@ body {
 
 .source-card.is-on {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2), var(--shadow-card);
+  box-shadow:
+    0 0 0 3px rgba(var(--accent-rgb), 0.2),
+    var(--shadow-card);
 }
 
 .quick-card svg,
@@ -2698,7 +2747,9 @@ body {
 
 .record-cta:hover {
   border-color: rgba(229, 25, 58, 0.6);
-  box-shadow: var(--shadow-card), 0 0 0 4px rgba(229, 25, 58, 0.08);
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 4px rgba(229, 25, 58, 0.08);
 }
 
 .section-toggle {
@@ -2729,16 +2780,20 @@ body {
 
 .slider-row input[type='range']::-webkit-slider-thumb {
   background: var(--white);
-  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18), 0 1px 4px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 0 0 3px rgba(var(--accent-rgb), 0.18),
+    0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
-.toggle-row input:checked+.toggle-track {
+.toggle-row input:checked + .toggle-track {
   background: linear-gradient(180deg, var(--accent-hover), var(--accent));
 }
 
 .play-btn {
   background: var(--white);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.15);
 }
 
 .timecode {
@@ -2747,7 +2802,9 @@ body {
 
 .preview-canvas {
   border-radius: 6px;
-  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  box-shadow:
+    0 40px 90px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 .tl-ruler,
@@ -2772,7 +2829,13 @@ body {
 }
 
 .tl-zoom {
-  background: linear-gradient(90deg, rgba(var(--track-zoom-rgb), 0.3), rgba(var(--track-zoom-rgb), 0.62) var(--ramp-in), rgba(var(--track-zoom-rgb), 0.62) calc(100% - var(--ramp-out)), rgba(var(--track-zoom-rgb), 0.3));
+  background: linear-gradient(
+    90deg,
+    rgba(var(--track-zoom-rgb), 0.3),
+    rgba(var(--track-zoom-rgb), 0.62) var(--ramp-in),
+    rgba(var(--track-zoom-rgb), 0.62) calc(100% - var(--ramp-out)),
+    rgba(var(--track-zoom-rgb), 0.3)
+  );
   border-color: rgba(var(--track-zoom-rgb), 0.7);
 }
 
@@ -2782,7 +2845,13 @@ body {
 }
 
 .tl-privacy {
-  background: repeating-linear-gradient(135deg, rgba(var(--track-privacy-rgb), 0.42), rgba(var(--track-privacy-rgb), 0.42) 6px, rgba(var(--track-privacy-rgb), 0.24) 6px, rgba(var(--track-privacy-rgb), 0.24) 12px);
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(var(--track-privacy-rgb), 0.42),
+    rgba(var(--track-privacy-rgb), 0.42) 6px,
+    rgba(var(--track-privacy-rgb), 0.24) 6px,
+    rgba(var(--track-privacy-rgb), 0.24) 12px
+  );
   border-color: rgba(var(--track-privacy-rgb), 0.7);
 }
 
@@ -2805,7 +2874,9 @@ body {
 .tl-item.is-selected,
 .tl-seg.is-selected {
   border-color: var(--white);
-  box-shadow: 0 0 0 1px var(--white), 0 0 0 4px rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 0 0 1px var(--white),
+    0 0 0 4px rgba(255, 255, 255, 0.08);
 }
 
 .tl-activity span {
@@ -2898,7 +2969,7 @@ body {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
-.camera-box[style*="50%"] .camera-handle {
+.camera-box[style*='50%'] .camera-handle {
   right: 12%;
   bottom: 12%;
 }
@@ -2949,11 +3020,11 @@ body {
   padding: 0 16px;
 }
 
-.stage-toolbar>.segmented {
+.stage-toolbar > .segmented {
   grid-column: 2;
 }
 
-.stage-toolbar>.tool-hint {
+.stage-toolbar > .tool-hint {
   grid-column: 3;
   justify-self: start;
   min-width: 0;
@@ -3043,17 +3114,28 @@ body {
 }
 
 .tl-text {
-  background: linear-gradient(90deg, rgba(var(--track-text-rgb), 0.28), rgba(var(--track-text-rgb), 0.58) var(--ramp-in), rgba(var(--track-text-rgb), 0.58) calc(100% - var(--ramp-out)), rgba(var(--track-text-rgb), 0.28));
+  background: linear-gradient(
+    90deg,
+    rgba(var(--track-text-rgb), 0.28),
+    rgba(var(--track-text-rgb), 0.58) var(--ramp-in),
+    rgba(var(--track-text-rgb), 0.58) calc(100% - var(--ramp-out)),
+    rgba(var(--track-text-rgb), 0.28)
+  );
   color: #fff1e6;
   border-color: rgba(var(--track-text-rgb), 0.7);
 }
 
 .tl-magnifier {
-  background: linear-gradient(90deg, rgba(var(--track-magnifier-rgb), 0.28), rgba(var(--track-magnifier-rgb), 0.58) var(--ramp-in), rgba(var(--track-magnifier-rgb), 0.58) calc(100% - var(--ramp-out)), rgba(var(--track-magnifier-rgb), 0.28));
+  background: linear-gradient(
+    90deg,
+    rgba(var(--track-magnifier-rgb), 0.28),
+    rgba(var(--track-magnifier-rgb), 0.58) var(--ramp-in),
+    rgba(var(--track-magnifier-rgb), 0.58) calc(100% - var(--ramp-out)),
+    rgba(var(--track-magnifier-rgb), 0.28)
+  );
   color: #f1eaff;
   border-color: rgba(var(--track-magnifier-rgb), 0.7);
 }
-
 
 /* Adding with a tool: a press anywhere on the timeline adds to the tool's row */
 .timeline.is-adding .tl-row-body,
@@ -3231,7 +3313,9 @@ body {
 
 .cam-frame.is-two {
   border-color: #8ff0a4;
-  box-shadow: 0 0 0 3px rgba(143, 240, 164, 0.2), 0 10px 30px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 0 0 3px rgba(143, 240, 164, 0.2),
+    0 10px 30px rgba(0, 0, 0, 0.35);
   background: rgba(var(--track-camera-rgb), 0.1);
 }
 
@@ -3427,7 +3511,10 @@ body {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+  transition:
+    background var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
   z-index: 3;
 }
 
@@ -3452,7 +3539,7 @@ body {
 }
 
 /* Settings → Licenses and third-party software */
-.licenses h2+.muted {
+.licenses h2 + .muted {
   margin-bottom: 12px;
 }
 
@@ -3475,7 +3562,7 @@ body {
   background: linear-gradient(180deg, var(--surface-1-hi), var(--surface-1));
 }
 
-.license-own>div {
+.license-own > div {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3543,7 +3630,7 @@ body {
   gap: 4px;
 }
 
-.codec-row dl>div {
+.codec-row dl > div {
   display: grid;
   grid-template-columns: 150px 1fr;
   gap: 10px;
@@ -3564,7 +3651,6 @@ body {
   line-height: 1.5;
 }
 
-
 /* ── Palette v4: near-black ground, glass surfaces, volcanic orange accent ────────────────────
    Colour only: no sizes, spacing or layout change here. backdrop-filter is limited to small,
    fixed surfaces (top bar on Home/Settings, the record card, quick cards, menus, HUD-free);
@@ -3577,7 +3663,7 @@ body {
   background: var(--app-glow), var(--bg-app);
 }
 
-.shell>.topbar {
+.shell > .topbar {
   background: linear-gradient(180deg, rgba(20, 20, 20, 0.72), rgba(15, 15, 15, 0.55));
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -3597,7 +3683,10 @@ body {
 .topbar .segmented button.is-on {
   background: linear-gradient(118deg, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-2-rgb), 0.26));
   color: var(--white);
-  box-shadow: inset 0 0 0 1px rgba(var(--accent-2-rgb), 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 14px -6px rgba(var(--accent-2-rgb), 0.55);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--accent-2-rgb), 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 4px 14px -6px rgba(var(--accent-2-rgb), 0.55);
 }
 
 .segmented {
@@ -3606,7 +3695,9 @@ body {
 
 .segmented button.is-on {
   background: var(--surface-3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 3px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 ::selection {
@@ -3614,7 +3705,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(235, 235, 235, 0.10);
+  background-color: rgba(235, 235, 235, 0.1);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -3625,7 +3716,11 @@ body {
 .btn-primary {
   background: var(--accent-grad);
   color: var(--accent-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 26px -10px rgba(var(--accent-2-rgb), 0.6), 0 6px 18px -10px var(--accent-glow);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 10px 26px -10px rgba(var(--accent-2-rgb), 0.6),
+    0 6px 18px -10px var(--accent-glow);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -3659,7 +3754,7 @@ body {
   box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.38);
 }
 
-.toggle-row input:checked+.toggle-track {
+.toggle-row input:checked + .toggle-track {
   background: var(--accent-grad);
 }
 
@@ -3709,7 +3804,10 @@ body {
   border-color: transparent;
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-edge), 0 18px 50px -22px rgba(var(--accent-2-rgb), 0.55), 0 10px 30px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    var(--glass-edge),
+    0 18px 50px -22px rgba(var(--accent-2-rgb), 0.55),
+    0 10px 30px rgba(0, 0, 0, 0.3);
 }
 
 .record-cta::before {
@@ -3720,7 +3818,9 @@ body {
   padding: 1px;
   pointer-events: none;
   background: linear-gradient(118deg, rgba(var(--accent-2-rgb), 0.75), rgba(var(--accent-rgb), 0.3) 45%, rgba(var(--accent-rgb), 0.6));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   opacity: 0.6;
@@ -3729,7 +3829,10 @@ body {
 
 .record-cta:hover {
   border-color: transparent;
-  box-shadow: var(--glass-edge), 0 22px 56px -20px rgba(var(--accent-2-rgb), 0.7), 0 0 0 4px rgba(var(--accent-rgb), 0.07);
+  box-shadow:
+    var(--glass-edge),
+    0 22px 56px -20px rgba(var(--accent-2-rgb), 0.7),
+    0 0 0 4px rgba(var(--accent-rgb), 0.07);
 }
 
 .record-cta:hover::before {
@@ -3738,13 +3841,17 @@ body {
 
 .record-cta-dot {
   background: radial-gradient(circle at 50% 40%, rgba(229, 25, 58, 0.26), rgba(229, 25, 58, 0.12));
-  box-shadow: 0 0 0 6px rgba(229, 25, 58, 0.07), 0 0 24px rgba(229, 25, 58, 0.22);
+  box-shadow:
+    0 0 0 6px rgba(229, 25, 58, 0.07),
+    0 0 24px rgba(229, 25, 58, 0.22);
 }
 
 .quick-card {
   background: var(--glass-bg);
   border-color: var(--glass-border);
-  box-shadow: var(--glass-edge), 0 10px 30px rgba(0, 0, 0, 0.28);
+  box-shadow:
+    var(--glass-edge),
+    0 10px 30px rgba(0, 0, 0, 0.28);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -3761,7 +3868,9 @@ body {
 .project-card {
   background: var(--glass-bg);
   border-color: var(--glass-border);
-  box-shadow: var(--glass-edge), 0 10px 30px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    var(--glass-edge),
+    0 10px 30px rgba(0, 0, 0, 0.3);
 }
 
 .project-card:hover {
@@ -3797,12 +3906,16 @@ body {
 .source-card {
   background: var(--glass-bg);
   border-color: var(--glass-border);
-  box-shadow: var(--glass-edge), 0 10px 30px rgba(0, 0, 0, 0.26);
+  box-shadow:
+    var(--glass-edge),
+    0 10px 30px rgba(0, 0, 0, 0.26);
 }
 
 .source-card.is-on {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2), 0 12px 32px -14px rgba(var(--accent-2-rgb), 0.5);
+  box-shadow:
+    0 0 0 3px rgba(var(--accent-rgb), 0.2),
+    0 12px 32px -14px rgba(var(--accent-2-rgb), 0.5);
 }
 
 .note {
@@ -3821,7 +3934,7 @@ body {
   box-shadow: var(--shadow-pop), var(--glass-edge);
 }
 
-.modal>footer {
+.modal > footer {
   border-top-color: var(--line-soft);
 }
 
@@ -3843,7 +3956,9 @@ body {
 .selected-panel {
   background: linear-gradient(180deg, #1c1c1c, var(--surface-1));
   border-color: rgba(var(--accent-2-rgb), 0.22);
-  box-shadow: var(--glass-edge), 0 10px 30px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    var(--glass-edge),
+    0 10px 30px rgba(0, 0, 0, 0.3);
 }
 
 .swatch.is-on,
@@ -3853,12 +3968,16 @@ body {
 
 .tl-playhead {
   background: linear-gradient(180deg, var(--accent), var(--accent-hover) 40%, var(--accent-2));
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 0 6px rgba(var(--accent-rgb), 0.45);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.6),
+    0 0 6px rgba(var(--accent-rgb), 0.45);
 }
 
 .tl-playhead-knob {
   background: linear-gradient(180deg, var(--accent-hover), var(--accent));
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.25) inset;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.25) inset;
 }
 
 .tl-row {

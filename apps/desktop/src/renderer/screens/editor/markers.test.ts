@@ -5,10 +5,21 @@ import { adjacentMarker, markerShortcut, markerTimes } from './markers';
 
 function recording(id: string, seconds: number, markers: number[]): Recording {
   return {
-    id, createdAt: '2026-10-16T00:00:00Z', duration: sec(seconds),
-    sources: { screen: { kind: 'screen', file: `media/${id}/screen.mp4`, mime: 'video/mp4', width: 1920, height: 1080, fps: 30, startOffset: 0, duration: sec(seconds) } },
-    capture: { backend: 'web', platform: 'test', target: { kind: 'display', label: 'P', bounds: { x: 0, y: 0, w: 10, h: 10 }, scaleFactor: 1 }, cursorInFrames: false, hasClicks: false },
-    syncOffsets: {}, markers: markers.map(sec),
+    id,
+    createdAt: '2026-10-16T00:00:00Z',
+    duration: sec(seconds),
+    sources: {
+      screen: { kind: 'screen', file: `media/${id}/screen.mp4`, mime: 'video/mp4', width: 1920, height: 1080, fps: 30, startOffset: 0, duration: sec(seconds) },
+    },
+    capture: {
+      backend: 'web',
+      platform: 'test',
+      target: { kind: 'display', label: 'P', bounds: { x: 0, y: 0, w: 10, h: 10 }, scaleFactor: 1 },
+      cursorInFrames: false,
+      hasClicks: false,
+    },
+    syncOffsets: {},
+    markers: markers.map(sec),
   };
 }
 
@@ -55,8 +66,12 @@ describe('adjacentMarker', () => {
 });
 
 describe('markerShortcut', () => {
-  const press = (key: string, mods: { meta?: boolean; ctrl?: boolean; alt?: boolean } = {}) =>
-    ({ key, metaKey: !!mods.meta, ctrlKey: !!mods.ctrl, altKey: !!mods.alt });
+  const press = (key: string, mods: { meta?: boolean; ctrl?: boolean; alt?: boolean } = {}) => ({
+    key,
+    metaKey: !!mods.meta,
+    ctrlKey: !!mods.ctrl,
+    altKey: !!mods.alt,
+  });
   const body = { tagName: 'BODY', isContentEditable: false };
   const textarea = { tagName: 'TEXTAREA', isContentEditable: false };
 

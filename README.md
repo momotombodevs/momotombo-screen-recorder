@@ -122,11 +122,11 @@ If macOS keeps an old entry and still blocks recording, remove the Momotombo Rec
 
 Removing the app does **not** delete your projects; delete them yourself if you want.
 
-|                         | macOS                                               | Windows                                             |
-| ----------------------- | --------------------------------------------------- | --------------------------------------------------- |
+|                         | macOS                                                      | Windows                                             |
+| ----------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
 | App                     | Move `Momotombo Record` from **Applications** to the Trash | Delete the extracted folder (there is no installer) |
-| Projects and recordings | `~/Movies/Proyectos Momotombo`                      | `Proyectos Momotombo` in your **Videos** folder     |
-| Settings                | `~/Library/Application Support/Momotombo`           | `%APPDATA%\Momotombo Record`                               |
+| Projects and recordings | `~/Movies/Proyectos Momotombo`                             | `Proyectos Momotombo` in your **Videos** folder     |
+| Settings                | `~/Library/Application Support/Momotombo`                  | `%APPDATA%\Momotombo Record`                        |
 
 Exported videos stay where you saved them. On macOS you can also remove Momotombo Record's rows under **System Settings › Privacy & Security** with "−".
 

@@ -5,11 +5,25 @@ import { softLimit } from './voice-chain';
 
 class FakeNode {
   out = new Set<FakeNode>();
-  connect(n: FakeNode) { this.out.add(n); return n; }
-  disconnect() { this.out.clear(); }
+  connect(n: FakeNode) {
+    this.out.add(n);
+    return n;
+  }
+  disconnect() {
+    this.out.clear();
+  }
 }
-class FakeGain extends FakeNode { gain = { value: 1, setTargetAtTime(v: number) { this.value = v; } }; }
-class FakeShaper extends FakeNode { curve: Float32Array | null = null; }
+class FakeGain extends FakeNode {
+  gain = {
+    value: 1,
+    setTargetAtTime(v: number) {
+      this.value = v;
+    },
+  };
+}
+class FakeShaper extends FakeNode {
+  curve: Float32Array | null = null;
+}
 class FakeWorklet extends FakeNode {
   posted: unknown[] = [];
   port = { postMessage: (m: unknown) => this.posted.push(m) };
@@ -21,10 +35,18 @@ class FakeContext {
   baseLatency = 0.01;
   outputLatency = 0.03;
   destination = new FakeNode();
-  createGain() { return new FakeGain(); }
-  createWaveShaper() { return new FakeShaper(); }
-  createMediaElementSource() { return new FakeNode(); }
-  resume = vi.fn(async () => { this.state = 'running'; });
+  createGain() {
+    return new FakeGain();
+  }
+  createWaveShaper() {
+    return new FakeShaper();
+  }
+  createMediaElementSource() {
+    return new FakeNode();
+  }
+  resume = vi.fn(async () => {
+    this.state = 'running';
+  });
   close = vi.fn(async () => undefined);
 }
 
@@ -35,19 +57,52 @@ const silent = () => null;
 
 function setup(onStatus = () => undefined) {
   vi.stubGlobal('AudioContext', FakeContext);
-  vi.stubGlobal('AudioWorkletNode', class extends FakeWorklet { constructor() { super(); worklets.push(this); } });
+  vi.stubGlobal(
+    'AudioWorkletNode',
+    class extends FakeWorklet {
+      constructor() {
+        super();
+        worklets.push(this);
+      }
+    },
+  );
   let ready!: () => void;
   let fail!: (e: Error) => void;
-  const audio = new PreviewAudio(onStatus, () => new Promise<void>((r, j) => { ready = r; fail = j; }));
+  const audio = new PreviewAudio(
+    onStatus,
+    () =>
+      new Promise<void>((r, j) => {
+        ready = r;
+        fail = j;
+      }),
+  );
   const mic = el();
   audio.attach(mic, 'mic');
   const route = (audio as unknown as { routes: Map<HTMLMediaElement, { source: FakeNode; chain: FakeWorklet | null; gain: FakeGain }> }).routes.get(mic)!;
-  const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
-  return { audio, mic, route, ready: async () => { ready(); await flush(); }, fail: async () => { fail(new Error('blocked')); await flush(); } };
+  const flush = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  };
+  return {
+    audio,
+    mic,
+    route,
+    ready: async () => {
+      ready();
+      await flush();
+    },
+    fail: async () => {
+      fail(new Error('blocked'));
+      await flush();
+    },
+  };
 }
 
 describe('PreviewAudio', () => {
-  afterEach(() => { vi.unstubAllGlobals(); worklets.length = 0; });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    worklets.length = 0;
+  });
 
   it('plays a gain above 100% through a gain node, with the element at full volume', () => {
     const { audio, mic, route } = setup();

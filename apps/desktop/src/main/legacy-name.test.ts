@@ -11,7 +11,9 @@ beforeEach(async () => {
   support = await mkdtemp(join(tmpdir(), 'momotombo-legacy-'));
   userData = join(support, APP_NAME);
 });
-afterEach(async () => { await rm(support, { recursive: true, force: true }); });
+afterEach(async () => {
+  await rm(support, { recursive: true, force: true });
+});
 
 async function writeSettings(name: string, text: string): Promise<void> {
   await mkdir(join(support, name), { recursive: true });

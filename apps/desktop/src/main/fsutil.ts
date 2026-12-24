@@ -13,7 +13,9 @@ export function writeFileAtomic(path: string, data: string | Uint8Array): Promis
   const prev = pendingWrites.get(key) ?? Promise.resolve();
   const next = prev.catch(() => undefined).then(() => writeNow(path, data));
   pendingWrites.set(key, next);
-  const cleanup = () => { if (pendingWrites.get(key) === next) pendingWrites.delete(key); };
+  const cleanup = () => {
+    if (pendingWrites.get(key) === next) pendingWrites.delete(key);
+  };
   next.then(cleanup, cleanup);
   return next;
 }
@@ -48,21 +50,40 @@ export function safeJoin(root: string, rel: string): string | null {
 export async function dirSize(dir: string): Promise<number> {
   let total = 0;
   let entries;
-  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return 0; }
-  const sizes = await Promise.all(entries.map(async (e) => {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) return dirSize(p);
-    if (!e.isFile()) return 0;
-    try { return (await stat(p)).size; } catch { return 0; }
-  }));
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  const sizes = await Promise.all(
+    entries.map(async (e) => {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) return dirSize(p);
+      if (!e.isFile()) return 0;
+      try {
+        return (await stat(p)).size;
+      } catch {
+        return 0;
+      }
+    }),
+  );
   for (const n of sizes) total += n;
   return total;
 }
 
 export async function exists(path: string): Promise<boolean> {
-  try { await stat(path); return true; } catch { return false; }
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function removeQuiet(path: string): Promise<void> {
-  try { await rm(path, { force: true, recursive: true }); } catch { /* ignore */ }
+  try {
+    await rm(path, { force: true, recursive: true });
+  } catch {
+    /* ignore */
+  }
 }

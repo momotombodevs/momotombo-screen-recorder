@@ -1,6 +1,6 @@
-import type { Transition } from "./easing";
-import { AUDIO_LIMITS, MAGNIFIER_LIMITS, TEXT_LIMITS } from "./factory";
-import { sortedByStart, sortedByTime } from "./sorting";
+import type { Transition } from './easing';
+import { AUDIO_LIMITS, MAGNIFIER_LIMITS, TEXT_LIMITS } from './factory';
+import { sortedByStart, sortedByTime } from './sorting';
 import type {
   Background,
   CameraLayout,
@@ -17,54 +17,64 @@ import type {
   TextItem,
   Variant,
   ZoomItem,
-} from "./types";
-import {
-  TEXT_ALIGNS,
-  TEXT_ANCHORS,
-  TEXT_ANIMATION_KINDS,
-  TEXT_WEIGHTS,
-} from "./types";
+} from './types';
+import { TEXT_ALIGNS, TEXT_ANCHORS, TEXT_ANIMATION_KINDS, TEXT_WEIGHTS } from './types';
 
 /** Why a field is invalid, so each surface can word it in its own language. */
 export type FormatRule =
-  | { kind: "type"; expected: "number" | "integer" | "text" | "boolean" | "list" | "object" | "color" }
-  | { kind: "min" | "max" | "above"; limit: number }
-  | { kind: "oneOf"; values: readonly (string | number)[] }
-  | { kind: "fps"; min: number; max: number }
-  | { kind: "order"; later: string; earlier: string }
-  | { kind: "missingRecording" }
-  | { kind: "count"; count: number }
-  | { kind: "empty" }
-  | { kind: "tooLong"; limit: number };
+  | { kind: 'type'; expected: 'number' | 'integer' | 'text' | 'boolean' | 'list' | 'object' | 'color' }
+  | { kind: 'min' | 'max' | 'above'; limit: number }
+  | { kind: 'oneOf'; values: readonly (string | number)[] }
+  | { kind: 'fps'; min: number; max: number }
+  | { kind: 'order'; later: string; earlier: string }
+  | { kind: 'missingRecording' }
+  | { kind: 'count'; count: number }
+  | { kind: 'empty' }
+  | { kind: 'tooLong'; limit: number };
 
-const TYPE_ES: Record<Extract<FormatRule, { kind: "type" }>["expected"], string> = {
-  number: "no es un número finito",
-  integer: "no es un número entero",
-  text: "no es texto",
-  boolean: "no es verdadero/falso",
-  list: "no es una lista",
-  object: "no es un objeto",
-  color: "debe ser un color #rrggbb",
+const TYPE_ES: Record<Extract<FormatRule, { kind: 'type' }>['expected'], string> = {
+  number: 'no es un número finito',
+  integer: 'no es un número entero',
+  text: 'no es texto',
+  boolean: 'no es verdadero/falso',
+  list: 'no es una lista',
+  object: 'no es un objeto',
+  color: 'debe ser un color #rrggbb',
 };
 
 function spanishReason(rule: FormatRule): string {
   switch (rule.kind) {
-    case "type": return TYPE_ES[rule.expected];
-    case "min": return `menor que ${rule.limit}`;
-    case "max": return `mayor que ${rule.limit}`;
-    case "above": return `debe ser mayor que ${rule.limit}`;
-    case "oneOf": return `debe ser ${rule.values.join(" | ")}`;
-    case "fps": return `debe estar entre ${rule.min} y ${rule.max} cuadros por segundo`;
-    case "order": return `${rule.later} debe ser posterior a ${rule.earlier}`;
-    case "missingRecording": return "la grabación no existe";
-    case "count": return `debe tener ${rule.count} colores`;
-    case "empty": return "está vacío";
-    case "tooLong": return `más de ${rule.limit} caracteres`;
+    case 'type':
+      return TYPE_ES[rule.expected];
+    case 'min':
+      return `menor que ${rule.limit}`;
+    case 'max':
+      return `mayor que ${rule.limit}`;
+    case 'above':
+      return `debe ser mayor que ${rule.limit}`;
+    case 'oneOf':
+      return `debe ser ${rule.values.join(' | ')}`;
+    case 'fps':
+      return `debe estar entre ${rule.min} y ${rule.max} cuadros por segundo`;
+    case 'order':
+      return `${rule.later} debe ser posterior a ${rule.earlier}`;
+    case 'missingRecording':
+      return 'la grabación no existe';
+    case 'count':
+      return `debe tener ${rule.count} colores`;
+    case 'empty':
+      return 'está vacío';
+    case 'tooLong':
+      return `más de ${rule.limit} caracteres`;
   }
 }
 
 export class ProjectFormatError extends Error {
-  constructor(message: string, readonly field?: string, readonly rule?: FormatRule) {
+  constructor(
+    message: string,
+    readonly field?: string,
+    readonly rule?: FormatRule,
+  ) {
     super(message);
   }
 }
@@ -77,16 +87,16 @@ function fail(path: string, rule: FormatRule): never {
 }
 
 export function isObj(v: unknown): v is Obj {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
 function obj(v: unknown, path: string): Obj {
-  if (!isObj(v)) fail(path, { kind: "type", expected: "object" });
+  if (!isObj(v)) fail(path, { kind: 'type', expected: 'object' });
   return v;
 }
 
 function arr(v: unknown, path: string): unknown[] {
-  if (!Array.isArray(v)) fail(path, { kind: "type", expected: "list" });
+  if (!Array.isArray(v)) fail(path, { kind: 'type', expected: 'list' });
   return v;
 }
 
@@ -98,35 +108,28 @@ interface NumRange {
 }
 
 function num(v: unknown, path: string, r: NumRange = {}): number {
-  if (typeof v !== "number" || !Number.isFinite(v))
-    fail(path, { kind: "type", expected: "number" });
-  if (r.int && !Number.isInteger(v)) fail(path, { kind: "type", expected: "integer" });
-  if (r.min !== undefined && v < r.min) fail(path, { kind: "min", limit: r.min });
-  if (r.max !== undefined && v > r.max) fail(path, { kind: "max", limit: r.max });
-  if (r.above !== undefined && v <= r.above)
-    fail(path, { kind: "above", limit: r.above });
+  if (typeof v !== 'number' || !Number.isFinite(v)) fail(path, { kind: 'type', expected: 'number' });
+  if (r.int && !Number.isInteger(v)) fail(path, { kind: 'type', expected: 'integer' });
+  if (r.min !== undefined && v < r.min) fail(path, { kind: 'min', limit: r.min });
+  if (r.max !== undefined && v > r.max) fail(path, { kind: 'max', limit: r.max });
+  if (r.above !== undefined && v <= r.above) fail(path, { kind: 'above', limit: r.above });
   return v;
 }
 
-const tick = (v: unknown, path: string, min = -Number.MAX_SAFE_INTEGER) =>
-  num(v, path, { min, max: Number.MAX_SAFE_INTEGER });
+const tick = (v: unknown, path: string, min = -Number.MAX_SAFE_INTEGER) => num(v, path, { min, max: Number.MAX_SAFE_INTEGER });
 
 function str(v: unknown, path: string): string {
-  if (typeof v !== "string") fail(path, { kind: "type", expected: "text" });
+  if (typeof v !== 'string') fail(path, { kind: 'type', expected: 'text' });
   return v;
 }
 
 function bool(v: unknown, path: string): boolean {
-  if (typeof v !== "boolean") fail(path, { kind: "type", expected: "boolean" });
+  if (typeof v !== 'boolean') fail(path, { kind: 'type', expected: 'boolean' });
   return v;
 }
 
-function oneOf<T extends string>(
-  v: unknown,
-  path: string,
-  values: readonly T[],
-): T {
-  if (!values.includes(v as T)) fail(path, { kind: "oneOf", values });
+function oneOf<T extends string>(v: unknown, path: string, values: readonly T[]): T {
+  if (!values.includes(v as T)) fail(path, { kind: 'oneOf', values });
   return v as T;
 }
 
@@ -148,12 +151,7 @@ function rect(v: unknown, path: string, positive = false): void {
   num(o.h, `${path}.h`, positive ? { above: 0 } : {});
 }
 
-function fields(
-  spec: Record<string, Check>,
-  v: unknown,
-  path: string,
-  partial = false,
-): void {
+function fields(spec: Record<string, Check>, v: unknown, path: string, partial = false): void {
   const o = obj(v, path);
   for (const [key, check] of Object.entries(spec)) {
     if (partial && o[key] === undefined) continue;
@@ -161,32 +159,23 @@ function fields(
   }
 }
 
-const border: Check = (v, p) =>
-  fields({ width: (x, q) => num(x, q, { min: 0 }), color: str }, v, p);
+const border: Check = (v, p) => fields({ width: (x, q) => num(x, q, { min: 0 }), color: str }, v, p);
 
 const unit: NumRange = { min: 0, max: 1 };
 
 function easing(v: unknown, path: string): void {
   const e = obj(v, path);
-  switch (
-    oneOf(e.kind, `${path}.kind`, [
-      "preset",
-      "bezier",
-      "spring",
-      "linear",
-      "instant",
-    ] as const)
-  ) {
-    case "preset":
-      oneOf(e.name, `${path}.name`, ["smooth", "fast"] as const);
+  switch (oneOf(e.kind, `${path}.kind`, ['preset', 'bezier', 'spring', 'linear', 'instant'] as const)) {
+    case 'preset':
+      oneOf(e.name, `${path}.name`, ['smooth', 'fast'] as const);
       break;
-    case "bezier":
+    case 'bezier':
       num(e.x1, `${path}.x1`, unit);
       num(e.y1, `${path}.y1`);
       num(e.x2, `${path}.x2`, unit);
       num(e.y2, `${path}.y2`);
       break;
-    case "spring":
+    case 'spring':
       num(e.zeta, `${path}.zeta`, { above: 0 });
       num(e.omega, `${path}.omega`, { above: 0 });
       break;
@@ -204,14 +193,9 @@ function transition(v: unknown, path: string): asserts v is Transition {
 const FRAME_FIELDS: Record<keyof FrameStyle, Check> = {
   padding: (v, p) => num(v, p, { min: 0, max: 0.5 }),
   radius: (v, p) => num(v, p, { min: 0 }),
-  shadow: (v, p) =>
-    fields(
-      { opacity: num, blur: (x, q) => num(x, q, { min: 0 }), offsetY: num },
-      v,
-      p,
-    ),
+  shadow: (v, p) => fields({ opacity: num, blur: (x, q) => num(x, q, { min: 0 }), offsetY: num }, v, p),
   border,
-  aspectMode: (v, p) => oneOf(v, p, ["source", "fill"] as const),
+  aspectMode: (v, p) => oneOf(v, p, ['source', 'fill'] as const),
   area: (v, p) => rect(v, p, true),
 };
 
@@ -219,20 +203,11 @@ const CAMERA_FIELDS: Record<keyof CameraLayout, Check> = {
   visible: bool,
   position: vec,
   size: (v, p) => num(v, p, { above: 0 }),
-  shape: (v, p) =>
-    oneOf(v, p, [
-      "circle",
-      "square",
-      "rounded",
-      "rect",
-      "free",
-      "squircle",
-    ] as const),
+  shape: (v, p) => oneOf(v, p, ['circle', 'square', 'rounded', 'rect', 'free', 'squircle'] as const),
   aspect: (v, p) => num(v, p, { above: 0 }),
   cornerRadius: num,
   border,
-  shadow: (v, p) =>
-    fields({ opacity: num, blur: (x, q) => num(x, q, { min: 0 }) }, v, p),
+  shadow: (v, p) => fields({ opacity: num, blur: (x, q) => num(x, q, { min: 0 }) }, v, p),
   mirror: bool,
   zoom: (v, p) => num(v, p, { above: 0 }),
 };
@@ -241,52 +216,45 @@ const CURSOR_FIELDS: Record<keyof CursorStyle, Check> = {
   visible: bool,
   scale: (v, p) => num(v, p, { above: 0 }),
   smoothing: num,
-  clickEffect: (v, p) => oneOf(v, p, ["none", "ring", "pulse"] as const),
+  clickEffect: (v, p) => oneOf(v, p, ['none', 'ring', 'pulse'] as const),
   hideWhenIdle: bool,
 };
 
 const MAGNIFIER_FIELDS: Record<keyof MagnifierStyle, Check> = {
   size: (v, p) => num(v, p, MAGNIFIER_LIMITS.size),
   zoom: (v, p) => num(v, p, MAGNIFIER_LIMITS.zoom),
-  shape: (v, p) => oneOf(v, p, ["circle", "rounded"] as const),
+  shape: (v, p) => oneOf(v, p, ['circle', 'rounded'] as const),
   border: (v, p) => fields({ width: (x, q) => num(x, q, MAGNIFIER_LIMITS.border), color: str }, v, p),
   hideWhenIdle: bool,
 };
 
 function background(v: unknown, path: string): asserts v is Background {
   const b = obj(v, path);
-  switch (
-    oneOf(b.kind, `${path}.kind`, [
-      "solid",
-      "gradient",
-      "aurora",
-      "image",
-    ] as const)
-  ) {
-    case "solid":
+  switch (oneOf(b.kind, `${path}.kind`, ['solid', 'gradient', 'aurora', 'image'] as const)) {
+    case 'solid':
       str(b.color, `${path}.color`);
       break;
-    case "gradient":
+    case 'gradient':
       str(b.from, `${path}.from`);
       str(b.to, `${path}.to`);
       num(b.angle, `${path}.angle`);
       break;
-    case "aurora": {
+    case 'aurora': {
       const colors = arr(b.colors, `${path}.colors`);
-      if (colors.length !== 4) fail(`${path}.colors`, { kind: "count", count: 4 });
+      if (colors.length !== 4) fail(`${path}.colors`, { kind: 'count', count: 4 });
       colors.forEach((c, i) => str(c, `${path}.colors[${i}]`));
       num(b.seed, `${path}.seed`);
       num(b.grain, `${path}.grain`);
       break;
     }
-    case "image":
+    case 'image':
       str(b.file, `${path}.file`);
       num(b.blur, `${path}.blur`, { min: 0 });
       break;
   }
 }
 
-export function validateStyle(v: unknown, path = "style"): asserts v is Style {
+export function validateStyle(v: unknown, path = 'style'): asserts v is Style {
   const s = obj(v, path);
   background(s.background, `${path}.background`);
   fields(FRAME_FIELDS, s.frame, `${path}.frame`);
@@ -311,14 +279,7 @@ const SOURCE_FIELDS: Record<string, Check> = {
   startOffset: tick,
   duration: (v, p) => tick(v, p, 0),
 };
-const OPTIONAL_SOURCE_FIELDS = [
-  "width",
-  "height",
-  "displayAspect",
-  "fps",
-  "sampleRate",
-  "channels",
-] as const;
+const OPTIONAL_SOURCE_FIELDS = ['width', 'height', 'displayAspect', 'fps', 'sampleRate', 'channels'] as const;
 
 function validateRecording(v: unknown, path: string): asserts v is Recording {
   const r = obj(v, path);
@@ -329,10 +290,9 @@ function validateRecording(v: unknown, path: string): asserts v is Recording {
   for (const [kind, src] of Object.entries(sources)) {
     const sp = `${path}.sources.${kind}`;
     fields(SOURCE_FIELDS, src, sp);
-    for (const key of OPTIONAL_SOURCE_FIELDS)
-      optional(src as Obj, key, sp, (x, q) => num(x, q, { min: 0 }));
+    for (const key of OPTIONAL_SOURCE_FIELDS) optional(src as Obj, key, sp, (x, q) => num(x, q, { min: 0 }));
   }
-  optional(r, "cursorFile", path, str);
+  optional(r, 'cursorFile', path, str);
   const capture = obj(r.capture, `${path}.capture`);
   str(capture.backend, `${path}.capture.backend`);
   str(capture.platform, `${path}.capture.platform`);
@@ -348,98 +308,76 @@ function validateRecording(v: unknown, path: string): asserts v is Recording {
   );
   bool(capture.cursorInFrames, `${path}.capture.cursorInFrames`);
   bool(capture.hasClicks, `${path}.capture.hasClicks`);
-  optional(capture, "crop", `${path}.capture`, (x, q) => rect(x, q, true));
-  for (const [kind, offset] of Object.entries(
-    obj(r.syncOffsets, `${path}.syncOffsets`),
-  ))
-    tick(offset, `${path}.syncOffsets.${kind}`);
-  arr(r.markers, `${path}.markers`).forEach((m, i) =>
-    tick(m, `${path}.markers[${i}]`),
-  );
+  optional(capture, 'crop', `${path}.capture`, (x, q) => rect(x, q, true));
+  for (const [kind, offset] of Object.entries(obj(r.syncOffsets, `${path}.syncOffsets`))) tick(offset, `${path}.syncOffsets.${kind}`);
+  arr(r.markers, `${path}.markers`).forEach((m, i) => tick(m, `${path}.markers[${i}]`));
 }
 
-export function validateRecordings(
-  v: unknown,
-): asserts v is Project["recordings"] {
-  for (const [id, r] of Object.entries(obj(v, "recordings")))
-    validateRecording(r, `recordings.${id}`);
+export function validateRecordings(v: unknown): asserts v is Project['recordings'] {
+  for (const [id, r] of Object.entries(obj(v, 'recordings'))) validateRecording(r, `recordings.${id}`);
 }
 
 const FPS_RANGE = { min: 1, max: 1000 };
 
-export function validateSequence(
-  v: unknown,
-  recordings: Project["recordings"],
-): asserts v is Sequence {
-  const seq = obj(v, "sequence");
-  const fps = obj(seq.fps, "sequence.fps");
-  const n = num(fps.num, "sequence.fps.num", { int: true, min: 1 });
-  const d = num(fps.den, "sequence.fps.den", { int: true, min: 1 });
-  if (n / d < FPS_RANGE.min || n / d > FPS_RANGE.max)
-    fail("sequence.fps", { kind: "fps", min: FPS_RANGE.min, max: FPS_RANGE.max });
-  arr(seq.segments, "sequence.segments").forEach((s, i) => {
+export function validateSequence(v: unknown, recordings: Project['recordings']): asserts v is Sequence {
+  const seq = obj(v, 'sequence');
+  const fps = obj(seq.fps, 'sequence.fps');
+  const n = num(fps.num, 'sequence.fps.num', { int: true, min: 1 });
+  const d = num(fps.den, 'sequence.fps.den', { int: true, min: 1 });
+  if (n / d < FPS_RANGE.min || n / d > FPS_RANGE.max) fail('sequence.fps', { kind: 'fps', min: FPS_RANGE.min, max: FPS_RANGE.max });
+  arr(seq.segments, 'sequence.segments').forEach((s, i) => {
     const path = `sequence.segments[${i}]`;
     const o = obj(s, path);
     str(o.id, `${path}.id`);
-    if (!Object.hasOwn(recordings, str(o.recordingId, `${path}.recordingId`)))
-      fail(`${path}.recordingId`, { kind: "missingRecording" });
+    if (!Object.hasOwn(recordings, str(o.recordingId, `${path}.recordingId`))) fail(`${path}.recordingId`, { kind: 'missingRecording' });
     const start = tick(o.sourceStart, `${path}.sourceStart`, 0);
     const end = tick(o.sourceEnd, `${path}.sourceEnd`, 0);
-    if (end <= start) fail(path, { kind: "order", later: "sourceEnd", earlier: "sourceStart" });
+    if (end <= start) fail(path, { kind: 'order', later: 'sourceEnd', earlier: 'sourceStart' });
   });
 }
 
 function itemBase(v: unknown, path: string, type: string): Obj {
   const o = obj(v, path);
-  if (o.type !== type) fail(`${path}.type`, { kind: "oneOf", values: [type] });
+  if (o.type !== type) fail(`${path}.type`, { kind: 'oneOf', values: [type] });
   str(o.id, `${path}.id`);
   str(o.recordingId, `${path}.recordingId`);
   const start = tick(o.start, `${path}.start`);
   const end = tick(o.end, `${path}.end`);
-  if (end <= start) fail(path, { kind: "order", later: "end", earlier: "start" });
-  oneOf(o.origin, `${path}.origin`, ["auto", "manual"] as const);
+  if (end <= start) fail(path, { kind: 'order', later: 'end', earlier: 'start' });
+  oneOf(o.origin, `${path}.origin`, ['auto', 'manual'] as const);
   return o;
 }
 
 function zoomItem(v: unknown, path: string): ZoomItem {
-  const o = itemBase(v, path, "zoom");
-  oneOf(o.mode, `${path}.mode`, ["region", "follow"] as const);
+  const o = itemBase(v, path, 'zoom');
+  oneOf(o.mode, `${path}.mode`, ['region', 'follow'] as const);
   vec(o.center, `${path}.center`);
   num(o.scale, `${path}.scale`, { above: 0 });
   transition(o.enter, `${path}.enter`);
   transition(o.exit, `${path}.exit`);
-  optional(o, "confidence", path, num);
+  optional(o, 'confidence', path, num);
   return o as unknown as ZoomItem;
 }
 
 function cameraItem(v: unknown, path: string): CameraLayoutItem {
-  const o = itemBase(v, path, "camera");
+  const o = itemBase(v, path, 'camera');
   fields(CAMERA_FIELDS, o.layout, `${path}.layout`);
   transition(o.enter, `${path}.enter`);
-  optional(o, "second", path, (x, q) =>
-    fields({ position: vec, size: (y, r) => num(y, r, { above: 0 }) }, x, q),
-  );
-  optional(o, "split", path, num);
+  optional(o, 'second', path, (x, q) => fields({ position: vec, size: (y, r) => num(y, r, { above: 0 }) }, x, q));
+  optional(o, 'split', path, num);
   return o as unknown as CameraLayoutItem;
 }
 
 function privacyEffect(v: unknown, path: string): void {
   const e = obj(v, path);
-  switch (
-    oneOf(e.kind, `${path}.kind`, [
-      "solid",
-      "frosted",
-      "blur",
-      "pixelate",
-    ] as const)
-  ) {
-    case "solid":
+  switch (oneOf(e.kind, `${path}.kind`, ['solid', 'frosted', 'blur', 'pixelate'] as const)) {
+    case 'solid':
       str(e.color, `${path}.color`);
       break;
-    case "blur":
+    case 'blur':
       num(e.strength, `${path}.strength`, { min: 0 });
       break;
-    case "pixelate":
+    case 'pixelate':
       num(e.block, `${path}.block`, { above: 0 });
       break;
     default:
@@ -448,10 +386,9 @@ function privacyEffect(v: unknown, path: string): void {
 }
 
 function privacyItem(v: unknown, path: string): PrivacyItem {
-  const o = itemBase(v, path, "privacy");
+  const o = itemBase(v, path, 'privacy');
   rect(o.region, `${path}.region`);
-  const keyframes =
-    o.keyframes === undefined ? [] : arr(o.keyframes, `${path}.keyframes`);
+  const keyframes = o.keyframes === undefined ? [] : arr(o.keyframes, `${path}.keyframes`);
   keyframes.forEach((k, i) => {
     const kp = `${path}.keyframes[${i}]`;
     const ko = obj(k, kp);
@@ -462,20 +399,19 @@ function privacyItem(v: unknown, path: string): PrivacyItem {
   num(o.cornerRadius, `${path}.cornerRadius`);
   num(o.padFrames, `${path}.padFrames`, { min: 0, max: 1000 });
   const item = o as unknown as PrivacyItem;
-  const sorted = sortedByTime(keyframes as PrivacyItem["keyframes"]);
+  const sorted = sortedByTime(keyframes as PrivacyItem['keyframes']);
   return sorted === o.keyframes ? item : { ...item, keyframes: sorted };
 }
 
 function magnifierItem(v: unknown, path: string): MagnifierItem {
-  const o = itemBase(v, path, "magnifier");
+  const o = itemBase(v, path, 'magnifier');
   num(o.size, `${path}.size`, MAGNIFIER_LIMITS.size);
   num(o.zoom, `${path}.zoom`, MAGNIFIER_LIMITS.zoom);
   return o as unknown as MagnifierItem;
 }
 
 const hex: Check = (v, p) => {
-  if (typeof v !== "string" || !/^#[0-9a-fA-F]{6}$/.test(v))
-    fail(p, { kind: "type", expected: "color" });
+  if (typeof v !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(v)) fail(p, { kind: 'type', expected: 'color' });
 };
 const within =
   (r: { min: number; max: number }): Check =>
@@ -492,22 +428,19 @@ const textAnimation: Check = (v, p) =>
   );
 
 function textItem(v: unknown, path: string): TextItem {
-  const o = itemBase(v, path, "text");
+  const o = itemBase(v, path, 'text');
   const L = TEXT_LIMITS;
   const text = str(o.text, `${path}.text`);
-  if (text.trim() === "") fail(`${path}.text`, { kind: "empty" });
-  if (text.length > L.length)
-    fail(`${path}.text`, { kind: "tooLong", limit: L.length });
+  if (text.trim() === '') fail(`${path}.text`, { kind: 'empty' });
+  if (text.length > L.length) fail(`${path}.text`, { kind: 'tooLong', limit: L.length });
   fields(
     {
-      position: (x, q) =>
-        fields({ x: within({ min: 0, max: 1 }), y: within({ min: 0, max: 1 }) }, x, q),
+      position: (x, q) => fields({ x: within({ min: 0, max: 1 }), y: within({ min: 0, max: 1 }) }, x, q),
       anchor: (x, q) => oneOf(x, q, TEXT_ANCHORS),
       align: (x, q) => oneOf(x, q, TEXT_ALIGNS),
       fontSize: within(L.fontSize),
       fontWeight: (x, q) => {
-        if (!TEXT_WEIGHTS.includes(x as never))
-          fail(q, { kind: "oneOf", values: TEXT_WEIGHTS });
+        if (!TEXT_WEIGHTS.includes(x as never)) fail(q, { kind: 'oneOf', values: TEXT_WEIGHTS });
       },
       color: hex,
       maxWidth: within(L.maxWidth),
@@ -517,64 +450,40 @@ function textItem(v: unknown, path: string): TextItem {
     o,
     path,
   );
-  optional(o, "background", path, (x, q) =>
-    fields(
-      { color: hex, opacity: within({ min: 0, max: 1 }), padding: within(L.padding), radius: within(L.radius) },
-      x,
-      q,
-    ),
+  optional(o, 'background', path, (x, q) =>
+    fields({ color: hex, opacity: within({ min: 0, max: 1 }), padding: within(L.padding), radius: within(L.radius) }, x, q),
   );
-  optional(o, "stroke", path, (x, q) =>
-    fields({ color: hex, width: within(L.stroke) }, x, q),
-  );
-  optional(o, "shadow", path, (x, q) =>
-    fields(
-      { color: hex, opacity: within({ min: 0, max: 1 }), blur: within(L.blur), offsetY: within(L.offsetY) },
-      x,
-      q,
-    ),
-  );
+  optional(o, 'stroke', path, (x, q) => fields({ color: hex, width: within(L.stroke) }, x, q));
+  optional(o, 'shadow', path, (x, q) => fields({ color: hex, opacity: within({ min: 0, max: 1 }), blur: within(L.blur), offsetY: within(L.offsetY) }, x, q));
   return o as unknown as TextItem;
 }
 
-function items<T extends { start: number }>(
-  v: unknown,
-  key: string,
-  item: (v: unknown, path: string) => T,
-): T[] {
+function items<T extends { start: number }>(v: unknown, key: string, item: (v: unknown, path: string) => T): T[] {
   if (v === undefined) return [];
   const list = arr(v, key);
   const checked = list.map((it, i) => item(it, `${key}[${i}]`));
-  return sortedByStart(
-    checked.every((it, i) => it === list[i]) ? (list as T[]) : checked,
-  );
+  return sortedByStart(checked.every((it, i) => it === list[i]) ? (list as T[]) : checked);
 }
 
-export const validateZooms = (v: unknown) => items(v, "zooms", zoomItem);
-export const validateCameraLayouts = (v: unknown) =>
-  items(v, "cameraLayouts", cameraItem);
-export const validatePrivacy = (v: unknown) => items(v, "privacy", privacyItem);
-export const validateMagnifiers = (v: unknown) =>
-  items(v, "magnifiers", magnifierItem);
-export const validateTexts = (v: unknown) => items(v, "texts", textItem);
+export const validateZooms = (v: unknown) => items(v, 'zooms', zoomItem);
+export const validateCameraLayouts = (v: unknown) => items(v, 'cameraLayouts', cameraItem);
+export const validatePrivacy = (v: unknown) => items(v, 'privacy', privacyItem);
+export const validateMagnifiers = (v: unknown) => items(v, 'magnifiers', magnifierItem);
+export const validateTexts = (v: unknown) => items(v, 'texts', textItem);
 
 const MAX_OUTPUT_SIDE = 16384;
 
 export function validateVariants(v: unknown): asserts v is Variant[] {
-  arr(v, "variants").forEach((x, i) => {
+  arr(v, 'variants').forEach((x, i) => {
     const path = `variants[${i}]`;
     const o = obj(x, path);
     str(o.id, `${path}.id`);
     str(o.name, `${path}.name`);
     num(o.width, `${path}.width`, { min: 1, max: MAX_OUTPUT_SIDE });
     num(o.height, `${path}.height`, { min: 1, max: MAX_OUTPUT_SIDE });
-    optional(o, "frameOverride", path, (y, q) =>
-      fields(FRAME_FIELDS, y, q, true),
-    );
-    optional(o, "cameraOverride", path, (y, q) =>
-      fields(CAMERA_FIELDS, y, q, true),
-    );
-    optional(o, "zoomStrength", path, (y, q) => num(y, q, { min: 0 }));
+    optional(o, 'frameOverride', path, (y, q) => fields(FRAME_FIELDS, y, q, true));
+    optional(o, 'cameraOverride', path, (y, q) => fields(CAMERA_FIELDS, y, q, true));
+    optional(o, 'zoomStrength', path, (y, q) => num(y, q, { min: 0 }));
   });
 }
 
@@ -593,18 +502,12 @@ const channel: Check = (v, p) =>
     p,
   );
 
-export function validateAudio(v: unknown): asserts v is Project["audio"] {
-  fields({ mic: channel, system: channel }, v, "audio");
+export function validateAudio(v: unknown): asserts v is Project['audio'] {
+  fields({ mic: channel, system: channel }, v, 'audio');
 }
 
-export function validateZoomEngine(
-  v: unknown,
-): asserts v is Project["zoomEngine"] {
-  const o = obj(v, "zoomEngine");
-  oneOf(o.sensitivity, "zoomEngine.sensitivity", [
-    "low",
-    "medium",
-    "high",
-  ] as const);
-  optional(o, "engineVersion", "zoomEngine", str);
+export function validateZoomEngine(v: unknown): asserts v is Project['zoomEngine'] {
+  const o = obj(v, 'zoomEngine');
+  oneOf(o.sensitivity, 'zoomEngine.sensitivity', ['low', 'medium', 'high'] as const);
+  optional(o, 'engineVersion', 'zoomEngine', str);
 }

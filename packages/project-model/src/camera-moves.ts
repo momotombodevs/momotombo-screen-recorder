@@ -32,13 +32,19 @@ export function newCameraMoveLayout(project: Project): CameraLayout {
  * otherwise it is left for the user to pick. Null when there is no room at `t`.
  */
 export function addCameraMoveAt(
-  project: Project, t: Ticks, second?: { position: Vec2; size?: number }, duration: Ticks = DEFAULT_CAMERA_MOVE,
+  project: Project,
+  t: Ticks,
+  second?: { position: Vec2; size?: number },
+  duration: Ticks = DEFAULT_CAMERA_MOVE,
 ): { project: Project; id: ID } | null {
   const r = laneRange(project, 'cameraLayouts', t, t + duration);
   if (!r) return null;
   const layout = newCameraMoveLayout(project);
   const placed = placeItem(project, 'cameraLayouts', {
-    ...r, origin: 'manual', layout, enter: presetTransition('smooth'),
+    ...r,
+    origin: 'manual',
+    layout,
+    enter: presetTransition('smooth'),
     ...(second ? { second: { position: clampPos(second.position), size: second.size ?? layout.size } } : {}),
   });
   return placed.ok ? { project: placed.project, id: placed.id } : null;

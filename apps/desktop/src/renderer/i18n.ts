@@ -27,7 +27,10 @@ export function currentLocale(): string {
  */
 export function useLang(): Lang {
   return useSyncExternalStore(
-    (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+    (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
     () => lang,
   );
 }
@@ -47,7 +50,7 @@ export function durationText(seconds: number): string {
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  if (h > 0) return t("{h} h {m} min", { h, m });
-  if (m > 0) return t("{m} min {s} s", { m, s });
-  return t("{s} s", { s });
+  if (h > 0) return t('{h} h {m} min', { h, m });
+  if (m > 0) return t('{m} min {s} s', { m, s });
+  return t('{s} s', { s });
 }

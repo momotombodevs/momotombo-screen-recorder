@@ -22,19 +22,25 @@ The seeded docs are Momotombo defaults. Edit them to match this project, or dele
 # 🎯 Thin controllers
 
 ## 💡 Convention
+
 Controllers validate (Form Request), call one Action, and return a response.
 
 ## 🏆 Benefits
+
 - ...
 
 ## 👀 Examples
+
 ### ✅ Good: ...
+
 ### ❌ Bad: ...
 
 ## 🧐 Real world examples
+
 - [app/Http/Controllers/ProjectController.php](../../app/Http/Controllers/ProjectController.php)
 
 ## 🔗 Related agreements
+
 - [Thin controllers and Actions](thin-controllers-and-actions.md)
 ```
 
@@ -42,8 +48,11 @@ Controllers validate (Form Request), call one Action, and return a response.
 
 ```markdown
 # Guidelines
+
 ## Architecture ...
+
 ## Testing ...
+
 ## Database ...
 ```
 

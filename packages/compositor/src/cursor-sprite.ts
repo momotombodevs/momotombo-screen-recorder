@@ -12,9 +12,8 @@ export function createCursorSprite(scale = 4): CursorSprite {
   const gh = 34;
   const w = gw * scale;
   const h = gh * scale;
-  const canvas: HTMLCanvasElement | OffscreenCanvas = typeof OffscreenCanvas !== 'undefined'
-    ? new OffscreenCanvas(w, h)
-    : Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const canvas: HTMLCanvasElement | OffscreenCanvas =
+    typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
   if (!ctx) return { image: canvas, width: w, height: h, hotspot: { x: 0, y: 0 } };
   ctx.scale(scale, scale);

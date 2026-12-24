@@ -1,7 +1,25 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import {
-  DEFAULT_CAMERA_MOVE, cameraSplitTime, clampDrag, freeWindow, itemTimelineRanges, laneRange, layoutSegments, sequenceDuration, sourceToTimeline, splitAt,
-  trimSegment, updateCameraLayout, updateMagnifier, updatePrivacy, updateText, updateZoom, type ID, type ItemBase, type TrackItem, type TrackKey,
+  DEFAULT_CAMERA_MOVE,
+  cameraSplitTime,
+  clampDrag,
+  freeWindow,
+  itemTimelineRanges,
+  laneRange,
+  layoutSegments,
+  sequenceDuration,
+  sourceToTimeline,
+  splitAt,
+  trimSegment,
+  updateCameraLayout,
+  updateMagnifier,
+  updatePrivacy,
+  updateText,
+  updateZoom,
+  type ID,
+  type ItemBase,
+  type TrackItem,
+  type TrackKey,
 } from '@momotombo/project-model';
 import { TICKS_PER_SECOND, formatTimecode, secondsToTicks, snapToFrame, type Ticks } from '@momotombo/timing';
 import type { Player } from '../../playback/player';
@@ -47,7 +65,10 @@ function lanes<T extends { start: number; end: number }>(items: T[]): number[] {
   const ends: number[] = [];
   return items.map((it) => {
     let lane = ends.findIndex((e) => e <= it.start);
-    if (lane < 0) { lane = ends.length; ends.push(it.end); } else ends[lane] = it.end;
+    if (lane < 0) {
+      lane = ends.length;
+      ends.push(it.end);
+    } else ends[lane] = it.end;
     return lane;
   });
 }
@@ -56,7 +77,11 @@ function lanes<T extends { start: number; end: number }>(items: T[]): number[] {
 function PlayheadLine({ store, children }: { store: EditorStore; children: ReactNode }) {
   const playhead = useEditor(store, (s) => s.playhead);
   const pps = useEditor(store, (s) => s.pxPerSecond);
-  return <div className="tl-playhead" style={{ left: LABEL_W + (playhead / TICKS_PER_SECOND) * pps }}>{children}</div>;
+  return (
+    <div className="tl-playhead" style={{ left: LABEL_W + (playhead / TICKS_PER_SECOND) * pps }}>
+      {children}
+    </div>
+  );
 }
 
 /** Playhead time in the ruler's corner. */
@@ -83,8 +108,14 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
     setImporting(true);
     try {
       // Show the new clip: scroll the timeline to its end.
-      if (await importVideo(store)) requestAnimationFrame(() => { const el = scrollRef.current; if (el) el.scrollLeft = el.scrollWidth; });
-    } finally { setImporting(false); }
+      if (await importVideo(store))
+        requestAnimationFrame(() => {
+          const el = scrollRef.current;
+          if (el) el.scrollLeft = el.scrollWidth;
+        });
+    } finally {
+      setImporting(false);
+    }
   };
   const addLane: DrawLane | null = isItemKind(tool) ? tool : null;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -104,12 +135,16 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   const audioInfo = useSyncExternalStore(player.onAudioInfo, player.audioInfo);
   const [waveform, setWaveform] = useState<WaveformPeaks | null>(null);
   useEffect(() => {
-    const w = new WaveformPeaks(projectPeaksIo(store.project.id, store.getState().mediaBase, player.decodeCache, (k) => store.project.audio[k].normalize.enabled));
+    const w = new WaveformPeaks(
+      projectPeaksIo(store.project.id, store.getState().mediaBase, player.decodeCache, (k) => store.project.audio[k].normalize.enabled),
+    );
     setWaveform(w);
     return () => w.dispose();
   }, [store, player]);
   const recordings = project.recordings;
-  useEffect(() => { waveform?.update(recordings); }, [waveform, recordings]);
+  useEffect(() => {
+    waveform?.update(recordings);
+  }, [waveform, recordings]);
 
   const seekTo = (at: Ticks) => {
     if (store.getState().playing) player.pause();
@@ -118,13 +153,17 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
 
   // Keep the playhead in view while playing. Done from the store, not from a redraw: the
   // timeline itself is not redrawn while the playhead moves (PlayheadLine and RulerTime are).
-  useEffect(() => store.subscribe(() => {
-    const el = scrollRef.current;
-    const s = store.getState();
-    if (!el || !s.playing) return;
-    const px = (s.playhead / TICKS_PER_SECOND) * s.pxPerSecond + LABEL_W;
-    if (px > el.scrollLeft + el.clientWidth - 80) el.scrollLeft = px - LABEL_W - 80;
-  }), [store]);
+  useEffect(
+    () =>
+      store.subscribe(() => {
+        const el = scrollRef.current;
+        const s = store.getState();
+        if (!el || !s.playing) return;
+        const px = (s.playhead / TICKS_PER_SECOND) * s.pxPerSecond + LABEL_W;
+        if (px > el.scrollLeft + el.clientWidth - 80) el.scrollLeft = px - LABEL_W - 80;
+      }),
+    [store],
+  );
 
   // Fit the whole recording into view when a project opens.
   const fitted = useRef(false);
@@ -143,7 +182,9 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
     const px = e.clientX - rect.left + el.scrollLeft - LABEL_W;
     const tUnder = (px / pps) * TICKS_PER_SECOND;
     store.setPxPerSecond(pps * Math.exp(-e.deltaY * 0.0025));
-    requestAnimationFrame(() => { el.scrollLeft = (tUnder / TICKS_PER_SECOND) * store.getState().pxPerSecond - (e.clientX - rect.left - LABEL_W); });
+    requestAnimationFrame(() => {
+      el.scrollLeft = (tUnder / TICKS_PER_SECOND) * store.getState().pxPerSecond - (e.clientX - rect.left - LABEL_W);
+    });
   };
 
   const timelineAt = (clientX: number): Ticks => {
@@ -169,7 +210,10 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   const onCutMove = (e: RPointerEvent) => {
     if (!cutting) return;
     const target = e.target as HTMLElement;
-    if (target.closest('.tl-ruler, .tl-row-label')) { setCutAt(null); return; }
+    if (target.closest('.tl-ruler, .tl-row-label')) {
+      setCutAt(null);
+      return;
+    }
     setCutAt(cutTimeAt(e.clientX));
   };
 
@@ -184,7 +228,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
     if (at === null) return;
     const before = store.project.sequence.segments.length;
     store.apply((p) => splitAt(p, at));
-    if (store.project.sequence.segments.length === before) store.notify(t("No se puede cortar aquí (demasiado cerca del límite de una sección)."));
+    if (store.project.sequence.segments.length === before) store.notify(t('No se puede cortar aquí (demasiado cerca del límite de una sección).'));
   };
 
   /** Applies the current drag. Items stay inside their free window, so nothing can overlap. */
@@ -281,13 +325,25 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   };
   const rangeOn = (lane: DrawLane, from: Ticks, to: Ticks) =>
     laneRange(store.project, LANE_KEY[lane], from, to, lane === 'privacy' ? DEFAULT_PRIVACY_REGION : undefined);
-  const noRoom = (lane: DrawLane) => store.notify(lane === 'camera' ? t("Aquí no hay espacio para un nuevo movimiento de cámara.")
-    : lane === 'zoom' ? t("Aquí no hay espacio para un nuevo zoom.") : lane === 'magnifier' ? t("Aquí no hay espacio para un nuevo intervalo de lupa.")
-      : lane === 'text' ? t("Aquí no hay espacio para un nuevo texto.") : t("Aquí no hay espacio para una nueva área de privacidad."));
+  const noRoom = (lane: DrawLane) =>
+    store.notify(
+      lane === 'camera'
+        ? t('Aquí no hay espacio para un nuevo movimiento de cámara.')
+        : lane === 'zoom'
+          ? t('Aquí no hay espacio para un nuevo zoom.')
+          : lane === 'magnifier'
+            ? t('Aquí no hay espacio para un nuevo intervalo de lupa.')
+            : lane === 'text'
+              ? t('Aquí no hay espacio para un nuevo texto.')
+              : t('Aquí no hay espacio para una nueva área de privacidad.'),
+    );
 
   /** Adds a default-length item for `lane` starting at timeline time `from`. */
   const addAt = (lane: DrawLane, from: Ticks) => {
-    if (lane === 'camera' && !hasKind('camera')) { store.notify(t("Las grabaciones de este proyecto no tienen video de cámara.")); return; }
+    if (lane === 'camera' && !hasKind('camera')) {
+      store.notify(t('Las grabaciones de este proyecto no tienen video de cámara.'));
+      return;
+    }
     const r = rangeOn(lane, from, from + (lane === 'camera' ? DEFAULT_CAMERA_MOVE : secondsToTicks(3)));
     if (!r) noRoom(lane);
     else placeRange(store, LANE_KEY[lane], r);
@@ -322,12 +378,21 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
         else store.select(null);
         return;
       }
-      if (lane === 'camera' && !hasKind('camera')) { store.notify(t("Las grabaciones de este proyecto no tienen video de cámara.")); return; }
+      if (lane === 'camera' && !hasKind('camera')) {
+        store.notify(t('Las grabaciones de este proyecto no tienen video de cámara.'));
+        return;
+      }
       const r = rangeTo(ev.clientX);
-      if (!r) { noRoom(lane); return; }
+      if (!r) {
+        noRoom(lane);
+        return;
+      }
       if (placeRange(store, LANE_KEY[lane], r) && lane === 'camera') store.setTool('camera');
     };
-    const cancel = () => { cleanupRef.current?.(); setDraft(null); };
+    const cancel = () => {
+      cleanupRef.current?.();
+      setDraft(null);
+    };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', cancel);
@@ -350,125 +415,205 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   const trackPress = (e: RPointerEvent, ownLane?: DrawLane, otherwise?: () => void) => {
     if (e.button !== 0) return;
     const lane = toolLane();
-    if (lane) { addPress(e, lane, true); return; }
-    if (ownLane) { addPress(e, ownLane, false); return; }
+    if (lane) {
+      addPress(e, lane, true);
+      return;
+    }
+    if (ownLane) {
+      addPress(e, ownLane, false);
+      return;
+    }
     otherwise?.();
   };
 
   /** Guide line under the pointer while a tool is on: shows where a press would add. */
   const onAddMove = (e: RPointerEvent) => {
-    if (!addLane || draft || dragRef.current) { if (addHover !== null) setAddHover(null); return; }
+    if (!addLane || draft || dragRef.current) {
+      if (addHover !== null) setAddHover(null);
+      return;
+    }
     const target = e.target as HTMLElement;
-    if (target.closest('.tl-row-label, .tl-ruler-label')) { setAddHover(null); return; }
+    if (target.closest('.tl-row-label, .tl-ruler-label')) {
+      setAddHover(null);
+      return;
+    }
     const at = timelineAt(e.clientX);
     setAddHover(at >= 0 && at < duration ? at : null);
   };
 
   type Labeled = ItemBase & { label: string; auto?: boolean; ramp?: [number, number]; parts?: { split: number; first: string; second: string | null } };
   const blockLayout = (items: Labeled[]) => {
-    const flat = items
-      .flatMap((it) => itemTimelineRanges(project, it, placements).map((r) => ({ it, ...r })))
-      .sort((a, b) => a.start - b.start);
+    const flat = items.flatMap((it) => itemTimelineRanges(project, it, placements).map((r) => ({ it, ...r }))).sort((a, b) => a.start - b.start);
     const laneOf = lanes(flat);
     return { flat, laneOf, count: Math.max(1, ...laneOf.map((l) => l + 1)) };
   };
 
-  const itemBlocks = (kind: ItemKind, layout: ReturnType<typeof blockLayout>, laneHeight: number) => layout.flat.map(({ it, start, end }, i) => {
-    const selected = selection?.kind === kind && selection.id === it.id;
-    const left = x(start);
-    const w = Math.max(6, x(end) - left);
-    const rampIn = it.ramp ? Math.min(w / 2, (it.ramp[0] / TICKS_PER_SECOND) * pps) : 0;
-    const rampOut = it.ramp ? Math.min(w / 2, (it.ramp[1] / TICKS_PER_SECOND) * pps) : 0;
-    return (
-      <div
-        key={`${it.id}-${start}`}
-        className={`tl-item tl-${kind}${selected ? ' is-selected' : ''}${it.auto ? ' is-auto' : ''}`}
-        style={{ left, width: w, top: 3 + layout.laneOf[i]! * laneHeight, height: laneHeight - 6, ['--ramp-in' as string]: `${rampIn}px`, ['--ramp-out' as string]: `${rampOut}px` }}
-        onPointerDown={(e) => press(e, { kind, id: it.id, mode: 'move', start0: it.start, end0: it.end })}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter' && e.key !== ' ') return;
-          e.preventDefault();
-          e.stopPropagation();
-          store.select({ kind, id: it.id });
-        }}
-        role="button"
-        tabIndex={0}
-        aria-label={it.label}
-        title={it.label}
-      >
-        <span className="tl-grip start" onPointerDown={(e) => press(e, { kind, id: it.id, mode: 'start', start0: it.start, end0: it.end })} />
-        {it.parts ? (
-          // Camera move: 1. konum | 2. konum, split by the moment the camera moves.
-          <>
-            <span className="tl-cam-part is-first" style={{ width: `${it.parts.split * 100}%` }}><b>1</b>{it.parts.first}</span>
-            <span className={`tl-cam-part is-second${it.parts.second ? '' : ' is-empty'}`} style={{ left: `${it.parts.split * 100}%`, width: `${(1 - it.parts.split) * 100}%` }}>
-              <b>2</b>{it.parts.second ?? t("Elige una posición")}
+  const itemBlocks = (kind: ItemKind, layout: ReturnType<typeof blockLayout>, laneHeight: number) =>
+    layout.flat.map(({ it, start, end }, i) => {
+      const selected = selection?.kind === kind && selection.id === it.id;
+      const left = x(start);
+      const w = Math.max(6, x(end) - left);
+      const rampIn = it.ramp ? Math.min(w / 2, (it.ramp[0] / TICKS_PER_SECOND) * pps) : 0;
+      const rampOut = it.ramp ? Math.min(w / 2, (it.ramp[1] / TICKS_PER_SECOND) * pps) : 0;
+      return (
+        <div
+          key={`${it.id}-${start}`}
+          className={`tl-item tl-${kind}${selected ? ' is-selected' : ''}${it.auto ? ' is-auto' : ''}`}
+          style={{
+            left,
+            width: w,
+            top: 3 + layout.laneOf[i]! * laneHeight,
+            height: laneHeight - 6,
+            ['--ramp-in' as string]: `${rampIn}px`,
+            ['--ramp-out' as string]: `${rampOut}px`,
+          }}
+          onPointerDown={(e) => press(e, { kind, id: it.id, mode: 'move', start0: it.start, end0: it.end })}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            e.stopPropagation();
+            store.select({ kind, id: it.id });
+          }}
+          role="button"
+          tabIndex={0}
+          aria-label={it.label}
+          title={it.label}
+        >
+          <span className="tl-grip start" onPointerDown={(e) => press(e, { kind, id: it.id, mode: 'start', start0: it.start, end0: it.end })} />
+          {it.parts ? (
+            // Camera move: 1. konum | 2. konum, split by the moment the camera moves.
+            <>
+              <span className="tl-cam-part is-first" style={{ width: `${it.parts.split * 100}%` }}>
+                <b>1</b>
+                {it.parts.first}
+              </span>
+              <span
+                className={`tl-cam-part is-second${it.parts.second ? '' : ' is-empty'}`}
+                style={{ left: `${it.parts.split * 100}%`, width: `${(1 - it.parts.split) * 100}%` }}
+              >
+                <b>2</b>
+                {it.parts.second ?? t('Elige una posición')}
+              </span>
+              <span
+                className="tl-cam-divider"
+                style={{ left: `${it.parts.split * 100}%` }}
+                title={t('El momento en que la cámara pasa a la posición 2: arrástralo')}
+                onPointerDown={(e) => press(e, { kind: 'split', id: it.id, mode: 'move', start0: it.start, end0: it.end })}
+              />
+            </>
+          ) : (
+            <span className="tl-label">
+              {it.auto && <Icon name="sparkle" size={11} />}
+              {it.label}
             </span>
-            <span className="tl-cam-divider" style={{ left: `${it.parts.split * 100}%` }} title={t("El momento en que la cámara pasa a la posición 2: arrástralo")}
-              onPointerDown={(e) => press(e, { kind: 'split', id: it.id, mode: 'move', start0: it.start, end0: it.end })} />
-          </>
-        ) : (
-          <span className="tl-label">{it.auto && <Icon name="sparkle" size={11} />}{it.label}</span>
-        )}
-        <span className="tl-grip end" onPointerDown={(e) => press(e, { kind, id: it.id, mode: 'end', start0: it.start, end0: it.end })} />
-      </div>
-    );
-  });
+          )}
+          <span className="tl-grip end" onPointerDown={(e) => press(e, { kind, id: it.id, mode: 'end', start0: it.start, end0: it.end })} />
+        </div>
+      );
+    });
 
-  const zoomLayout = blockLayout(project.zooms.map((z) => ({
-    ...z, label: `${z.scale.toFixed(1)}×${z.mode === 'follow' ? ` ${t("seguir")}` : ''}`, auto: z.origin === 'auto',
-    ramp: [z.enter.easing.kind === 'instant' ? 0 : z.enter.duration, z.exit.easing.kind === 'instant' ? 0 : z.exit.duration] as [number, number],
-  })));
-  const magnifierLayout = blockLayout(project.magnifiers.map((m) => ({
-    ...m, label: `${m.zoom.toFixed(1)}× · ${Math.round(m.size)} px`, ramp: [MAGNIFIER_RAMP, MAGNIFIER_RAMP] as [number, number],
-  })));
-  const textLayout = blockLayout(project.texts.map((it) => ({
-    ...it, label: it.text.split('\n').find((l) => l.trim()) ?? t("Texto"),
-    ramp: [it.enter.kind === 'none' ? 0 : it.enter.duration, it.exit.kind === 'none' ? 0 : it.exit.duration] as [number, number],
-  })));
-  const privacyLayout = blockLayout(project.privacy.map((p) => ({
-    ...p, label: p.effect.kind === 'solid' ? t("Opaco") : p.effect.kind === 'frosted' ? t("Vidrio esmerilado") : p.effect.kind === 'blur' ? t("Desenfoque") : t("Pixelado"),
-  })));
-  const cameraLayout = blockLayout(project.cameraLayouts.map((c) => ({
-    ...c, label: c.layout.visible ? t("Movimiento de cámara") : t("Cámara oculta"),
-    ramp: [c.enter.easing.kind === 'instant' ? 0 : c.enter.duration, 0] as [number, number],
-    parts: c.layout.visible ? {
-      split: (cameraSplitTime(c) - c.start) / Math.max(1, c.end - c.start),
-      first: placeName(c.layout.position),
-      second: c.second ? placeName(c.second.position) : null,
-    } : undefined,
-  })));
+  const zoomLayout = blockLayout(
+    project.zooms.map((z) => ({
+      ...z,
+      label: `${z.scale.toFixed(1)}×${z.mode === 'follow' ? ` ${t('seguir')}` : ''}`,
+      auto: z.origin === 'auto',
+      ramp: [z.enter.easing.kind === 'instant' ? 0 : z.enter.duration, z.exit.easing.kind === 'instant' ? 0 : z.exit.duration] as [number, number],
+    })),
+  );
+  const magnifierLayout = blockLayout(
+    project.magnifiers.map((m) => ({
+      ...m,
+      label: `${m.zoom.toFixed(1)}× · ${Math.round(m.size)} px`,
+      ramp: [MAGNIFIER_RAMP, MAGNIFIER_RAMP] as [number, number],
+    })),
+  );
+  const textLayout = blockLayout(
+    project.texts.map((it) => ({
+      ...it,
+      label: it.text.split('\n').find((l) => l.trim()) ?? t('Texto'),
+      ramp: [it.enter.kind === 'none' ? 0 : it.enter.duration, it.exit.kind === 'none' ? 0 : it.exit.duration] as [number, number],
+    })),
+  );
+  const privacyLayout = blockLayout(
+    project.privacy.map((p) => ({
+      ...p,
+      label:
+        p.effect.kind === 'solid'
+          ? t('Opaco')
+          : p.effect.kind === 'frosted'
+            ? t('Vidrio esmerilado')
+            : p.effect.kind === 'blur'
+              ? t('Desenfoque')
+              : t('Pixelado'),
+    })),
+  );
+  const cameraLayout = blockLayout(
+    project.cameraLayouts.map((c) => ({
+      ...c,
+      label: c.layout.visible ? t('Movimiento de cámara') : t('Cámara oculta'),
+      ramp: [c.enter.easing.kind === 'instant' ? 0 : c.enter.duration, 0] as [number, number],
+      parts: c.layout.visible
+        ? {
+            split: (cameraSplitTime(c) - c.start) / Math.max(1, c.end - c.start),
+            first: placeName(c.layout.position),
+            second: c.second ? placeName(c.second.position) : null,
+          }
+        : undefined,
+    })),
+  );
 
   const hasKind = (k: 'camera' | 'mic' | 'system') => Object.values(project.recordings).some((r) => r.sources[k]);
   // Videos added from the computer carry their sound on this row too.
-  const soundFrom = Object.values(project.recordings).filter((r) => r.sources.system).map((r) => r.capture.backend === 'import');
-  const systemLabel = soundFrom.every(Boolean) ? t("Sonido del video") : soundFrom.some(Boolean) ? t("Audio del sistema / del video") : t("Audio del sistema");
-  const segmentBlocks = (kind: 'screen' | 'camera' | 'mic' | 'system') => placements.map((pl) => {
-    const rec = project.recordings[pl.segment.recordingId];
-    if (!rec?.sources[kind]) return null;
-    const selected = selection?.kind === 'segment' && selection.id === pl.segment.id;
-    const left = x(pl.timelineStart);
-    const w = Math.max(2, x(pl.timelineEnd) - left);
-    const main = kind === 'screen';
-    return (
-      <div
-        key={pl.segment.id}
-        className={`tl-seg tl-seg-${kind}${selected ? ' is-selected' : ''}`}
-        style={{ left, width: w }}
-        onPointerDown={(e) => trackPress(e, undefined, () => { e.stopPropagation(); store.select({ kind: 'segment', id: pl.segment.id }); })}
-        title={t("Sección: pantalla, cámara y audio juntos")}
-      >
-        {main && <span className="tl-grip start" onPointerDown={(e) => press(e, { kind: 'segment', id: pl.segment.id, mode: 'start', start0: pl.segment.sourceStart, end0: pl.segment.sourceEnd })} />}
-        {main && <span className="tl-label">{formatTimecode(pl.timelineEnd - pl.timelineStart)}</span>}
-        {main && <span className="tl-grip end" onPointerDown={(e) => press(e, { kind: 'segment', id: pl.segment.id, mode: 'end', start0: pl.segment.sourceStart, end0: pl.segment.sourceEnd })} />}
-      </div>
-    );
-  });
+  const soundFrom = Object.values(project.recordings)
+    .filter((r) => r.sources.system)
+    .map((r) => r.capture.backend === 'import');
+  const systemLabel = soundFrom.every(Boolean) ? t('Sonido del video') : soundFrom.some(Boolean) ? t('Audio del sistema / del video') : t('Audio del sistema');
+  const segmentBlocks = (kind: 'screen' | 'camera' | 'mic' | 'system') =>
+    placements.map((pl) => {
+      const rec = project.recordings[pl.segment.recordingId];
+      if (!rec?.sources[kind]) return null;
+      const selected = selection?.kind === 'segment' && selection.id === pl.segment.id;
+      const left = x(pl.timelineStart);
+      const w = Math.max(2, x(pl.timelineEnd) - left);
+      const main = kind === 'screen';
+      return (
+        <div
+          key={pl.segment.id}
+          className={`tl-seg tl-seg-${kind}${selected ? ' is-selected' : ''}`}
+          style={{ left, width: w }}
+          onPointerDown={(e) =>
+            trackPress(e, undefined, () => {
+              e.stopPropagation();
+              store.select({ kind: 'segment', id: pl.segment.id });
+            })
+          }
+          title={t('Sección: pantalla, cámara y audio juntos')}
+        >
+          {main && (
+            <span
+              className="tl-grip start"
+              onPointerDown={(e) => press(e, { kind: 'segment', id: pl.segment.id, mode: 'start', start0: pl.segment.sourceStart, end0: pl.segment.sourceEnd })}
+            />
+          )}
+          {main && <span className="tl-label">{formatTimecode(pl.timelineEnd - pl.timelineStart)}</span>}
+          {main && (
+            <span
+              className="tl-grip end"
+              onPointerDown={(e) => press(e, { kind: 'segment', id: pl.segment.id, mode: 'end', start0: pl.segment.sourceStart, end0: pl.segment.sourceEnd })}
+            />
+          )}
+        </div>
+      );
+    });
 
   // Activity strip: pointer speed + clicks per 0.5 s bin, drawn in timeline time.
-  const activityStrip = useMemo(() => activityBins(placements, cursors).map((b, i) => (
-    <span key={i} style={{ left: (b.t / TICKS_PER_SECOND) * pps, width: Math.max(1, pps * 0.5 - 1), height: 2 + b.v * 9, opacity: 0.25 + b.v * 0.75 }} />
-  )), [placements, cursors, pps]);
+  const activityStrip = useMemo(
+    () =>
+      activityBins(placements, cursors).map((b, i) => (
+        <span key={i} style={{ left: (b.t / TICKS_PER_SECOND) * pps, width: Math.max(1, pps * 0.5 - 1), height: 2 + b.v * 9, opacity: 0.25 + b.v * 0.75 }} />
+      )),
+    [placements, cursors, pps],
+  );
 
   const markers = useMemo(() => markerTimes(recordings, placements), [recordings, placements]);
 
@@ -476,12 +621,19 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   const ticks: ReactNode[] = [];
   for (let i = 0; i * step <= duration / TICKS_PER_SECOND + step; i++) {
     const s = i * step;
-    ticks.push(<span key={s} className="tl-tick" style={{ left: s * pps }}>{tickLabel(s, step)}</span>);
+    ticks.push(
+      <span key={s} className="tl-tick" style={{ left: s * pps }}>
+        {tickLabel(s, step)}
+      </span>,
+    );
   }
 
   const row = (label: string, icon: IconName, cls: string, height: number, children: ReactNode, draw?: { lane: DrawLane; hint: string | null }) => (
     <div className={`tl-row ${cls}`} style={{ height }}>
-      <div className="tl-row-label"><Icon name={icon} size={14} /><span>{label}</span></div>
+      <div className="tl-row-label">
+        <Icon name={icon} size={14} />
+        <span>{label}</span>
+      </div>
       {/* Empty space never moves the playhead: it clears the selection, or draws a range on drawable lanes. */}
       <div
         className={`tl-row-body${draw ? ' is-drawable' : ''}`}
@@ -492,7 +644,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
         {children}
         {draft && draw && draft.lane === draw.lane && (
           <div className={`tl-draft tl-draft-${draft.lane}`} style={{ left: x(draft.start), width: Math.max(4, x(draft.end) - x(draft.start)) }}>
-            <span className="mono">{t("{n} s", { n: ((draft.end - draft.start) / TICKS_PER_SECOND).toFixed(1) })}</span>
+            <span className="mono">{t('{n} s', { n: ((draft.end - draft.start) / TICKS_PER_SECOND).toFixed(1) })}</span>
           </div>
         )}
       </div>
@@ -505,9 +657,19 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   const CL = 30;
   const PL = 26;
   const AL = 40;
-  const wave = (kind: 'mic' | 'system') => waveform && (
-    <AudioWave kind={kind} gain={waveGain(project.audio[kind], audioInfo[kind])} project={project} placements={placements} pxPerSecond={pps} waveform={waveform} scrollRef={scrollRef} labelWidth={LABEL_W} />
-  );
+  const wave = (kind: 'mic' | 'system') =>
+    waveform && (
+      <AudioWave
+        kind={kind}
+        gain={waveGain(project.audio[kind], audioInfo[kind])}
+        project={project}
+        placements={placements}
+        pxPerSecond={pps}
+        waveform={waveform}
+        scrollRef={scrollRef}
+        labelWidth={LABEL_W}
+      />
+    );
 
   return (
     <div className={`timeline${cutting ? ' is-cutting' : ''}${addLane ? ` is-adding adding-${addLane}` : ''}`}>
@@ -516,18 +678,22 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
           className="tl-content"
           style={{ width: width + LABEL_W }}
           onPointerDownCapture={onCutDown}
-          onPointerMove={(e) => { onCutMove(e); onAddMove(e); }}
-          onPointerLeave={() => { setCutAt(null); setAddHover(null); }}
+          onPointerMove={(e) => {
+            onCutMove(e);
+            onAddMove(e);
+          }}
+          onPointerLeave={() => {
+            setCutAt(null);
+            setAddHover(null);
+          }}
         >
           <div className="tl-ruler">
             <RulerTime store={store} />
             <div className="tl-ruler-body" onPointerDown={(e) => trackPress(e)}>
               {ticks}
-              <div className="tl-activity">
-                {activityStrip}
-              </div>
+              <div className="tl-activity">{activityStrip}</div>
               {markers.map((m) => {
-                const label = t("Marca en {time}", { time: formatTimecode(m, project.sequence.fps) });
+                const label = t('Marca en {time}', { time: formatTimecode(m, project.sequence.fps) });
                 return (
                   <button
                     key={m}
@@ -537,7 +703,13 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
                     title={label}
                     aria-label={label}
                     onPointerDown={(e) => e.stopPropagation()}
-                    onKeyDown={(e) => { if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); seekTo(m); } }}
+                    onKeyDown={(e) => {
+                      if (e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        seekTo(m);
+                      }
+                    }}
                     onClick={() => seekTo(m)}
                   >
                     <Icon name="marker" size={11} />
@@ -546,39 +718,85 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
               })}
             </div>
           </div>
-          {row(t("Texto"), 'text', 'tr-text', TL * textLayout.count, itemBlocks('text', textLayout, TL),
-            { lane: 'text', hint: textLayout.flat.length === 0 ? t("Arrastra aquí para añadir un texto") : null })}
-          {row(t("Zoom"), 'zoom', 'tr-zoom', ZL * zoomLayout.count, itemBlocks('zoom', zoomLayout, ZL),
-            { lane: 'zoom', hint: zoomLayout.flat.length === 0 ? t("Arrastra aquí para añadir un zoom") : null })}
-          {row(t("Lupa"), 'magnifier', 'tr-magnifier', ML * magnifierLayout.count, itemBlocks('magnifier', magnifierLayout, ML),
-            { lane: 'magnifier', hint: magnifierLayout.flat.length === 0 ? t("Arrastra aquí para añadir una lupa") : null })}
-          {hasKind('camera') && row(t("Cámara dinámica"), 'layout', 'tr-camlayout', CL * cameraLayout.count, itemBlocks('camera', cameraLayout, CL),
-            { lane: 'camera', hint: cameraLayout.flat.length === 0 ? t("Arrastra en un espacio vacío para añadir un movimiento de cámara") : null })}
-          {row(t("Privacidad"), 'privacy', 'tr-privacy', PL * privacyLayout.count + 4, itemBlocks('privacy', privacyLayout, PL), { lane: 'privacy', hint: null })}
-          {row(t("Pantalla"), 'screen', 'tr-screen', 46, <>
-            {segmentBlocks('screen')}
-            {/* End of the timeline: add another video from the computer. */}
-            <button
-              type="button"
-              className={`tl-add-clip${importing ? ' is-busy' : ''}`}
-              style={{ left: x(duration) + 10 }}
-              title={t("Añadir un video desde tu computadora")}
-              aria-label={t("Añadir un video desde tu computadora")}
-              disabled={importing}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => void addVideo()}
-            >
-              <Icon name="plus" size={16} />
-              <span>{importing ? t("Añadiendo…") : t("Añadir video")}</span>
-            </button>
-          </>)}
-          {hasKind('camera') && row(t("Cámara"), 'camera', 'tr-camera', 26, segmentBlocks('camera'))}
-          {hasKind('mic') && row(t("Micrófono"), 'mic', 'tr-mic', AL, <>{segmentBlocks('mic')}{wave('mic')}</>)}
-          {hasKind('system') && row(systemLabel, 'speaker', 'tr-system', AL, <>{segmentBlocks('system')}{wave('system')}</>)}
+          {row(t('Texto'), 'text', 'tr-text', TL * textLayout.count, itemBlocks('text', textLayout, TL), {
+            lane: 'text',
+            hint: textLayout.flat.length === 0 ? t('Arrastra aquí para añadir un texto') : null,
+          })}
+          {row(t('Zoom'), 'zoom', 'tr-zoom', ZL * zoomLayout.count, itemBlocks('zoom', zoomLayout, ZL), {
+            lane: 'zoom',
+            hint: zoomLayout.flat.length === 0 ? t('Arrastra aquí para añadir un zoom') : null,
+          })}
+          {row(t('Lupa'), 'magnifier', 'tr-magnifier', ML * magnifierLayout.count, itemBlocks('magnifier', magnifierLayout, ML), {
+            lane: 'magnifier',
+            hint: magnifierLayout.flat.length === 0 ? t('Arrastra aquí para añadir una lupa') : null,
+          })}
+          {hasKind('camera') &&
+            row(t('Cámara dinámica'), 'layout', 'tr-camlayout', CL * cameraLayout.count, itemBlocks('camera', cameraLayout, CL), {
+              lane: 'camera',
+              hint: cameraLayout.flat.length === 0 ? t('Arrastra en un espacio vacío para añadir un movimiento de cámara') : null,
+            })}
+          {row(t('Privacidad'), 'privacy', 'tr-privacy', PL * privacyLayout.count + 4, itemBlocks('privacy', privacyLayout, PL), {
+            lane: 'privacy',
+            hint: null,
+          })}
+          {row(
+            t('Pantalla'),
+            'screen',
+            'tr-screen',
+            46,
+            <>
+              {segmentBlocks('screen')}
+              {/* End of the timeline: add another video from the computer. */}
+              <button
+                type="button"
+                className={`tl-add-clip${importing ? ' is-busy' : ''}`}
+                style={{ left: x(duration) + 10 }}
+                title={t('Añadir un video desde tu computadora')}
+                aria-label={t('Añadir un video desde tu computadora')}
+                disabled={importing}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => void addVideo()}
+              >
+                <Icon name="plus" size={16} />
+                <span>{importing ? t('Añadiendo…') : t('Añadir video')}</span>
+              </button>
+            </>,
+          )}
+          {hasKind('camera') && row(t('Cámara'), 'camera', 'tr-camera', 26, segmentBlocks('camera'))}
+          {hasKind('mic') &&
+            row(
+              t('Micrófono'),
+              'mic',
+              'tr-mic',
+              AL,
+              <>
+                {segmentBlocks('mic')}
+                {wave('mic')}
+              </>,
+            )}
+          {hasKind('system') &&
+            row(
+              systemLabel,
+              'speaker',
+              'tr-system',
+              AL,
+              <>
+                {segmentBlocks('system')}
+                {wave('system')}
+              </>,
+            )}
           {addLane && addHover !== null && !draft && (
             <div className={`tl-addline tl-addline-${addLane}`} style={{ left: LABEL_W + x(addHover) }}>
               <span className="tl-addline-label">
-                {addLane === 'zoom' ? t("+ Zoom") : addLane === 'camera' ? t("+ Movimiento de cámara") : addLane === 'magnifier' ? t("+ Lupa") : addLane === 'text' ? t("+ Texto") : t("+ Área de privacidad")}
+                {addLane === 'zoom'
+                  ? t('+ Zoom')
+                  : addLane === 'camera'
+                    ? t('+ Movimiento de cámara')
+                    : addLane === 'magnifier'
+                      ? t('+ Lupa')
+                      : addLane === 'text'
+                        ? t('+ Texto')
+                        : t('+ Área de privacidad')}
               </span>
             </div>
           )}
@@ -588,8 +806,16 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
             </div>
           )}
           <PlayheadLine store={store}>
-            <span className="tl-playhead-hit" title={t("Arrastra el cabezal de reproducción")} onPointerDown={(e) => press(e, { kind: 'playhead', mode: 'move', start0: 0, end0: 0 })} />
-            <span className="tl-playhead-knob" title={t("Arrastra el cabezal de reproducción")} onPointerDown={(e) => press(e, { kind: 'playhead', mode: 'move', start0: 0, end0: 0 })} />
+            <span
+              className="tl-playhead-hit"
+              title={t('Arrastra el cabezal de reproducción')}
+              onPointerDown={(e) => press(e, { kind: 'playhead', mode: 'move', start0: 0, end0: 0 })}
+            />
+            <span
+              className="tl-playhead-knob"
+              title={t('Arrastra el cabezal de reproducción')}
+              onPointerDown={(e) => press(e, { kind: 'playhead', mode: 'move', start0: 0, end0: 0 })}
+            />
           </PlayheadLine>
         </div>
       </div>

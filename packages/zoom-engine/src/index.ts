@@ -1,7 +1,5 @@
 import { TICKS_PER_SECOND, secondsToTicks, type Ticks } from '@momotombo/timing';
-import {
-  effectiveDuration, type CursorTrack, type ID, type Rect, type Transition, type ZoomItem, type ZoomSensitivity,
-} from '@momotombo/project-model';
+import { effectiveDuration, type CursorTrack, type ID, type Rect, type Transition, type ZoomItem, type ZoomSensitivity } from '@momotombo/project-model';
 
 /**
  * Automatic zoom suggestions. Independent design built from general principles:
@@ -32,10 +30,19 @@ export interface ZoomParams {
 export function paramsFor(sensitivity: ZoomSensitivity, preferredScale = 1.8): ZoomParams {
   const s = (v: number) => secondsToTicks(v);
   const base: ZoomParams = {
-    joinGap: s(1.5), chainGap: s(4.5), tail: s(1.2), settle: s(0.12), preferredScale,
-    maxScale: 3, minUsefulScale: 1.3, margin: 0.12, minConfidence: 0.5, minHold: s(0.8),
+    joinGap: s(1.5),
+    chainGap: s(4.5),
+    tail: s(1.2),
+    settle: s(0.12),
+    preferredScale,
+    maxScale: 3,
+    minUsefulScale: 1.3,
+    margin: 0.12,
+    minConfidence: 0.5,
+    minHold: s(0.8),
   };
-  if (sensitivity === 'low') return { ...base, joinGap: s(2.5), chainGap: s(6), tail: s(2.0), margin: 0.18, minConfidence: 0.7, preferredScale: Math.min(preferredScale, 1.6) };
+  if (sensitivity === 'low')
+    return { ...base, joinGap: s(2.5), chainGap: s(6), tail: s(2.0), margin: 0.18, minConfidence: 0.7, preferredScale: Math.min(preferredScale, 1.6) };
   if (sensitivity === 'high') return { ...base, joinGap: s(1.0), chainGap: s(3), tail: s(0.8), margin: 0.08, minConfidence: 0.35 };
   return base;
 }
@@ -106,8 +113,13 @@ export function interestEvents(input: ZoomEngineInput): InterestEvent[] {
       const d = downs[i]!;
       if (!inside(d.x, d.y)) continue;
       const prev = events[events.length - 1];
-      if (prev && prev.kind === 'click' && d.t - prev.t < DOUBLE_CLICK_GAP
-        && Math.abs(prev.box.x + prev.box.w / 2 - d.x) < 0.015 && Math.abs(prev.box.y + prev.box.h / 2 - d.y) < 0.015) {
+      if (
+        prev &&
+        prev.kind === 'click' &&
+        d.t - prev.t < DOUBLE_CLICK_GAP &&
+        Math.abs(prev.box.x + prev.box.w / 2 - d.x) < 0.015 &&
+        Math.abs(prev.box.y + prev.box.h / 2 - d.y) < 0.015
+      ) {
         prev.weight = 1.1;
         continue;
       }
@@ -187,10 +199,20 @@ export function suggestZooms(input: ZoomEngineInput): Omit<ZoomItem, 'id'>[] {
   const lead = enterD + p.settle;
   const minEnter = secondsToTicks(0.22);
   type Draft = {
-    start: Ticks; end: Ticks; firstEvent: Ticks; lastEvent: Ticks; box: Rect;
-    weight: number; dwellOnly: boolean; scale: number; confidence: number; enter: Ticks; chainedToNext: boolean;
+    start: Ticks;
+    end: Ticks;
+    firstEvent: Ticks;
+    lastEvent: Ticks;
+    box: Rect;
+    weight: number;
+    dwellOnly: boolean;
+    scale: number;
+    confidence: number;
+    enter: Ticks;
+    chainedToNext: boolean;
     /** An event left out right after/before this shot must be seen in full view: no pan across it. */
-    endBy?: Ticks; startAfter?: Ticks;
+    endBy?: Ticks;
+    startAfter?: Ticks;
   };
   const measure = (box: Rect, weight: number, dwellOnly: boolean) => {
     const compact = Math.min(1, 0.01 / Math.max(1e-4, box.w * box.h));
@@ -207,7 +229,18 @@ export function suggestZooms(input: ZoomEngineInput): Omit<ZoomItem, 'id'>[] {
     const dwellOnly = c.kinds.size === 1 && c.kinds.has('dwell');
     const m = measure(c.box, c.weight, dwellOnly);
     if (m.confidence < p.minConfidence || m.scale < p.minUsefulScale) continue;
-    const d: Draft = { start: 0, end: 0, firstEvent: c.first, lastEvent: c.last, box: c.box, weight: c.weight, dwellOnly, ...m, enter: enterD, chainedToNext: false };
+    const d: Draft = {
+      start: 0,
+      end: 0,
+      firstEvent: c.first,
+      lastEvent: c.last,
+      box: c.box,
+      weight: c.weight,
+      dwellOnly,
+      ...m,
+      enter: enterD,
+      chainedToNext: false,
+    };
     natural(d);
     drafts.push(d);
   }
@@ -273,8 +306,14 @@ export function suggestZooms(input: ZoomEngineInput): Omit<ZoomItem, 'id'>[] {
     if (d.end - d.start < p.minHold) continue;
     const exit = d.chainedToNext ? 0 : Math.min(exitD, Math.max(0, d.end - d.lastEvent - secondsToTicks(0.1)));
     out.push({
-      type: 'zoom', recordingId: input.recordingId, start: d.start, end: d.end, origin: 'auto', mode: 'region',
-      center: { x: d.box.x + d.box.w / 2, y: d.box.y + d.box.h / 2 }, scale: Math.round(d.scale * 100) / 100,
+      type: 'zoom',
+      recordingId: input.recordingId,
+      start: d.start,
+      end: d.end,
+      origin: 'auto',
+      mode: 'region',
+      center: { x: d.box.x + d.box.w / 2, y: d.box.y + d.box.h / 2 },
+      scale: Math.round(d.scale * 100) / 100,
       enter: { ...input.defaults.enter, duration: d.enter },
       exit: { ...input.defaults.exit, duration: d.chainedToNext ? input.defaults.exit.duration : exit },
       confidence: Math.round(d.confidence * 100) / 100,

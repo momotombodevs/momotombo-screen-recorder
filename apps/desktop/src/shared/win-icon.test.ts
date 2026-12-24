@@ -15,10 +15,17 @@ function fakeExe(resources: Resource[]): Buffer {
   const types = [...new Set(resources.map((r) => r.type))].sort((a, b) => a - b);
   const dirSize = (n: number) => 16 + 8 * n;
   let cursor = 0;
-  const alloc = (size: number) => { const at = cursor; cursor += size; return at; };
+  const alloc = (size: number) => {
+    const at = cursor;
+    cursor += size;
+    return at;
+  };
   const writeDir = (b: Buffer, at: number, children: { id: number; to: number }[]) => {
     b.writeUInt16LE(children.length, at + 14);
-    children.forEach((c, i) => { b.writeUInt32LE(c.id, at + 16 + 8 * i); b.writeUInt32LE(c.to >>> 0, at + 20 + 8 * i); });
+    children.forEach((c, i) => {
+      b.writeUInt32LE(c.id, at + 16 + 8 * i);
+      b.writeUInt32LE(c.to >>> 0, at + 20 + 8 * i);
+    });
   };
   const rootAt = alloc(dirSize(types.length));
   const typeDirs = types.map((type) => {
@@ -33,8 +40,17 @@ function fakeExe(resources: Resource[]): Buffer {
   });
   const datas = typeDirs.flatMap((t) => t.names).map((n) => ({ ...n, dataAt: alloc(n.r.data.length + 8) }));
   const section = Buffer.alloc(cursor);
-  writeDir(section, rootAt, typeDirs.map((t) => ({ id: t.type, to: 0x80000000 | t.at })));
-  for (const t of typeDirs) writeDir(section, t.at, t.names.map((n) => ({ id: n.r.name, to: 0x80000000 | n.langAt })));
+  writeDir(
+    section,
+    rootAt,
+    typeDirs.map((t) => ({ id: t.type, to: 0x80000000 | t.at })),
+  );
+  for (const t of typeDirs)
+    writeDir(
+      section,
+      t.at,
+      t.names.map((n) => ({ id: n.r.name, to: 0x80000000 | n.langAt })),
+    );
   for (const d of datas) {
     writeDir(section, d.langAt, [{ id: 0x409, to: d.entryAt }]);
     section.writeUInt32LE(SECTION_RVA + d.dataAt, d.entryAt);
@@ -81,11 +97,15 @@ function iconGroup(images: { size: number; id: number; bytes: number }[]): Buffe
 const fakePng = (size: number) => Buffer.from(`png-${size}`);
 
 describe('Windows executable icon', () => {
-  const images = [{ size: 16, id: 1, bytes: 64 }, { size: 256, id: 2, bytes: 128 }];
-  const exe = () => fakeExe([
-    { type: RT_GROUP_ICON, name: 1, data: iconGroup(images) },
-    ...images.map((img) => ({ type: RT_ICON, name: img.id, data: Buffer.alloc(img.bytes, 0xaa) })),
-  ]);
+  const images = [
+    { size: 16, id: 1, bytes: 64 },
+    { size: 256, id: 2, bytes: 128 },
+  ];
+  const exe = () =>
+    fakeExe([
+      { type: RT_GROUP_ICON, name: 1, data: iconGroup(images) },
+      ...images.map((img) => ({ type: RT_ICON, name: img.id, data: Buffer.alloc(img.bytes, 0xaa) })),
+    ]);
 
   it('replaces every image with a PNG of its size and updates the group records', () => {
     const buf = exe();
@@ -108,7 +128,9 @@ describe('Windows executable icon', () => {
 const zip = cached('electron:win32:x64');
 describe.skipIf(!zip || !existsSync(zip))("Electron for Windows executable's icon", () => {
   let exe: Buffer;
-  beforeAll(() => { exe = execFileSync('unzip', ['-p', zip!, 'electron.exe'], { maxBuffer: 512 * 1024 * 1024 }); }, 120_000);
+  beforeAll(() => {
+    exe = execFileSync('unzip', ['-p', zip!, 'electron.exe'], { maxBuffer: 512 * 1024 * 1024 });
+  }, 120_000);
 
   it("fits Momotombo Record's icon in place of Electron's", async () => {
     const { appIcon } = await import('../main/png');

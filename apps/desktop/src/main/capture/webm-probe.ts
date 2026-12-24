@@ -14,9 +14,24 @@ import type { ProbedFile } from './helper-client';
  */
 
 const ID = {
-  Segment: 0x18538067, Info: 0x1549a966, TimecodeScale: 0x2ad7b1, Tracks: 0x1654ae6b, TrackEntry: 0xae,
-  TrackType: 0x83, Video: 0xe0, PixelWidth: 0xb0, PixelHeight: 0xba, Audio: 0xe1, SamplingFrequency: 0xb5,
-  Channels: 0x9f, Cluster: 0x1f43b675, Timecode: 0xe7, SimpleBlock: 0xa3, BlockGroup: 0xa0, Block: 0xa1, Cues: 0x1c53bb6b,
+  Segment: 0x18538067,
+  Info: 0x1549a966,
+  TimecodeScale: 0x2ad7b1,
+  Tracks: 0x1654ae6b,
+  TrackEntry: 0xae,
+  TrackType: 0x83,
+  Video: 0xe0,
+  PixelWidth: 0xb0,
+  PixelHeight: 0xba,
+  Audio: 0xe1,
+  SamplingFrequency: 0xb5,
+  Channels: 0x9f,
+  Cluster: 0x1f43b675,
+  Timecode: 0xe7,
+  SimpleBlock: 0xa3,
+  BlockGroup: 0xa0,
+  Block: 0xa1,
+  Cues: 0x1c53bb6b,
 } as const;
 /** Elements that may hold others (needed to walk into unknown-size elements). */
 const MASTER = new Set<number>([ID.Segment, ID.Info, ID.Tracks, ID.TrackEntry, ID.Video, ID.Audio, ID.Cluster, ID.BlockGroup]);
@@ -25,7 +40,11 @@ const SEGMENT_LEVEL = new Set<number>([ID.Cluster, ID.Info, ID.Tracks, ID.Cues, 
 const HEAD = 512 * 1024;
 const TAIL = 32 * 1024 * 1024;
 
-interface Vint { value: number; length: number; unknown: boolean }
+interface Vint {
+  value: number;
+  length: number;
+  unknown: boolean;
+}
 
 function readVint(b: Uint8Array, at: number, keepMarker: boolean): Vint | null {
   if (at >= b.length) return null;
@@ -102,13 +121,30 @@ class Walker {
 
   private element(b: Uint8Array, id: number, start: number, size: number, end: number, inCluster: boolean): void {
     switch (id) {
-      case ID.TimecodeScale: this.scale = readUint(b, start, size) || this.scale; break;
-      case ID.Timecode: if (inCluster) this.clusterTime = readUint(b, start, size); break;
-      case ID.TrackType: { const t = readUint(b, start, size); if (t === 1) this.info.kind = 'video'; else if (t === 2) this.info.kind = 'audio'; break; }
-      case ID.PixelWidth: this.info.width = readUint(b, start, size); break;
-      case ID.PixelHeight: this.info.height = readUint(b, start, size); break;
-      case ID.SamplingFrequency: this.info.sampleRate = Math.round(readFloat(b, start, size)); break;
-      case ID.Channels: this.info.channels = readUint(b, start, size); break;
+      case ID.TimecodeScale:
+        this.scale = readUint(b, start, size) || this.scale;
+        break;
+      case ID.Timecode:
+        if (inCluster) this.clusterTime = readUint(b, start, size);
+        break;
+      case ID.TrackType: {
+        const t = readUint(b, start, size);
+        if (t === 1) this.info.kind = 'video';
+        else if (t === 2) this.info.kind = 'audio';
+        break;
+      }
+      case ID.PixelWidth:
+        this.info.width = readUint(b, start, size);
+        break;
+      case ID.PixelHeight:
+        this.info.height = readUint(b, start, size);
+        break;
+      case ID.SamplingFrequency:
+        this.info.sampleRate = Math.round(readFloat(b, start, size));
+        break;
+      case ID.Channels:
+        this.info.channels = readUint(b, start, size);
+        break;
       case ID.SimpleBlock:
       case ID.Block: {
         const track = readVint(b, start, false);
@@ -126,7 +162,11 @@ class Walker {
 /** Median spacing of the last blocks: the duration of one block. */
 function blockStep(times: number[]): number {
   const sorted = [...times].sort((x, y) => x - y).slice(-200);
-  const gaps = sorted.slice(1).map((t, i) => t - sorted[i]!).filter((g) => g > 0).sort((x, y) => x - y);
+  const gaps = sorted
+    .slice(1)
+    .map((t, i) => t - sorted[i]!)
+    .filter((g) => g > 0)
+    .sort((x, y) => x - y);
   return gaps.length ? gaps[Math.floor(gaps.length / 2)]! : 0;
 }
 
@@ -203,9 +243,21 @@ export async function probeWebmFolder(dir: string, names: readonly string[]): Pr
   for (const name of names) {
     try {
       const p = await probeWebmFile(join(dir, name));
-      out.push(p
-        ? { name, kind: p.kind, durationMs: p.durationMs, firstMs: p.firstMs, samples: p.blocks, width: p.width, height: p.height, sampleRate: p.sampleRate, channels: p.channels }
-        : { name, error: 'no-blocks' });
+      out.push(
+        p
+          ? {
+              name,
+              kind: p.kind,
+              durationMs: p.durationMs,
+              firstMs: p.firstMs,
+              samples: p.blocks,
+              width: p.width,
+              height: p.height,
+              sampleRate: p.sampleRate,
+              channels: p.channels,
+            }
+          : { name, error: 'no-blocks' },
+      );
     } catch (e) {
       out.push({ name, error: (e as NodeJS.ErrnoException).code ?? 'read' });
     }

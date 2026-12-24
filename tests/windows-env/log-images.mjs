@@ -40,7 +40,10 @@ export function parseImages(text) {
   for (const [name, e] of seen) {
     const missing = [];
     for (let i = 1; i <= e.n; i++) if (!e.parts.has(i)) missing.push(i);
-    if (missing.length) { out.set(name, { error: `missing parts: ${missing.join(', ')} / ${e.n}` }); continue; }
+    if (missing.length) {
+      out.set(name, { error: `missing parts: ${missing.join(', ')} / ${e.n}` });
+      continue;
+    }
     out.set(name, { bytes: Buffer.from([...Array(e.n)].map((_, i) => e.parts.get(i + 1)).join(''), 'base64') });
   }
   return out;
@@ -48,14 +51,24 @@ export function parseImages(text) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [src, dir] = process.argv.slice(2);
-  if (!src || !dir) { console.error('usage: node tests/windows-env/log-images.mjs <run.log|-> <folder>'); process.exit(2); }
+  if (!src || !dir) {
+    console.error('usage: node tests/windows-env/log-images.mjs <run.log|-> <folder>');
+    process.exit(2);
+  }
   const text = readFileSync(src === '-' ? 0 : src, 'utf8');
   const pics = parseImages(text);
-  if (!pics.size) { console.log('no images in the log'); process.exit(1); }
+  if (!pics.size) {
+    console.log('no images in the log');
+    process.exit(1);
+  }
   mkdirSync(dir, { recursive: true });
   let bad = 0;
   for (const [name, p] of pics) {
-    if (p.error) { bad++; console.log(`✗ ${name}: ${p.error}`); continue; }
+    if (p.error) {
+      bad++;
+      console.log(`✗ ${name}: ${p.error}`);
+      continue;
+    }
     const ok = p.bytes[0] === 0xff && p.bytes[1] === 0xd8;
     const file = join(dir, `${name}.jpg`);
     writeFileSync(file, p.bytes);

@@ -1,40 +1,22 @@
-import { EventEmitter } from "node:events";
-import { appendFileSync } from "node:fs";
-import { open, readFile, type FileHandle } from "node:fs/promises";
-import { join } from "node:path";
-import {
-  desktopCapturer,
-  screen,
-  type BrowserWindow,
-  type WebContents,
-} from "electron";
-import type { MediaSource, SourceKind } from "@momotombo/project-model";
-import { msToTicks } from "@momotombo/timing";
-import { displayAspectFor } from "../../shared/display-frame";
-import { trackSpan } from "../../shared/track-start";
-import type { BackendInfo } from "@momotombo/protocol";
-import type { ProbedFile } from "./helper-client";
-import { removeQuiet } from "../fsutil";
-import { tm } from "../settings";
-import { BoundsTimeline, CursorTracker } from "./cursor-tracker";
-import {
-  InputHelper,
-  inputHelperArgs,
-  inputHelperAvailable,
-  inputHelperPath,
-  windowIdOf,
-  type PointerEvent,
-  type WindowBoundsEvent,
-} from "./input-helper";
-import { parseSessionLog, SESSION_FILE } from "./recovery";
-import { nowMs, SessionClock } from "./session-clock";
-import {
-  RecorderCrash,
-  type BackendResult,
-  type BackendStartArgs,
-  type CaptureBackend,
-} from "./types";
-import { probeWebmFolder } from "./webm-probe";
+import { EventEmitter } from 'node:events';
+import { appendFileSync } from 'node:fs';
+import { open, readFile, type FileHandle } from 'node:fs/promises';
+import { join } from 'node:path';
+import { desktopCapturer, screen, type BrowserWindow, type WebContents } from 'electron';
+import type { MediaSource, SourceKind } from '@momotombo/project-model';
+import { msToTicks } from '@momotombo/timing';
+import { displayAspectFor } from '../../shared/display-frame';
+import { trackSpan } from '../../shared/track-start';
+import type { BackendInfo } from '@momotombo/protocol';
+import type { ProbedFile } from './helper-client';
+import { removeQuiet } from '../fsutil';
+import { tm } from '../settings';
+import { BoundsTimeline, CursorTracker } from './cursor-tracker';
+import { InputHelper, inputHelperArgs, inputHelperAvailable, inputHelperPath, windowIdOf, type PointerEvent, type WindowBoundsEvent } from './input-helper';
+import { parseSessionLog, SESSION_FILE } from './recovery';
+import { nowMs, SessionClock } from './session-clock';
+import { RecorderCrash, type BackendResult, type BackendStartArgs, type CaptureBackend } from './types';
+import { probeWebmFolder } from './webm-probe';
 
 interface OpenFile {
   kind: SourceKind;
@@ -63,15 +45,15 @@ type TrackMeta = {
 };
 
 const EXT: Record<string, string> = {
-  mp4: "mp4",
-  webm: "webm",
-  "x-matroska": "mkv",
+  mp4: 'mp4',
+  webm: 'webm',
+  'x-matroska': 'mkv',
 };
 
 function extFor(mime: string, kind: SourceKind): string {
-  const sub = mime.split(";")[0]!.split("/")[1] ?? "webm";
-  const e = EXT[sub] ?? "webm";
-  if (kind === "mic" || kind === "system") return e === "mp4" ? "m4a" : "weba";
+  const sub = mime.split(';')[0]!.split('/')[1] ?? 'webm';
+  const e = EXT[sub] ?? 'webm';
+  if (kind === 'mic' || kind === 'system') return e === 'mp4' ? 'm4a' : 'weba';
   return e;
 }
 
@@ -85,12 +67,12 @@ function extFor(mime: string, kind: SourceKind): string {
  */
 export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
   readonly info: BackendInfo = {
-    id: "web",
+    id: 'web',
     available: true,
     capabilities: {
       separateCursor: false,
       clicks: inputHelperAvailable(),
-      systemAudio: process.platform === "win32",
+      systemAudio: process.platform === 'win32',
       pause: true,
     },
   };
@@ -130,9 +112,7 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
   }
 
   owns(sender: WebContents): boolean {
-    return (
-      !!this.win && !this.win.isDestroyed() && sender === this.win.webContents
-    );
+    return !!this.win && !this.win.isDestroyed() && sender === this.win.webContents;
   }
 
   prepare(args: BackendStartArgs): Promise<void> {
@@ -150,61 +130,45 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
     this.markers = [];
     await this.startInput(args);
     const sources = await desktopCapturer.getSources({
-      types: ["screen", "window"],
+      types: ['screen', 'window'],
       thumbnailSize: { width: 0, height: 0 },
     });
     const src = sources.find((s) => s.id === args.config.target.sourceId);
-    if (!src) throw new Error(tm("La fuente seleccionada ya no está disponible."));
+    if (!src) throw new Error(tm('La fuente seleccionada ya no está disponible.'));
     const win = this.createWindow();
     this.win = win;
-    const loopback = args.config.systemAudio && process.platform === "win32";
+    const loopback = args.config.systemAudio && process.platform === 'win32';
     win.webContents.session.setDisplayMediaRequestHandler((_req, cb) => {
-      cb(loopback ? { video: src, audio: "loopback" } : { video: src });
+      cb(loopback ? { video: src, audio: 'loopback' } : { video: src });
     });
     let gone: ((e: Error) => void) | null = null;
-    win.webContents.on("render-process-gone", (_e, details) => {
+    win.webContents.on('render-process-gone', (_e, details) => {
       const err = new RecorderCrash(`capture window gone: ${details.reason}`);
       if (gone) gone(err);
       else this.onGone(win, err);
     });
     const loaded = new Promise<void>((resolve, reject) => {
       gone = reject;
-      win.webContents.once("did-finish-load", () => resolve());
-      win.webContents.on(
-        "did-fail-load",
-        (_e, code, description, _url, isMainFrame) => {
-          if (isMainFrame)
-            reject(
-              new Error(
-                `capture window failed to load: ${description} (${code})`,
-              ),
-            );
-        },
-      );
+      win.webContents.once('did-finish-load', () => resolve());
+      win.webContents.on('did-fail-load', (_e, code, description, _url, isMainFrame) => {
+        if (isMainFrame) reject(new Error(`capture window failed to load: ${description} (${code})`));
+      });
     });
     try {
-      await withTimeout(
-        loaded,
-        20_000,
-        tm("No se pudo preparar la cámara o el micrófono (tiempo agotado)."),
-      );
+      await withTimeout(loaded, 20_000, tm('No se pudo preparar la cámara o el micrófono (tiempo agotado).'));
     } finally {
       gone = null;
     }
     const ready = new Promise<void>((resolve, reject) => {
       this.readyWaiter = { resolve, reject };
     });
-    win.webContents.send("cw:prepare", {
+    win.webContents.send('cw:prepare', {
       config: args.config,
       pixelWidth: Math.round(args.displayBounds.w * args.scaleFactor),
       pixelHeight: Math.round(args.displayBounds.h * args.scaleFactor),
       systemAudio: loopback,
     });
-    await withTimeout(
-      ready,
-      20_000,
-      tm("No se pudo preparar la cámara o el micrófono (tiempo agotado)."),
-    );
+    await withTimeout(ready, 20_000, tm('No se pudo preparar la cámara o el micrófono (tiempo agotado).'));
   }
 
   /**
@@ -216,29 +180,21 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
     this.windowArea = null;
     await this.stopInput();
     const t = args.config.target;
-    const windowId = t.kind === "window" ? windowIdOf(t.sourceId) : null;
-    if ((t.kind === "window" && windowId === null) || !inputHelperAvailable())
-      return;
-    const win32 = process.platform === "win32";
-    const input = new InputHelper(
-      inputHelperPath(),
-      undefined,
-      inputHelperArgs(windowId),
-    );
-    input.on("event", (ev: PointerEvent) => {
+    const windowId = t.kind === 'window' ? windowIdOf(t.sourceId) : null;
+    if ((t.kind === 'window' && windowId === null) || !inputHelperAvailable()) return;
+    const win32 = process.platform === 'win32';
+    const input = new InputHelper(inputHelperPath(), undefined, inputHelperArgs(windowId));
+    input.on('event', (ev: PointerEvent) => {
       // Before the clock starts there is no tracker; clicks during a pause are not part of the recording.
-      if (!this.tracker || this.clock.paused || ev.atMs < this.clock.startedAt)
-        return;
+      if (!this.tracker || this.clock.paused || ev.atMs < this.clock.startedAt) return;
       // Windows reports physical pixels; the tracker works in Electron's screen coordinates.
-      const p = win32
-        ? screen.screenToDipPoint({ x: ev.gx, y: ev.gy })
-        : { x: ev.gx, y: ev.gy };
+      const p = win32 ? screen.screenToDipPoint({ x: ev.gx, y: ev.gy }) : { x: ev.gx, y: ev.gy };
       this.tracker.writeInput({ ...ev, gx: p.x, gy: p.y });
     });
     if (windowId !== null) {
       const area = new BoundsTimeline();
       this.windowArea = area;
-      input.on("window", (ev: WindowBoundsEvent) => {
+      input.on('window', (ev: WindowBoundsEvent) => {
         const b = ev.bounds;
         const r = win32
           ? screen.screenToDipRect(null, {
@@ -268,37 +224,28 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
     const started = new Promise<number>((resolve, reject) => {
       this.startedWaiter = { resolve, reject };
     });
-    this.win?.webContents.send("cw:go");
-    const startedAt = await withTimeout(
-      started,
-      15_000,
-      tm("No se pudo iniciar la grabación (tiempo agotado)."),
-    );
+    this.win?.webContents.send('cw:go');
+    const startedAt = await withTimeout(started, 15_000, tm('No se pudo iniciar la grabación (tiempo agotado).'));
     this.clock.start(startedAt);
     this.recording = true;
     const t = args.config.target;
     // A window is followed through the helper's reports; without them its cursor log cannot be placed.
-    const area =
-      t.kind !== "window"
-        ? new BoundsTimeline(args.targetBounds)
-        : this.input && this.windowArea?.known
-          ? this.windowArea
-          : null;
+    const area = t.kind !== 'window' ? new BoundsTimeline(args.targetBounds) : this.input && this.windowArea?.known ? this.windowArea : null;
     if (area) {
       this.tracker = new CursorTracker(this.clock, area);
-      this.tracker.start(join(args.outDir, "cursor.jsonl"));
+      this.tracker.start(join(args.outDir, 'cursor.jsonl'));
     }
     this.sessionLog = join(args.outDir, SESSION_FILE);
     const crop = cropOf(args);
     this.log({
-      e: "session",
+      e: 'session',
       startedAtMs: startedAt,
       pid: process.pid,
-      cursor: area ? "cursor.jsonl" : null,
+      cursor: area ? 'cursor.jsonl' : null,
       clicks: this.clicksRecorded && !!area,
       meta: {
         recordingId: args.recordingId,
-        backend: "web",
+        backend: 'web',
         target: {
           kind: t.kind,
           label: t.label,
@@ -326,12 +273,11 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
     f.logged = true;
     const m = f.first;
     this.log({
-      e: "track",
+      e: 'track',
       kind: f.kind,
       name: f.name,
-      mime: f.mime.split(";")[0]!,
-      startOffsetMs: trackSpan(m.firstFrameMs, this.clock.startedAt, 0)
-        .startOffsetMs,
+      mime: f.mime.split(';')[0]!,
+      startOffsetMs: trackSpan(m.firstFrameMs, this.clock.startedAt, 0).startOffsetMs,
       width: m.width,
       height: m.height,
       ...this.shapeOf(f.kind, m),
@@ -346,27 +292,20 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
    * (shared/display-frame.ts); empty otherwise. The capture window has already asked the
    * browser again; what remains is drawn with the display's shape instead of being refused.
    */
-  private shapeOf(
-    kind: SourceKind,
-    m: { width?: number; height?: number },
-  ): { displayAspect?: number } {
-    if (kind !== "screen" || !this.args) return {};
+  private shapeOf(kind: SourceKind, m: { width?: number; height?: number }): { displayAspect?: number } {
+    if (kind !== 'screen' || !this.args) return {};
     const b = this.args.displayBounds;
-    const displayAspect = displayAspectFor(
-      this.args.config.target.kind,
-      { width: b.w, height: b.h },
-      { width: m.width, height: m.height },
-    );
+    const displayAspect = displayAspectFor(this.args.config.target.kind, { width: b.w, height: b.h }, { width: m.width, height: m.height });
     return displayAspect ? { displayAspect } : {};
   }
 
   // ─── Messages from the capture window ─────────────────────────────────────
 
   async onOpen(kind: SourceKind, mime: string): Promise<string> {
-    if (!this.args) throw new Error("No session");
+    if (!this.args) throw new Error('No session');
     const name = `${kind}.${extFor(mime, kind)}`;
     const path = join(this.args.outDir, name);
-    const fh = await open(path, "w");
+    const fh = await open(path, 'w');
     const handle = `h${++this.seq}`;
     this.files.set(handle, {
       kind,
@@ -382,7 +321,7 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
 
   onChunk(handle: string, data: Uint8Array, first?: TrackMeta): Promise<void> {
     const f = this.files.get(handle);
-    if (!f) return Promise.reject(new Error("Unknown file"));
+    if (!f) return Promise.reject(new Error('Unknown file'));
     if (f.failed) return Promise.reject(f.failed);
     if (first && !f.first) f.first = first;
     const write = f.queue.then(async () => {
@@ -394,16 +333,13 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
     f.queue = write.catch((e: Error) => {
       if (f.failed) return;
       f.failed = e;
-      if (this.recording) this.emit("error", e);
+      if (this.recording) this.emit('error', e);
       if (this.allClosed()) this.closedWaiter?.();
     });
     return write;
   }
 
-  async onClose(
-    handle: string,
-    meta: NonNullable<OpenFile["meta"]>,
-  ): Promise<void> {
+  async onClose(handle: string, meta: NonNullable<OpenFile['meta']>): Promise<void> {
     const f = this.files.get(handle);
     if (!f) return;
     f.meta = meta;
@@ -451,7 +387,7 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
     }
     if (!this.recording) return;
     this.recording = false;
-    void this.release().then(() => this.emit("crashed", err));
+    void this.release().then(() => this.emit('crashed', err));
   }
 
   private async release(): Promise<void> {
@@ -466,9 +402,7 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
   }
 
   async probe(dir: string): Promise<ProbedFile[]> {
-    const log = parseSessionLog(
-      await readFile(join(dir, SESSION_FILE), "utf8"),
-    );
+    const log = parseSessionLog(await readFile(join(dir, SESSION_FILE), 'utf8'));
     return probeWebmFolder(dir, log?.tracks.map((t) => t.name) ?? []);
   }
 
@@ -479,7 +413,7 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
 
   /** The capture window could not open a device that another view (the preview) holds. */
   onBusy(): void {
-    this.emit("releaseDevices");
+    this.emit('releaseDevices');
   }
 
   onStarted(startedAtMs: number): void {
@@ -495,11 +429,11 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
     } else if (this.startedWaiter) {
       this.startedWaiter.reject(err);
       this.startedWaiter = null;
-    } else this.emit("error", err);
+    } else this.emit('error', err);
   }
 
   onLevel(mic: number, peak: number): void {
-    this.emit("level", mic, peak);
+    this.emit('level', mic, peak);
   }
 
   // ─── Control ──────────────────────────────────────────────────────────────
@@ -507,44 +441,35 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
   async pause(): Promise<void> {
     const at = nowMs();
     this.clock.pause(at);
-    this.win?.webContents.send("cw:pause");
-    this.log({ e: "pause", t: this.clock.ticks(at), atMs: at });
+    this.win?.webContents.send('cw:pause');
+    this.log({ e: 'pause', t: this.clock.ticks(at), atMs: at });
   }
 
   async resume(): Promise<void> {
     const at = nowMs();
     this.clock.resume(at);
-    this.win?.webContents.send("cw:resume");
-    this.log({ e: "resume", t: this.clock.ticks(at), atMs: at });
+    this.win?.webContents.send('cw:resume');
+    this.log({ e: 'resume', t: this.clock.ticks(at), atMs: at });
   }
 
   mark(): void {
     const t = this.clock.ticks();
     this.markers.push(t);
     this.tracker?.writeMarker(t);
-    this.log({ e: "mark", t });
+    this.log({ e: 'mark', t });
   }
 
   async stop(): Promise<BackendResult> {
     const args = this.args;
-    if (!args) throw new Error("No session");
+    if (!args) throw new Error('No session');
     const durationMs = this.clock.elapsedMs();
     this.recording = false;
     const allClosed = new Promise<void>((res) => {
       this.closedWaiter = res;
-      if (
-        (this.files.size > 0 && this.allClosed()) ||
-        !this.win ||
-        this.win.isDestroyed()
-      )
-        res();
+      if ((this.files.size > 0 && this.allClosed()) || !this.win || this.win.isDestroyed()) res();
     });
-    this.win?.webContents.send("cw:stop");
-    await withTimeout(
-      allClosed,
-      20_000,
-      tm("No se pudieron cerrar los archivos de la grabación."),
-    ).catch((e) => this.emit("error", e));
+    this.win?.webContents.send('cw:stop');
+    await withTimeout(allClosed, 20_000, tm('No se pudieron cerrar los archivos de la grabación.')).catch((e) => this.emit('error', e));
     this.closedWaiter = null;
     await this.closeFiles();
     await this.stopInput();
@@ -563,7 +488,7 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
       sources[f.kind] = {
         kind: f.kind,
         file: rel(f.name),
-        mime: f.mime.split(";")[0]!,
+        mime: f.mime.split(';')[0]!,
         width: m.width,
         height: m.height,
         ...this.shapeOf(f.kind, m),
@@ -577,14 +502,14 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
     this.files.clear();
     const t = args.config.target;
     const crop = cropOf(args);
-    this.log({ e: "end", durationMs });
+    this.log({ e: 'end', durationMs });
     this.sessionLog = null;
     return {
       sources,
-      cursorFile: cursorLogged ? rel("cursor.jsonl") : undefined,
+      cursorFile: cursorLogged ? rel('cursor.jsonl') : undefined,
       durationTicks: msToTicks(durationMs),
       capture: {
-        backend: "web",
+        backend: 'web',
         target: {
           kind: t.kind,
           label: t.label,
@@ -601,9 +526,9 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
 
   async cancel(): Promise<void> {
     this.recording = false;
-    this.log({ e: "cancelled" });
+    this.log({ e: 'cancelled' });
     this.sessionLog = null;
-    this.win?.webContents.send("cw:stop");
+    this.win?.webContents.send('cw:stop');
     await new Promise((r) => setTimeout(r, 300));
     await this.stopInput();
     await this.tracker?.stop();
@@ -626,11 +551,9 @@ export class WebCaptureBackend extends EventEmitter implements CaptureBackend {
 }
 
 /** Region recordings record the whole display; the region is a crop of it (normalized). */
-function cropOf(
-  args: BackendStartArgs,
-): { x: number; y: number; w: number; h: number } | undefined {
+function cropOf(args: BackendStartArgs): { x: number; y: number; w: number; h: number } | undefined {
   const t = args.config.target;
-  return t.kind === "region" && t.region
+  return t.kind === 'region' && t.region
     ? {
         x: t.region.x / args.displayBounds.w,
         y: t.region.y / args.displayBounds.h,
@@ -640,11 +563,7 @@ function cropOf(
     : undefined;
 }
 
-function withTimeout<T>(
-  p: Promise<T>,
-  ms: number,
-  message: string,
-): Promise<T> {
+function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const t = setTimeout(() => reject(new Error(message)), ms);
     p.then(

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks as sec } from '@momotombo/timing';
-import {
-  frameGeometry, presetTransition, viewToViewport, zoomViewAt, type CursorTrack, type ZoomItem,
-} from '@momotombo/project-model';
+import { frameGeometry, presetTransition, viewToViewport, zoomViewAt, type CursorTrack, type ZoomItem } from '@momotombo/project-model';
 import { combineNoSuggestionReasons, interestEvents, suggestZooms, whyNoSuggestions, type ZoomEngineInput } from './index';
 
 const defaults = { scale: 1.8, enter: presetTransition('smooth'), exit: presetTransition('smooth') };
@@ -20,7 +18,9 @@ function session(targets: { t: number; x: number; y: number }[], duration = 30):
       const u = (s - travelStart) / (g.t - travelStart);
       track.samples.push({ t: sec(s), x: x + (g.x - x) * u, y: y + (g.y - y) * u });
     }
-    x = g.x; y = g.y; t = g.t;
+    x = g.x;
+    y = g.y;
+    t = g.t;
     track.clicks.push({ t: sec(g.t), x, y, button: 'left', kind: 'down' });
     track.clicks.push({ t: sec(g.t + 0.08), x, y, button: 'left', kind: 'up' });
   }
@@ -33,11 +33,26 @@ function input(track: CursorTrack, extra: Partial<ZoomEngineInput> = {}): ZoomEn
 }
 
 const asItems = (s: ReturnType<typeof suggestZooms>): ZoomItem[] => s.map((z, i) => ({ ...z, id: `z${i}` }));
-const geom = frameGeometry(1920, 1200, { padding: 0, radius: 0, shadow: { opacity: 0, blur: 0, offsetY: 0 }, border: { width: 0, color: '#fff' }, aspectMode: 'source', area: { x: 0, y: 0, w: 1, h: 1 } }, 1.6);
+const geom = frameGeometry(
+  1920,
+  1200,
+  {
+    padding: 0,
+    radius: 0,
+    shadow: { opacity: 0, blur: 0, offsetY: 0 },
+    border: { width: 0, color: '#fff' },
+    aspectMode: 'source',
+    area: { x: 0, y: 0, w: 1, h: 1 },
+  },
+  1.6,
+);
 
 describe('zoom engine', () => {
   it('reproduces the brief: zoom at 0:05, pan at 0:09, back to full by 0:15', () => {
-    const track = session([{ t: 5, x: 0.2, y: 0.3 }, { t: 9, x: 0.72, y: 0.62 }]);
+    const track = session([
+      { t: 5, x: 0.2, y: 0.3 },
+      { t: 9, x: 0.72, y: 0.62 },
+    ]);
     const items = asItems(suggestZooms(input(track)));
     expect(items).toHaveLength(2);
     expect(items[0]!.end).toBe(items[1]!.start); // chained → pan, no zoom-out between
@@ -49,7 +64,7 @@ describe('zoom engine', () => {
 
   it('keeps every clicked target inside the inner 80 % of the view (property test)', () => {
     let seed = 7;
-    const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const r = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     for (let n = 0; n < 60; n++) {
       const targets: { t: number; x: number; y: number }[] = [];
       let t = 1.5;
@@ -76,7 +91,10 @@ describe('zoom engine', () => {
   });
 
   it('works without click data (dwell-only, e.g. Wayland)', () => {
-    const track = session([{ t: 6, x: 0.3, y: 0.4 }, { t: 14, x: 0.8, y: 0.2 }]);
+    const track = session([
+      { t: 6, x: 0.3, y: 0.4 },
+      { t: 14, x: 0.8, y: 0.2 },
+    ]);
     const noClicks = { ...track, clicks: [] };
     const events = interestEvents(input(noClicks, { hasClicks: false }));
     expect(events.every((e) => e.kind === 'dwell')).toBe(true);
@@ -84,7 +102,12 @@ describe('zoom engine', () => {
   });
 
   it('is deterministic and respects sensitivity', () => {
-    const track = session([{ t: 3, x: 0.2, y: 0.2 }, { t: 4, x: 0.25, y: 0.22 }, { t: 12, x: 0.8, y: 0.8 }, { t: 20, x: 0.5, y: 0.1 }]);
+    const track = session([
+      { t: 3, x: 0.2, y: 0.2 },
+      { t: 4, x: 0.25, y: 0.22 },
+      { t: 12, x: 0.8, y: 0.8 },
+      { t: 20, x: 0.5, y: 0.1 },
+    ]);
     expect(suggestZooms(input(track))).toEqual(suggestZooms(input(track)));
     const low = suggestZooms(input(track, { sensitivity: 'low' }));
     const high = suggestZooms(input(track, { sensitivity: 'high' }));
@@ -95,8 +118,12 @@ describe('zoom engine', () => {
     // Click times and positions from a real recording of the synthetic test pattern
     // (2026-10-17): five clicks form one wide group, a sixth follows 0.5 s later.
     const clicks = [
-      { t: 7.806, x: 0.233, y: 0.437 }, { t: 8.452, x: 0.534, y: 0.446 }, { t: 9.353, x: 0.771, y: 0.433 },
-      { t: 10.088, x: 0.219, y: 0.737 }, { t: 10.797, x: 0.507, y: 0.738 }, { t: 11.289, x: 0.819, y: 0.699 },
+      { t: 7.806, x: 0.233, y: 0.437 },
+      { t: 8.452, x: 0.534, y: 0.446 },
+      { t: 9.353, x: 0.771, y: 0.433 },
+      { t: 10.088, x: 0.219, y: 0.737 },
+      { t: 10.797, x: 0.507, y: 0.738 },
+      { t: 11.289, x: 0.819, y: 0.699 },
     ];
     const items = asItems(suggestZooms(input(session(clicks, 16), { duration: sec(16) })));
     const group = items.find((z) => z.start <= sec(7.806) && z.end >= sec(10.797));
@@ -125,7 +152,11 @@ describe('whyNoSuggestions', () => {
 
   it('says the pointer was outside the recorded area (another screen was recorded)', () => {
     // The real case: x between 1.16 and 1.57 the whole time, clicks included.
-    const track = session([{ t: 2, x: 1.2, y: 0.5 }, { t: 5, x: 1.5, y: 0.8 }, { t: 8, x: 1.3, y: 1.1 }]);
+    const track = session([
+      { t: 2, x: 1.2, y: 0.5 },
+      { t: 5, x: 1.5, y: 0.8 },
+      { t: 8, x: 1.3, y: 1.1 },
+    ]);
     for (const s of track.samples) s.x = 1.16 + (s.x % 0.41);
     expect(suggestZooms(input(track))).toHaveLength(0);
     expect(whyNoSuggestions(track, true)).toBe('outside');

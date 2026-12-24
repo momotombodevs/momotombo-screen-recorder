@@ -78,7 +78,11 @@ export class CursorTracker {
   private readonly pointer: () => { x: number; y: number };
   private readonly now: () => number;
 
-  constructor(private readonly clock: SessionClock, private readonly area: BoundsTimeline, opts: CursorTrackerOptions = {}) {
+  constructor(
+    private readonly clock: SessionClock,
+    private readonly area: BoundsTimeline,
+    opts: CursorTrackerOptions = {},
+  ) {
     this.hz = opts.hz ?? 60;
     this.pointer = opts.pointer ?? (() => screen.getCursorScreenPoint());
     this.now = opts.now ?? nowMs;
@@ -87,7 +91,9 @@ export class CursorTracker {
   /** A log that cannot be written (disk full, folder gone) is dropped; the recording itself goes on. */
   start(file: string): void {
     const out = createWriteStream(file, { flags: 'w' });
-    out.on('error', () => { if (this.out === out) this.out = null; });
+    out.on('error', () => {
+      if (this.out === out) this.out = null;
+    });
     this.out = out;
     this.timer = setInterval(() => this.sample(), 1000 / this.hz);
   }

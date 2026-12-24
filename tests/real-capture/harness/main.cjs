@@ -41,37 +41,59 @@ async function recoverLikeTheApp(store, sc, project, recordingId, out) {
   const entries = [];
   for (const { id, dir } of await store.entries()) entries.push({ id, dir, recordingIds: new Set(Object.keys((await store.read(id)).recordings)) });
   const errors = [];
-  const results = await recoverAbandoned(entries, {
-    probe: (dir) => probeFiles(cfg.helper, dir),
-    hasRecording: async (p, id) => id in (await store.read(p)).recordings,
-    appendRecording: (p, rec) => store.appendRecording(p, rec),
-    platform: `${process.platform}-${process.arch}`,
-    fallbackLabel: 'Recovered recording',
-  }, (dir, e) => errors.push(`${dir}: ${e.message}`));
+  const results = await recoverAbandoned(
+    entries,
+    {
+      probe: (dir) => probeFiles(cfg.helper, dir),
+      hasRecording: async (p, id) => id in (await store.read(p)).recordings,
+      appendRecording: (p, rec) => store.appendRecording(p, rec),
+      platform: `${process.platform}-${process.arch}`,
+      fallbackLabel: 'Recovered recording',
+    },
+    (dir, e) => errors.push(`${dir}: ${e.message}`),
+  );
   const ms = Date.now() - t;
   const saved = await store.read(project.id); // parsed and validated like the editor does
   const recording = saved.recordings[recordingId] ?? null;
   // A second start must not add it again (even when the folder is looked at once more).
   const again = await recoverAbandoned([{ id: project.id, dir: project.dir, recordingIds: new Set() }], {
-    probe: (dir) => probeFiles(cfg.helper, dir), hasRecording: async (p, id) => id in (await store.read(p)).recordings,
-    appendRecording: (p, rec) => store.appendRecording(p, rec), platform: `${process.platform}-${process.arch}`,
+    probe: (dir) => probeFiles(cfg.helper, dir),
+    hasRecording: async (p, id) => id in (await store.read(p)).recordings,
+    appendRecording: (p, rec) => store.appendRecording(p, rec),
+    platform: `${process.platform}-${process.arch}`,
   });
   if (recording) {
     // Same shape as a normal stop writes, so `MOMOTOMBO_REAL_RECORDING_DIR=<dir> pnpm smoke` can open it.
     const { platform, ...capture } = recording.capture;
-    fs.writeFileSync(path.join(out, 'recording.json'), JSON.stringify({ sources: recording.sources, cursorFile: recording.cursorFile, durationTicks: recording.duration, capture, markers: recording.markers }, null, 1));
+    fs.writeFileSync(
+      path.join(out, 'recording.json'),
+      JSON.stringify(
+        { sources: recording.sources, cursorFile: recording.cursorFile, durationTicks: recording.duration, capture, markers: recording.markers },
+        null,
+        1,
+      ),
+    );
   }
   return {
-    ms, results, errors, again: again.map((r) => r.status === 'skipped' ? r.reason : r.status),
-    projectFile: path.join(project.dir, 'project.json'), recordingsInProject: Object.keys(saved.recordings).length,
+    ms,
+    results,
+    errors,
+    again: again.map((r) => (r.status === 'skipped' ? r.reason : r.status)),
+    projectFile: path.join(project.dir, 'project.json'),
+    recordingsInProject: Object.keys(saved.recordings).length,
     segments: saved.sequence.segments.filter((s) => s.recordingId === recordingId).map((s) => ({ start: s.sourceStart, end: s.sourceEnd })),
-    recording, session: parseSessionLog(fs.readFileSync(path.join(out, SESSION_FILE), 'utf8')), probed: await probeFiles(cfg.helper, out),
+    recording,
+    session: parseSessionLog(fs.readFileSync(path.join(out, SESSION_FILE), 'utf8')),
+    probed: await probeFiles(cfg.helper, out),
   };
 }
 
 async function scenario(sc, win) {
   // Scenarios that test recovery record into a real project folder, like the app does.
-  let store = null, project = null, recordingId = sc.name, out = path.join(cfg.out, sc.name);
+  let store = null,
+    project = null,
+    recordingId = sc.name,
+    out = path.join(cfg.out, sc.name);
   if (sc.recover) {
     store = new ProjectStore(path.join(cfg.out, 'projects'));
     await store.init();
@@ -86,28 +108,67 @@ async function scenario(sc, win) {
   const isWindow = sc.target === 'window';
   const target = isWindow
     ? { kind: 'window', sourceId: win.getMediaSourceId(), label: 'Momotombo Test Pattern' }
-    : { kind: 'region', sourceId: `screen:${d.id}:0`, displayId: String(d.id), label: 'Test region', region: { x: b.x - d.bounds.x, y: b.y - d.bounds.y, w: b.width, h: b.height } };
+    : {
+        kind: 'region',
+        sourceId: `screen:${d.id}:0`,
+        displayId: String(d.id),
+        label: 'Test region',
+        region: { x: b.x - d.bounds.x, y: b.y - d.bounds.y, w: b.width, h: b.height },
+      };
   const targetBounds = isWindow ? { x: b.x, y: b.y, w: b.width, h: b.height } : { x: b.x, y: b.y, w: b.width, h: b.height };
   const args = {
     config: {
-      target, cameraDeviceId: sc.camera ? 'default' : null, cameraLabel: null, micDeviceId: sc.mic ? 'default' : null, micLabel: null,
-      systemAudio: !!sc.systemAudio, fps: sc.fps, quality: sc.quality, countdown: 0, backend: 'native',
+      target,
+      cameraDeviceId: sc.camera ? 'default' : null,
+      cameraLabel: null,
+      micDeviceId: sc.mic ? 'default' : null,
+      micLabel: null,
+      systemAudio: !!sc.systemAudio,
+      fps: sc.fps,
+      quality: sc.quality,
+      countdown: 0,
+      backend: 'native',
     },
-    outDir: out, recordingId, targetBounds, displayBounds, scaleFactor: d.scaleFactor,
+    outDir: out,
+    recordingId,
+    targetBounds,
+    displayBounds,
+    scaleFactor: d.scaleFactor,
   };
   const cmd = prepareCommand(args, process.pid);
   cmd.excludePid = null; // the pattern is our own window and must be recorded
   // The test tone comes from this app; without this, system audio would rightly leave it out.
   if (sc.excludeOwnAudio === false) cmd.excludeOwnAudio = false;
-  const r = { name: sc.name, excludeOwnAudio: sc.excludeOwnAudio, target: sc.target, fps: sc.fps, quality: sc.quality, camera: !!sc.camera, mic: !!sc.mic, systemAudio: !!sc.systemAudio,
-    windowBounds: b, display: { id: d.id, bounds: displayBounds, scaleFactor: d.scaleFactor }, out, timings: {}, events: [], usage: [], statuses: 0, maxDropped: 0 };
+  const r = {
+    name: sc.name,
+    excludeOwnAudio: sc.excludeOwnAudio,
+    target: sc.target,
+    fps: sc.fps,
+    quality: sc.quality,
+    camera: !!sc.camera,
+    mic: !!sc.mic,
+    systemAudio: !!sc.systemAudio,
+    windowBounds: b,
+    display: { id: d.id, bounds: displayBounds, scaleFactor: d.scaleFactor },
+    out,
+    timings: {},
+    events: [],
+    usage: [],
+    statuses: 0,
+    maxDropped: 0,
+  };
   const c = new HelperClient(cfg.helper);
   c.on('message', (m) => {
-    if (m.type === 'status') { r.statuses++; r.maxDropped = Math.max(r.maxDropped, m.dropped); r.lastMicLevel = m.micLevel; }
-    else r.events.push({ ...m, atMs: Date.now() });
+    if (m.type === 'status') {
+      r.statuses++;
+      r.maxDropped = Math.max(r.maxDropped, m.dropped);
+      r.lastMicLevel = m.micLevel;
+    } else r.events.push({ ...m, atMs: Date.now() });
   });
   let exited = null;
-  c.on('exit', (code) => { exited = code; });
+  c.on('exit', (code) => {
+    exited = code;
+  });
   const t0 = Date.now();
   try {
     r.hello = await c.open();
@@ -123,17 +184,28 @@ async function scenario(sc, win) {
     r.timings.goMs = Date.now() - t1;
     r.patternFrom = pattern.length;
     const pid = c.pid;
-    const usageTimer = setInterval(async () => { const u = pid && (await sample(pid)); if (u) r.usage.push({ t: Date.now() - t1, ...u }); }, 1000);
+    const usageTimer = setInterval(async () => {
+      const u = pid && (await sample(pid));
+      if (u) r.usage.push({ t: Date.now() - t1, ...u });
+    }, 1000);
     const pauses = [];
     for (const step of sc.steps) {
       const at = Date.now() - t1;
       if (step.wait) await sleep(step.wait * 1000);
-      else if (step.do === 'mark') { c.send({ cmd: 'mark' }); r.marksSent = (r.marksSent ?? 0) + 1; }
-      else if (step.do === 'pause') { c.send({ cmd: 'pause' }); pauses.push({ from: at }); }
-      else if (step.do === 'resume') { c.send({ cmd: 'resume' }); pauses[pauses.length - 1].to = at; }
-      else if (step.do === 'clicks') {
+      else if (step.do === 'mark') {
+        c.send({ cmd: 'mark' });
+        r.marksSent = (r.marksSent ?? 0) + 1;
+      } else if (step.do === 'pause') {
+        c.send({ cmd: 'pause' });
+        pauses.push({ from: at });
+      } else if (step.do === 'resume') {
+        c.send({ cmd: 'resume' });
+        pauses[pauses.length - 1].to = at;
+      } else if (step.do === 'clicks') {
         const until = Date.now() + step.timeout * 1000;
-        win.webContents.executeJavaScript(`document.getElementById('hint').textContent = 'RECORDING · click the target with the yellow frame (1 → 6)'`).catch(() => undefined);
+        win.webContents
+          .executeJavaScript(`document.getElementById('hint').textContent = 'RECORDING · click the target with the yellow frame (1 → 6)'`)
+          .catch(() => undefined);
         while (pattern.slice(r.patternFrom).filter((e) => e.type === 'click' && e.inOrder).length < step.count && Date.now() < until) await sleep(200);
         r.clickWaitMs = Date.now() - t1 - at;
       } else if (step.do === 'kill') {
@@ -167,7 +239,11 @@ async function scenario(sc, win) {
   await sleep(1500);
   r.exitCode = exited;
   if (sc.recover && !r.error) {
-    try { r.recovery = await recoverLikeTheApp(store, sc, project, recordingId, out); } catch (e) { r.recovery = { error: String(e?.stack ?? e) }; }
+    try {
+      r.recovery = await recoverLikeTheApp(store, sc, project, recordingId, out);
+    } catch (e) {
+      r.recovery = { error: String(e?.stack ?? e) };
+    }
   }
   r.stderr = c.stderrTail(30);
   r.pattern = pattern.slice(r.patternFrom ?? pattern.length);
@@ -180,11 +256,26 @@ app.whenReady().then(async () => {
     const d = screen.getPrimaryDisplay();
     // Bottom-left and above everything (also over full-screen apps), away from the
     // notification corner, so a region recording sees only the synthetic pattern.
-    const W = Math.min(960, d.workArea.width - 80), H = Math.round(W * 0.625);
+    const W = Math.min(960, d.workArea.width - 80),
+      H = Math.round(W * 0.625);
     const win = new BrowserWindow({
-      x: d.workArea.x + 40, y: d.workArea.y + d.workArea.height - H - 40, width: W, height: H, frame: false, resizable: false, alwaysOnTop: true,
-      acceptFirstMouse: true, title: 'Momotombo Test Pattern', backgroundColor: '#101418',
-      webPreferences: { preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required', sandbox: true, contextIsolation: true },
+      x: d.workArea.x + 40,
+      y: d.workArea.y + d.workArea.height - H - 40,
+      width: W,
+      height: H,
+      frame: false,
+      resizable: false,
+      alwaysOnTop: true,
+      acceptFirstMouse: true,
+      title: 'Momotombo Test Pattern',
+      backgroundColor: '#101418',
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.cjs'),
+        backgroundThrottling: false,
+        autoplayPolicy: 'no-user-gesture-required',
+        sandbox: true,
+        contextIsolation: true,
+      },
     });
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });

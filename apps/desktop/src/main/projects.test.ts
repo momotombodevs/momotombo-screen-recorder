@@ -50,9 +50,11 @@ const recording = {
     screen: { kind: 'screen', file: 'media/s.mp4', mime: 'video/mp4', width: 100, height: 100, fps: 60, startOffset: 0, duration: 1000 },
   },
   capture: {
-    backend: 'web', platform: 'test',
+    backend: 'web',
+    platform: 'test',
     target: { kind: 'display', label: 'E', bounds: { x: 0, y: 0, w: 10, h: 10 }, scaleFactor: 1 },
-    cursorInFrames: false, hasClicks: true,
+    cursorInFrames: false,
+    hasClicks: true,
   },
   syncOffsets: {},
   markers: [],
@@ -102,10 +104,7 @@ describe('ProjectStore: read-modify-write is serialised with saves', () => {
   it('a save racing appendRecording keeps both changes', async () => {
     const { store, created } = await storeWith(1);
     const { id, project } = created[0]!;
-    await Promise.all([
-      store.appendRecording(id, recording),
-      store.save(id, serializeProject({ ...project, name: 'Edited by user' })),
-    ]);
+    await Promise.all([store.appendRecording(id, recording), store.save(id, serializeProject({ ...project, name: 'Edited by user' }))]);
     const final = await store.read(id);
     expect(final.name).toBe('Edited by user');
     expect(Object.keys(final.recordings)).toEqual(['r1']);
@@ -175,8 +174,14 @@ describe('ProjectStore: list', () => {
     const list = await store.list();
     expect(list.map((p) => p.id)).toEqual([b.id, a.id]);
     expect(list[0]).toEqual({
-      id: b.id, name: 'Beta', createdAt: b.project.createdAt, updatedAt: '2026-02-01T00:00:00.000Z',
-      durationTicks: 0, recordings: 0, thumbnail: `data:image/jpeg;base64,${Buffer.from([1, 2, 3]).toString('base64')}`, sizeBytes: 0,
+      id: b.id,
+      name: 'Beta',
+      createdAt: b.project.createdAt,
+      updatedAt: '2026-02-01T00:00:00.000Z',
+      durationTicks: 0,
+      recordings: 0,
+      thumbnail: `data:image/jpeg;base64,${Buffer.from([1, 2, 3]).toString('base64')}`,
+      sizeBytes: 0,
     });
     expect(list[1]).toMatchObject({ id: a.id, name: 'Alpha', thumbnail: null, sizeBytes: 123 });
     expect(store.dirOf('prj_broken')).toBe(join(root, 'broken'));

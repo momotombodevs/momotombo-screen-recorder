@@ -17,7 +17,10 @@ export function tickLabel(s: number, step: number): string {
   return `${formatTimecode(secondsToTicks(Math.floor(s)))}.${(s % 1).toFixed(decimals).slice(2)}`;
 }
 
-export interface ActivityBin { t: number; v: number }
+export interface ActivityBin {
+  t: number;
+  v: number;
+}
 
 export function activityBins(placements: readonly SegmentPlacement[], cursors: Record<ID, PreparedCursor | undefined>): ActivityBin[] {
   const bins: ActivityBin[] = [];

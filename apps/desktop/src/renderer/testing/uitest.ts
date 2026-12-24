@@ -30,7 +30,34 @@ import { avcProfileName, compareFrames, mp4Tracks, sharpness } from './mp4-stats
 import { t } from '../i18n';
 import { KNOWN_SQUARE, recordLikeBrowser, synthesizeSquareScreen } from '../smoke-fixtures';
 import {
-  all, button, buttonStarting, click, commandKey, cpuNow, passed, cpuPercent, createSampleProject, currentEditor, decodeSound, exportsRel, frame, invoke, key, mediaUrl, Missing, option, peak, pressAt, probeVideo, q, routedExport, screenshot, sleep, text, until, type Check,
+  all,
+  button,
+  buttonStarting,
+  click,
+  commandKey,
+  cpuNow,
+  passed,
+  cpuPercent,
+  createSampleProject,
+  currentEditor,
+  decodeSound,
+  exportsRel,
+  frame,
+  invoke,
+  key,
+  mediaUrl,
+  Missing,
+  option,
+  peak,
+  pressAt,
+  probeVideo,
+  q,
+  routedExport,
+  screenshot,
+  sleep,
+  text,
+  until,
+  type Check,
 } from './harness';
 
 /** Start of the undo / redo buttons' names; test runs are in Spanish, the shortcut part varies per platform. */
@@ -53,7 +80,9 @@ export async function runUiTest(): Promise<unknown> {
       return false;
     }
   };
-  const expect = (cond: unknown, message: string): void => { if (!cond) throw new Error(message); };
+  const expect = (cond: unknown, message: string): void => {
+    if (!cond) throw new Error(message);
+  };
 
   // A sample recording made the way the Chromium recording path makes them, on disk before the
   // interface is touched: the list must show it like any project made earlier.
@@ -64,23 +93,24 @@ export async function runUiTest(): Promise<unknown> {
   const fileBase = () => currentEditor(sample.id)!.store.getState().mediaBase;
 
   // Listing the screens can make macOS ask for its recording permission, so the step only runs with it.
-  if (editing) await step('New recording: the start button is in view without scrolling', async () => {
-    if ((await api.permissions()).screen !== 'granted') return 'skipped: no screen recording permission';
-    click(q('.record-cta'), 'Record button');
-    const side = await until(() => q('.nr-side .meter') && q('.nr-side'), 8000);
-    expect(side, 'the recording options did not open');
-    const view = q('.shell-main')!.getBoundingClientRect();
-    const panel = side!.getBoundingClientRect();
-    const start = q('.nr-start button')?.getBoundingClientRect();
-    const shot = await screenshot('new-recording');
-    if (shot) shots.push(shot);
-    click(button(t("Atrás")), 'Back button');
-    expect(start && start.top >= view.top && start.bottom <= view.bottom, `button at ${start?.top}–${start?.bottom}, view ${view.top}–${view.bottom}`);
-    return `options ${Math.round(panel.height)} px, view ${Math.round(view.height)} px`;
-  });
+  if (editing)
+    await step('New recording: the start button is in view without scrolling', async () => {
+      if ((await api.permissions()).screen !== 'granted') return 'skipped: no screen recording permission';
+      click(q('.record-cta'), 'Record button');
+      const side = await until(() => q('.nr-side .meter') && q('.nr-side'), 8000);
+      expect(side, 'the recording options did not open');
+      const view = q('.shell-main')!.getBoundingClientRect();
+      const panel = side!.getBoundingClientRect();
+      const start = q('.nr-start button')?.getBoundingClientRect();
+      const shot = await screenshot('new-recording');
+      if (shot) shots.push(shot);
+      click(button(t('Atrás')), 'Back button');
+      expect(start && start.top >= view.top && start.bottom <= view.bottom, `button at ${start?.top}–${start?.bottom}, view ${view.top}–${view.bottom}`);
+      return `options ${Math.round(panel.height)} px, view ${Math.round(view.height)} px`;
+    });
 
   const opened = await step('Project list: the sample project is shown and opens in the editor when clicked', async () => {
-    click(button(t("Actualizar")), 'Refresh button');
+    click(button(t('Actualizar')), 'Refresh button');
     const card = await until(() => all('.project-card').find((c) => text(q('.project-meta strong', c)) === 'Prueba de interfaz'), 8000);
     expect(card, 'project card not in the list');
     // Test mode uses a fresh temporary projects folder: the sample is the only project listed.
@@ -96,106 +126,133 @@ export async function runUiTest(): Promise<unknown> {
   const autoZooms = () => store.project.zooms.filter((z) => z.origin === 'auto').length;
   const manualZooms = () => store.project.zooms.filter((z) => z.origin === 'manual').length;
 
-  if (editing) await step('First open: automatic zoom suggestions are shown on the timeline', async () => {
-    expect(await until(() => autoZooms() > 0, 12_000), 'no suggestions created');
-    expect(await until(() => all('.tl-item.tl-zoom.is-auto').length === autoZooms(), 3000), `${all('.tl-item.tl-zoom.is-auto').length} on the timeline, ${autoZooms()} suggestions in the project`);
-    await until(() => store.getState().save === 'saved', 5000);
-    return `${autoZooms()} suggestions`;
-  });
+  if (editing)
+    await step('First open: automatic zoom suggestions are shown on the timeline', async () => {
+      expect(await until(() => autoZooms() > 0, 12_000), 'no suggestions created');
+      expect(
+        await until(() => all('.tl-item.tl-zoom.is-auto').length === autoZooms(), 3000),
+        `${all('.tl-item.tl-zoom.is-auto').length} on the timeline, ${autoZooms()} suggestions in the project`,
+      );
+      await until(() => store.getState().save === 'saved', 5000);
+      return `${autoZooms()} suggestions`;
+    });
 
-  if (editing) await step('Editing: pressing the preview with the zoom tool adds a manual zoom; undo and redo work', async () => {
-    // A moment without a zoom, so the press adds one instead of re-aiming an existing one.
-    key('Home');
-    click(option(t("Herramienta"), t("Zoom")), 'Herramienta de zoom');
-    expect(await until(() => store.getState().tool === 'zoom', 2000), 'zoom tool not selected');
-    const before = store.project.zooms.map((z) => ({ ...z }));
-    const ids = (zs: readonly { id: string }[]) => zs.map((z) => z.id).sort().join(',');
-    pressAt(q('.preview-overlay'), 0.3, 0.4, 'preview');
-    const added = await until(() => store.project.zooms.find((z) => z.origin === 'manual'), 3000);
-    expect(added, 'manual zoom not added');
-    expect(manualZooms() === 1, `${manualZooms()} manual zooms, expected 1`);
-    expect(added!.start <= store.getState().playhead && store.getState().playhead < added!.end, 'manual zoom is not at the playhead');
-    // A manual zoom replaces the suggestions it overlaps, and only those: the total is
-    // before + 1 − replaced, not before + 1.
-    const overlaps = (a: { start: number; end: number }) => a.start < added!.end && added!.start < a.end;
-    const replaced = before.filter((z) => z.origin === 'auto' && overlaps(z));
-    const kept = before.filter((z) => !replaced.includes(z));
-    expect(ids(store.project.zooms.filter((z) => z.id !== added!.id)) === ids(kept), `remaining zooms differ from the expected ones (before ${before.length}, replaced ${replaced.length})`);
-    expect(store.project.zooms.length === before.length + 1 - replaced.length, `total ${store.project.zooms.length}, expected ${before.length + 1 - replaced.length}`);
-    expect(await until(() => all('.tl-item.tl-zoom').length === store.project.zooms.length, 3000), `${all('.tl-item.tl-zoom').length} on the timeline, ${store.project.zooms.length} zooms in the project`);
-    const withManual = ids(store.project.zooms);
-    click(buttonStarting(UNDO), 'Undo');
-    expect(await until(() => ids(store.project.zooms) === ids(before), 3000), 'undo did not bring back the previous zooms');
-    expect(await until(() => all('.tl-item.tl-zoom').length === before.length, 3000), 'timeline not updated after undo');
-    click(buttonStarting(REDO), 'Redo');
-    expect(await until(() => ids(store.project.zooms) === withManual, 3000), 'redo did not bring back the manual zoom');
-    click(option(t("Herramienta"), t("Seleccionar")), 'Select tool');
-    return `${before.length} zooms → 1 manual added, ${replaced.length} suggestions replaced → ${store.project.zooms.length} zooms`;
-  });
+  if (editing)
+    await step('Editing: pressing the preview with the zoom tool adds a manual zoom; undo and redo work', async () => {
+      // A moment without a zoom, so the press adds one instead of re-aiming an existing one.
+      key('Home');
+      click(option(t('Herramienta'), t('Zoom')), 'Herramienta de zoom');
+      expect(await until(() => store.getState().tool === 'zoom', 2000), 'zoom tool not selected');
+      const before = store.project.zooms.map((z) => ({ ...z }));
+      const ids = (zs: readonly { id: string }[]) =>
+        zs
+          .map((z) => z.id)
+          .sort()
+          .join(',');
+      pressAt(q('.preview-overlay'), 0.3, 0.4, 'preview');
+      const added = await until(() => store.project.zooms.find((z) => z.origin === 'manual'), 3000);
+      expect(added, 'manual zoom not added');
+      expect(manualZooms() === 1, `${manualZooms()} manual zooms, expected 1`);
+      expect(added!.start <= store.getState().playhead && store.getState().playhead < added!.end, 'manual zoom is not at the playhead');
+      // A manual zoom replaces the suggestions it overlaps, and only those: the total is
+      // before + 1 − replaced, not before + 1.
+      const overlaps = (a: { start: number; end: number }) => a.start < added!.end && added!.start < a.end;
+      const replaced = before.filter((z) => z.origin === 'auto' && overlaps(z));
+      const kept = before.filter((z) => !replaced.includes(z));
+      expect(
+        ids(store.project.zooms.filter((z) => z.id !== added!.id)) === ids(kept),
+        `remaining zooms differ from the expected ones (before ${before.length}, replaced ${replaced.length})`,
+      );
+      expect(
+        store.project.zooms.length === before.length + 1 - replaced.length,
+        `total ${store.project.zooms.length}, expected ${before.length + 1 - replaced.length}`,
+      );
+      expect(
+        await until(() => all('.tl-item.tl-zoom').length === store.project.zooms.length, 3000),
+        `${all('.tl-item.tl-zoom').length} on the timeline, ${store.project.zooms.length} zooms in the project`,
+      );
+      const withManual = ids(store.project.zooms);
+      click(buttonStarting(UNDO), 'Undo');
+      expect(await until(() => ids(store.project.zooms) === ids(before), 3000), 'undo did not bring back the previous zooms');
+      expect(await until(() => all('.tl-item.tl-zoom').length === before.length, 3000), 'timeline not updated after undo');
+      click(buttonStarting(REDO), 'Redo');
+      expect(await until(() => ids(store.project.zooms) === withManual, 3000), 'redo did not bring back the manual zoom');
+      click(option(t('Herramienta'), t('Seleccionar')), 'Select tool');
+      return `${before.length} zooms → 1 manual added, ${replaced.length} suggestions replaced → ${store.project.zooms.length} zooms`;
+    });
 
-  if (editing) await step('Editing: the play button plays the preview, the timecode advances, pause stops it', async () => {
-    key('Home');
-    await sleep(300);
-    const shown = () => text(q('.timecode'));
-    const at0 = shown();
-    click(button(t("Reproducir")), 'Play button');
-    expect(await until(() => store.getState().playing, 2000), 'playback did not start');
-    await sleep(1500);
-    click(button(t("Pausar")), 'Pause button');
-    expect(await until(() => !store.getState().playing, 2000), 'playback did not stop');
-    const sec = store.getState().playhead / TICKS_PER_SECOND;
-    expect(sec > 0.9 && sec < 2.2, `after 1.5 s of playback the playhead is at ${sec.toFixed(2)} s`);
-    expect(shown() !== at0, 'timecode did not change');
-    const still = store.getState().playhead;
-    await sleep(300);
-    expect(store.getState().playhead === still, 'the playhead kept moving after pause');
-    return `playhead ${sec.toFixed(2)} s`;
-  });
+  if (editing)
+    await step('Editing: the play button plays the preview, the timecode advances, pause stops it', async () => {
+      key('Home');
+      await sleep(300);
+      const shown = () => text(q('.timecode'));
+      const at0 = shown();
+      click(button(t('Reproducir')), 'Play button');
+      expect(await until(() => store.getState().playing, 2000), 'playback did not start');
+      await sleep(1500);
+      click(button(t('Pausar')), 'Pause button');
+      expect(await until(() => !store.getState().playing, 2000), 'playback did not stop');
+      const sec = store.getState().playhead / TICKS_PER_SECOND;
+      expect(sec > 0.9 && sec < 2.2, `after 1.5 s of playback the playhead is at ${sec.toFixed(2)} s`);
+      expect(shown() !== at0, 'timecode did not change');
+      const still = store.getState().playhead;
+      await sleep(300);
+      expect(store.getState().playhead === still, 'the playhead kept moving after pause');
+      return `playhead ${sec.toFixed(2)} s`;
+    });
 
-  if (editing) await step('Editing: the S key splits the clip at the playhead, undo joins it again', async () => {
-    const before = store.project.sequence.segments.length;
-    key('s');
-    expect(await until(() => store.project.sequence.segments.length === before + 1, 2000), 'clip not split');
-    expect(await until(() => all('.tl-seg.tl-seg-screen').length === before + 1, 3000), 'split clip not shown on the timeline');
-    key('z', commandKey());
-    expect(await until(() => store.project.sequence.segments.length === before, 2000), 'undo did not remove the split');
-  });
+  if (editing)
+    await step('Editing: the S key splits the clip at the playhead, undo joins it again', async () => {
+      const before = store.project.sequence.segments.length;
+      key('s');
+      expect(await until(() => store.project.sequence.segments.length === before + 1, 2000), 'clip not split');
+      expect(await until(() => all('.tl-seg.tl-seg-screen').length === before + 1, 3000), 'split clip not shown on the timeline');
+      key('z', commandKey());
+      expect(await until(() => store.project.sequence.segments.length === before, 2000), 'undo did not remove the split');
+    });
 
   // Windows shows its own shortcut names: Ctrl, Alt, Shift — never the Mac's ⌘ ⌥ ⇧ (CLAUDE.md user
   // decision 2026-11-13). Every visible text, accessible name and tooltip of the editor is read.
-  if (editing && window.momotombo?.platform === 'win32') await step('Windows shortcuts: no ⌘ ⌥ ⇧, Ctrl is shown; Ctrl+Z really undoes', async () => {
-    const labels = all('button, [role="radio"], [title], kbd, .kbd, .shortcut').flatMap((el) => [text(el), el.getAttribute('aria-label') ?? '', el.getAttribute('title') ?? '']).filter(Boolean);
-    const mac = [...new Set(labels.filter((l) => /[⌘⌥⇧]/.test(l)))];
-    expect(mac.length === 0, `labels with Mac symbols: ${mac.slice(0, 8).join(' · ')}`);
-    const undo = buttonStarting(UNDO);
-    const undoLabel = undo?.getAttribute('aria-label') ?? text(undo);
-    expect(/Ctrl/.test(undoLabel), `undo label: "${undoLabel}"`);
-    // Ctrl+Z on a real change: a split, then Ctrl+Z, takes it back.
-    const before = store.project.sequence.segments.length;
-    key('s');
-    expect(await until(() => store.project.sequence.segments.length === before + 1, 2000), 'clip not split');
-    key('z', { ctrlKey: true });
-    expect(await until(() => store.project.sequence.segments.length === before, 2000), 'Ctrl+Z did not undo the split');
-    return `${labels.length} labels read, undo: "${undoLabel}"`;
-  });
+  if (editing && window.momotombo?.platform === 'win32')
+    await step('Windows shortcuts: no ⌘ ⌥ ⇧, Ctrl is shown; Ctrl+Z really undoes', async () => {
+      const labels = all('button, [role="radio"], [title], kbd, .kbd, .shortcut')
+        .flatMap((el) => [text(el), el.getAttribute('aria-label') ?? '', el.getAttribute('title') ?? ''])
+        .filter(Boolean);
+      const mac = [...new Set(labels.filter((l) => /[⌘⌥⇧]/.test(l)))];
+      expect(mac.length === 0, `labels with Mac symbols: ${mac.slice(0, 8).join(' · ')}`);
+      const undo = buttonStarting(UNDO);
+      const undoLabel = undo?.getAttribute('aria-label') ?? text(undo);
+      expect(/Ctrl/.test(undoLabel), `undo label: "${undoLabel}"`);
+      // Ctrl+Z on a real change: a split, then Ctrl+Z, takes it back.
+      const before = store.project.sequence.segments.length;
+      key('s');
+      expect(await until(() => store.project.sequence.segments.length === before + 1, 2000), 'clip not split');
+      key('z', { ctrlKey: true });
+      expect(await until(() => store.project.sequence.segments.length === before, 2000), 'Ctrl+Z did not undo the split');
+      return `${labels.length} labels read, undo: "${undoLabel}"`;
+    });
 
-  if (editing) await step('Automatic zoom: "Clear suggestions" and "Generate suggestions" in the Zoom tab work and leave the manual zoom alone', async () => {
-    click(option(t("Grupo de ajustes"), t("Zoom")), 'Zoom tab');
-    const before = autoZooms();
-    click(await until(() => button(t("Borrar sugerencias")), 3000), 'Borrar sugerencias');
-    expect(await until(() => autoZooms() === 0, 3000), 'suggestions not cleared');
-    expect(manualZooms() === 1, 'clearing also deleted the manual zoom');
-    const t0 = performance.now();
-    click(button(t("Generar sugerencias")), 'Generar sugerencias');
-    expect(await until(() => autoZooms() > 0, 8000, 10), 'suggestions not generated');
-    const ms = performance.now() - t0;
-    expect(manualZooms() === 1, 'generating suggestions changed the manual zoom');
-    // Suggestions never overlap each other or the manual zoom.
-    const zs = [...store.project.zooms].sort((a, b) => a.start - b.start);
-    expect(zs.every((z, i) => i === 0 || zs[i - 1]!.end <= z.start), 'zooms overlap');
-    expect(await until(() => all('.tl-item.tl-zoom.is-auto').length === autoZooms(), 3000), 'suggestions not shown on the timeline');
-    return `${before} suggestions cleared, ${autoZooms()} suggestions arrived in ${ms.toFixed(0)} ms`;
-  });
+  if (editing)
+    await step('Automatic zoom: "Clear suggestions" and "Generate suggestions" in the Zoom tab work and leave the manual zoom alone', async () => {
+      click(option(t('Grupo de ajustes'), t('Zoom')), 'Zoom tab');
+      const before = autoZooms();
+      click(await until(() => button(t('Borrar sugerencias')), 3000), 'Borrar sugerencias');
+      expect(await until(() => autoZooms() === 0, 3000), 'suggestions not cleared');
+      expect(manualZooms() === 1, 'clearing also deleted the manual zoom');
+      const t0 = performance.now();
+      click(button(t('Generar sugerencias')), 'Generar sugerencias');
+      expect(await until(() => autoZooms() > 0, 8000, 10), 'suggestions not generated');
+      const ms = performance.now() - t0;
+      expect(manualZooms() === 1, 'generating suggestions changed the manual zoom');
+      // Suggestions never overlap each other or the manual zoom.
+      const zs = [...store.project.zooms].sort((a, b) => a.start - b.start);
+      expect(
+        zs.every((z, i) => i === 0 || zs[i - 1]!.end <= z.start),
+        'zooms overlap',
+      );
+      expect(await until(() => all('.tl-item.tl-zoom.is-auto').length === autoZooms(), 3000), 'suggestions not shown on the timeline');
+      return `${before} suggestions cleared, ${autoZooms()} suggestions arrived in ${ms.toFixed(0)} ms`;
+    });
 
   const expected = () => sequenceDuration(store.project) / TICKS_PER_SECOND;
   let ext: 'mp4' | 'webm' = PROFILE.defaultExport;
@@ -217,9 +274,12 @@ export async function runUiTest(): Promise<unknown> {
     expect(r.ok, `${r.engine ?? 'system probe'}: ${r.problems.join('; ')}`);
     return r;
   };
-  const describe = (r: AvCheck | null): string => (r
-    ? `${r.engine}: ${r.video?.codec} ${r.video?.decodedFrames} frames decoded, ${r.audio?.codec.trim()} ${r.audio?.decodedSeconds?.toFixed(2)} s`
-    : ext === 'mp4' ? 'no system probe' : 'WebM: no system probe');
+  const describe = (r: AvCheck | null): string =>
+    r
+      ? `${r.engine}: ${r.video?.codec} ${r.video?.decodedFrames} frames decoded, ${r.audio?.codec.trim()} ${r.audio?.decodedSeconds?.toFixed(2)} s`
+      : ext === 'mp4'
+        ? 'no system probe'
+        : 'WebM: no system probe';
   const systemCheck = async (path: string): Promise<string> => describe(await systemProbe(path));
   // Shown with the system's separators; compared with '/' (Windows writes '\').
   /**
@@ -229,8 +289,12 @@ export async function runUiTest(): Promise<unknown> {
    */
   const clickExport = async (): Promise<void> => {
     const footer = () => q('.export-modal footer');
-    const ready = await until(() => (footer() ? button(t("Exportar"), footer()!) : null), 20_000);
-    const state = footer() ? all<HTMLButtonElement>('button', footer()!).map((b) => `${text(b)}${b.disabled ? ' (disabled)' : ''}`).join(', ') : 'no window';
+    const ready = await until(() => (footer() ? button(t('Exportar'), footer()!) : null), 20_000);
+    const state = footer()
+      ? all<HTMLButtonElement>('button', footer()!)
+          .map((b) => `${text(b)}${b.disabled ? ' (disabled)' : ''}`)
+          .join(', ')
+      : 'no window';
     click(ready, `Export in the window (not pressable within 20 s; footer: ${state})`);
   };
   const donePath = (): string => (q('.export-done span')?.getAttribute('title') ?? '').replace(/\\/g, '/');
@@ -240,21 +304,22 @@ export async function runUiTest(): Promise<unknown> {
     // (and been saved) before the export, or the file and the reference frame show different projects.
     if (!editing) await until(() => autoZooms() > 0, 12_000);
     await until(() => store.getState().save === 'saved', 5000);
-    click(button(t("Exportar"), q('.topbar-right')!), 'Export in the top bar');
+    click(button(t('Exportar'), q('.topbar-right')!), 'Export in the top bar');
     const dialog = await until(() => q('.export-modal'), 3000);
     expect(dialog, 'export window did not open');
-    click(option(t("Fotogramas por segundo"), t("30 fps"), dialog!), '30 fps');
+    click(option(t('Fotogramas por segundo'), t('30 fps'), dialog!), '30 fps');
     await frame();
     // The window decides the route before anything starts (export/route.ts): hardware H.264,
     // Windows' Media Foundation encoders ("codificador por software de Windows"), or WebM said plainly.
     const footer = () => q('.export-modal footer')!;
-    const decided = await until(() => q('.export-unsupported', dialog!) ?? (button(t("Exportar"), footer()) && q('.export-encoder', dialog!)), 20_000);
+    const decided = await until(() => q('.export-unsupported', dialog!) ?? (button(t('Exportar'), footer()) && q('.export-encoder', dialog!)), 20_000);
     expect(decided, 'the window did not say which encoder will write the file');
     expect(!decided!.classList.contains('export-unsupported'), `${ext.toUpperCase()} cannot be written: ${text(decided)}`);
     encoderLine = text(q('.export-encoder', dialog!));
     const fallback = q('.export-fallback', dialog!);
     route = fallback ? 'webm-fallback' : /Windows/.test(encoderLine) ? 'mf' : 'webcodecs';
-    if (env.expectRoute) expect(route === env.expectRoute, `route ${route}, expected ${env.expectRoute} · "${encoderLine}"${fallback ? ` · "${text(fallback)}"` : ''}`);
+    if (env.expectRoute)
+      expect(route === env.expectRoute, `route ${route}, expected ${env.expectRoute} · "${encoderLine}"${fallback ? ` · "${text(fallback)}"` : ''}`);
     if (fallback) {
       // WebM instead of MP4: the window says so, names the .webm file, and the export can start.
       mp4Unavailable = text(fallback);
@@ -272,7 +337,7 @@ export async function runUiTest(): Promise<unknown> {
     expect(end!.classList.contains('export-done'), `error: ${text(end)}`);
     const seconds = (performance.now() - exportStart) / 1000;
     const cpu = cpuPercent(cpuBefore, await cpuNow());
-    expect(button(t("Mostrar en la carpeta"), dialog!), 'no "Mostrar en la carpeta" button');
+    expect(button(t('Mostrar en la carpeta'), dialog!), 'no "Mostrar en la carpeta" button');
     if (mp4Unavailable) expect(q('.export-fallback-done'), 'no "Se guardó como WebM en lugar de MP4." note at the end');
     const done = text(q('.export-done span'));
     expect(/MB/.test(done), `no file size in the done line: "${done}"`);
@@ -283,7 +348,12 @@ export async function runUiTest(): Promise<unknown> {
     const system = await systemProbe(donePath());
     const chromium = await probeVideo(exportedUrl(), expected() / 2);
     const file = system
-      ? { duration: system.duration, width: Math.round(system.video?.width ?? 0), height: Math.round(system.video?.height ?? 0), spread: system.video?.spread ?? 0 }
+      ? {
+          duration: system.duration,
+          width: Math.round(system.video?.width ?? 0),
+          height: Math.round(system.video?.height ?? 0),
+          spread: system.video?.spread ?? 0,
+        }
       : chromium;
     if (!system) expect(chromium.ok, 'exported file could not be opened');
     // Never shorter than the timeline by more than one frame (1/30 s). Longer by at most 0.12 s:
@@ -298,7 +368,9 @@ export async function runUiTest(): Promise<unknown> {
       soundSeconds = system.audio?.decodedSeconds ?? 0;
       expect((system.audio?.peak ?? 0) > 0.01, `audio is silent (peak ${(system.audio?.peak ?? 0).toFixed(4)})`);
     } else {
-      const sound = await decodeSound(exportedUrl()).catch((e: Error) => { throw new Error(`audio could not be decoded: ${e.message}`); });
+      const sound = await decodeSound(exportedUrl()).catch((e: Error) => {
+        throw new Error(`audio could not be decoded: ${e.message}`);
+      });
       soundSeconds = sound.duration;
       expect(peak(sound) > 0.01, `audio is silent (peak ${peak(sound).toFixed(4)})`);
     }
@@ -308,16 +380,28 @@ export async function runUiTest(): Promise<unknown> {
     const tracks = ext === 'mp4' ? mp4Tracks(bytes) : [];
     const v = tracks.find((x) => x.handler === 'vide');
     const a = tracks.find((x) => x.handler === 'soun');
-    const quality = chromium.ok ? await pictureQuality(store, exportedUrl(), expected() / 2).catch((e: Error) => ({ error: e.message })) : { error: 'Chromium cannot decode this file' };
+    const quality = chromium.ok
+      ? await pictureQuality(store, exportedUrl(), expected() / 2).catch((e: Error) => ({ error: e.message }))
+      : { error: 'Chromium cannot decode this file' };
     exportFacts = {
-      route, encoder: encoderLine, format: ext, seconds: Math.round(seconds * 10) / 10, framesPerSecond: Math.round(((expected() * 30) / seconds) * 10) / 10, cpuPercent: Math.round(cpu),
-      bytes: bytes.length, fileKbps: Math.round((bytes.length * 8) / file.duration / 1000),
+      route,
+      encoder: encoderLine,
+      format: ext,
+      seconds: Math.round(seconds * 10) / 10,
+      framesPerSecond: Math.round(((expected() * 30) / seconds) * 10) / 10,
+      cpuPercent: Math.round(cpu),
+      bytes: bytes.length,
+      fileKbps: Math.round((bytes.length * 8) / file.duration / 1000),
       ...(v ? { video: { codec: v.codec, profile: avcProfileName(v.avcProfile), level: v.avcLevel, kbps: Math.round(v.kbps), frames: v.samples } } : {}),
       ...(a ? { audio: { codec: a.codec, kbps: Math.round(a.kbps) } } : {}),
-      quality, ...(mp4Unavailable ? { fallback: mp4Unavailable } : {}),
+      quality,
+      ...(mp4Unavailable ? { fallback: mp4Unavailable } : {}),
       // The real recording test reads frames of its export the same way (grabFrame): does it work on
       // this export of this machine? (Windows CI run 9 could not read the recording's WebM export.)
-      frameGrab: await grabFrame(exportedUrl(), expected() / 2).then((g) => ({ ok: true, size: `${g.px.width}×${g.px.height}`, reached: g.reached }), (e: Error) => ({ ok: false, error: e.message })),
+      frameGrab: await grabFrame(exportedUrl(), expected() / 2).then(
+        (g) => ({ ok: true, size: `${g.px.width}×${g.px.height}`, reached: g.reached }),
+        (e: Error) => ({ ok: false, error: e.message }),
+      ),
     };
     if (route === 'mf') {
       expect(v?.codec === 'avc1' && a?.codec === 'mp4a', `Media Foundation file is not H.264 + AAC: ${tracks.map((x) => x.codec).join(', ')}`);
@@ -331,7 +415,9 @@ export async function runUiTest(): Promise<unknown> {
     }
     const shot = await screenshot('export-done', 200);
     if (shot) shots.push(shot);
-    const viewer = system ? ` · Chromium ${chromium.ok ? `opened it too (${chromium.width}×${chromium.height})` : 'could not open it (no decoder in this package)'}` : '';
+    const viewer = system
+      ? ` · Chromium ${chromium.ok ? `opened it too (${chromium.width}×${chromium.height})` : 'could not open it (no decoder in this package)'}`
+      : '';
     return `${done}, ${file.duration.toFixed(2)} s (timeline ${expected().toFixed(2)}), ${file.width}×${file.height}, audio ${soundSeconds.toFixed(2)} s · ${describe(system)}${viewer} · ${JSON.stringify(exportFacts)}`;
   });
 
@@ -342,8 +428,11 @@ export async function runUiTest(): Promise<unknown> {
     const dialog = q('.export-modal');
     expect(dialog, 'export window is closed');
     expect(await until(() => text(q('.export-target-text strong')).endsWith(`.${ext}`), 3000), `save location not shown: "${text(q('.export-target'))}"`);
-    click(button(t("Cambiar…"), q('.export-target')!), 'Cambiar…');
-    expect(await until(() => text(q('.export-target-text span')).endsWith('Chosen folder'), 3000), `chosen folder not shown: "${text(q('.export-target-text span'))}"`);
+    click(button(t('Cambiar…'), q('.export-target')!), 'Cambiar…');
+    expect(
+      await until(() => text(q('.export-target-text span')).endsWith('Chosen folder'), 3000),
+      `chosen folder not shown: "${text(q('.export-target-text span'))}"`,
+    );
     const shot = await screenshot('export-save-location', 200);
     if (shot) shots.push(shot);
     await clickExport();
@@ -358,7 +447,10 @@ export async function runUiTest(): Promise<unknown> {
     expect(files.length === 1 && files[0] === `Prueba de interfaz 16x9.${ext}`, `in the folder: ${files.join(', ') || 'nothing'}`);
     const system = await systemCheck(path);
     // The folder stays for the next export: the window offers a fresh name in it.
-    expect(await until(() => text(q('.export-target-text strong')) === `Prueba de interfaz 16x9 (2).${ext}`, 3000), `next name: "${text(q('.export-target-text strong'))}"`);
+    expect(
+      await until(() => text(q('.export-target-text strong')) === `Prueba de interfaz 16x9 (2).${ext}`, 3000),
+      `next name: "${text(q('.export-target-text strong'))}"`,
+    );
     return `${path.slice(path.indexOf('/Chosen folder'))} · ${system}`;
   });
 
@@ -366,8 +458,11 @@ export async function runUiTest(): Promise<unknown> {
     const dialog = q('.export-modal');
     expect(dialog, 'export window is closed');
     await clickExport();
-    click(await until(() => button(t("Cancelar"), dialog!), 5000, 10), 'Cancelar');
-    expect(await until(() => text(q('.export-progress')).includes(t("Cancelado; se eliminó el archivo incompleto.")), 15_000, 50), `no cancel message: "${text(q('.export-progress'))}"`);
+    click(await until(() => button(t('Cancelar'), dialog!), 5000, 10), 'Cancelar');
+    expect(
+      await until(() => text(q('.export-progress')).includes(t('Cancelado; se eliminó el archivo incompleto.')), 15_000, 50),
+      `no cancel message: "${text(q('.export-progress'))}"`,
+    );
     expect(!(await probeVideo(exportedUrl(2))).ok, 'the cancelled file stayed on disk');
     // The Media Foundation path writes "<name>.<random>.momotombo-part.mp4" while it works.
     if (firstFolder) {
@@ -379,40 +474,53 @@ export async function runUiTest(): Promise<unknown> {
       expect(files.length === 1 && files[0] === `Prueba de interfaz 16x9.${ext}`, `in the chosen folder after cancel: ${files.join(', ')}`);
     }
     // The window asks the encoders again after a cancel; on a slow machine that takes a moment.
-    const again = await until(() => button(t("Exportar"), q('.export-modal footer')!), 10_000);
-    const state = all<HTMLButtonElement>('button', q('.export-modal footer')!).map((b) => `${text(b)}${b.disabled ? ' (disabled)' : ''}`).join(', ');
+    const again = await until(() => button(t('Exportar'), q('.export-modal footer')!), 10_000);
+    const state = all<HTMLButtonElement>('button', q('.export-modal footer')!)
+      .map((b) => `${text(b)}${b.disabled ? ' (disabled)' : ''}`)
+      .join(', ');
     expect(again, `no Export button 10 s after cancel; footer: ${state || 'empty'}; ${text(q('.export-unsupported')) || ''}`);
-    click(button(t("Cerrar"), dialog!), 'close the window');
+    click(button(t('Cerrar'), dialog!), 'close the window');
     expect(await until(() => !q('.export-modal'), 2000), 'window did not close');
   });
 
-  if (editing) await step('Back to projects: changes are saved, the project stays in the list with its thumbnail', async () => {
-    const saved = JSON.stringify([...store.project.zooms].sort((a, b) => a.start - b.start));
-    click(button(t("Volver a proyectos")), 'Back to projects');
-    const card = await until(() => all('.project-card').find((c) => text(q('.project-meta strong', c)) === 'Prueba de interfaz'), 8000);
-    expect(card, 'project not in the list');
-    expect(await until(() => q('.project-thumb img', card!), 5000), 'no thumbnail');
-    click(q('.project-thumb', card!), 'project card');
-    const again = await until(() => (q('.editor') ? currentEditor(sample.id) : null), 10_000);
-    expect(again, 'project did not reopen');
-    // What was edited is what comes back from disk.
-    const p = again!.store.project;
-    expect(p.zooms.filter((z) => z.origin === 'manual').length === 1 && p.zooms.filter((z) => z.origin === 'auto').length > 0, `${p.zooms.length} zooms after reopening`);
-    expect(JSON.stringify([...p.zooms].sort((a, b) => a.start - b.start)) === saved, 'zooms read from disk differ from the ones before closing');
-    return `${p.zooms.length} zooms saved`;
-  });
+  if (editing)
+    await step('Back to projects: changes are saved, the project stays in the list with its thumbnail', async () => {
+      const saved = JSON.stringify([...store.project.zooms].sort((a, b) => a.start - b.start));
+      click(button(t('Volver a proyectos')), 'Back to projects');
+      const card = await until(() => all('.project-card').find((c) => text(q('.project-meta strong', c)) === 'Prueba de interfaz'), 8000);
+      expect(card, 'project not in the list');
+      expect(await until(() => q('.project-thumb img', card!), 5000), 'no thumbnail');
+      click(q('.project-thumb', card!), 'project card');
+      const again = await until(() => (q('.editor') ? currentEditor(sample.id) : null), 10_000);
+      expect(again, 'project did not reopen');
+      // What was edited is what comes back from disk.
+      const p = again!.store.project;
+      expect(
+        p.zooms.filter((z) => z.origin === 'manual').length === 1 && p.zooms.filter((z) => z.origin === 'auto').length > 0,
+        `${p.zooms.length} zooms after reopening`,
+      );
+      expect(JSON.stringify([...p.zooms].sort((a, b) => a.start - b.start)) === saved, 'zooms read from disk differ from the ones before closing');
+      return `${p.zooms.length} zooms saved`;
+    });
 
-  if (editing) await step('The system probe proves itself: on the old build\'s VP9 + Opus MP4 it says "video cannot be decoded"', async () => {
-    if (PROFILE.defaultExport !== 'mp4') return 'WebM distribution: skipped';
-    // What the published build wrote as "MP4" until 2026-11-13 (vp09 + Opus boxes).
-    await invoke('smoke:writeFile', { projectId: sample.id, path: 'exports/old-vp9.mp4', data: await oldStyleMp4() });
-    const r = await invoke<AvCheck>('smoke:avCheck', { projectId: sample.id, path: 'exports/old-vp9.mp4' });
-    if (r.skipped) return `no system probe: ${r.problems.join('; ')}`;
-    expect(!r.ok, 'the probe accepted the VP9 MP4');
-    expect(r.problems.some((p) => p.startsWith('video cannot be decoded')), `problems: ${r.problems.join('; ')}`);
-    expect(r.problems.some((p) => p.startsWith('audio is not AAC')), `problems: ${r.problems.join('; ')}`);
-    return `${r.engine}: ${r.problems.join('; ')}`;
-  });
+  if (editing)
+    await step('The system probe proves itself: on the old build\'s VP9 + Opus MP4 it says "video cannot be decoded"', async () => {
+      if (PROFILE.defaultExport !== 'mp4') return 'WebM distribution: skipped';
+      // What the published build wrote as "MP4" until 2026-11-13 (vp09 + Opus boxes).
+      await invoke('smoke:writeFile', { projectId: sample.id, path: 'exports/old-vp9.mp4', data: await oldStyleMp4() });
+      const r = await invoke<AvCheck>('smoke:avCheck', { projectId: sample.id, path: 'exports/old-vp9.mp4' });
+      if (r.skipped) return `no system probe: ${r.problems.join('; ')}`;
+      expect(!r.ok, 'the probe accepted the VP9 MP4');
+      expect(
+        r.problems.some((p) => p.startsWith('video cannot be decoded')),
+        `problems: ${r.problems.join('; ')}`,
+      );
+      expect(
+        r.problems.some((p) => p.startsWith('audio is not AAC')),
+        `problems: ${r.problems.join('; ')}`,
+      );
+      return `${r.engine}: ${r.problems.join('; ')}`;
+    });
 
   // The export the real recording test measures goes where the user's last export went: after
   // "Cambiar…" above, the picked folder outside the project, which the media protocol does not
@@ -420,58 +528,84 @@ export async function runUiTest(): Promise<unknown> {
   // 4:3 screen with the click driver's square, so they run on every machine (Windows CI run 10
   // could not read that export).
   if (editing && chosenFolder) {
-    await step('Export (to the chosen folder): the known square of a synthetic recording is read in the exported frame, centered in place, square and magenta', async () => {
-      const k = KNOWN_SQUARE;
-      const syn = await synthesizeSquareScreen(3);
-      const { id } = await api.createProject('Square measurement');
-      const recordingId = `rec_${crypto.randomUUID()}`;
-      const file = `media/${recordingId}/screen.${syn.videoMime === 'video/webm' ? 'webm' : 'mp4'}`;
-      await invoke('smoke:writeFile', { projectId: id, path: file, data: syn.screen });
-      const dur = secondsToTicks(3);
-      await invoke('smoke:appendRecording', {
-        projectId: id,
-        recording: {
-          id: recordingId, createdAt: new Date().toISOString(), duration: dur,
-          sources: { screen: { kind: 'screen', file, mime: syn.videoMime, width: syn.width, height: syn.height, fps: 30, startOffset: 0, duration: dur } },
-          capture: { backend: 'web', platform: 'smoke', target: { kind: 'display', label: 'Synthetic square', bounds: { x: 0, y: 0, w: syn.width, h: syn.height }, scaleFactor: 1 }, cursorInFrames: true, hasClicks: false },
-          syncOffsets: {}, markers: [],
-        },
-      });
-      const opened = await api.openProject(id);
-      const project = parseProject(opened.json);
-      const r = await routedExport(project, {}, opened.mediaBase, { variantId: 'v_16x9', format: 'webm', resolution: '1080', fps: 30, quality: 'standard', includeAudio: false }, () => undefined, new AbortController().signal);
-      expect(r.phase === 'done' && r.path, `export did not finish: ${r.phase} ${r.message ?? ''}`);
-      const where = r.path!.replace(/\\/g, '/');
-      expect(!where.includes('/exports/') && where.includes('/Chosen folder/'), `file not written to the chosen folder: ${where}`);
-      const src = await exportedFrameSource(r.path!, opened.mediaBase);
-      let g: Awaited<ReturnType<typeof grabFrame>>;
-      try { g = await grabFrame(src.url, 1.5); } finally { src.release(); }
-      // The 4:3 screen sits centered in the 16:9 frame (pillars): x and width shrink by 3/4.
-      const share = (k.screenW / k.screenH) / (16 / 9);
-      const e = { fx: 0.5 + (k.x / k.screenW - 0.5) * share, fy: k.y / k.screenH, fw: (k.size / k.screenW) * share, fh: k.size / k.screenH };
-      const f = findSquare(g.px, { cx: e.fx + e.fw / 2, cy: e.fy + e.fh / 2, fw: e.fw, fh: e.fh });
-      expect(isFound(f), `square not found: ${isFound(f) ? '' : f.reason} (${src.how})`);
-      const box = f as SquareFound;
-      const near = (a: number, b: number) => Math.abs(a - b) < 0.012;
-      const ratio = (box.fw * g.px.width) / (box.fh * g.px.height);
-      const at = `expected x ${e.fx.toFixed(3)} y ${e.fy.toFixed(3)} w ${e.fw.toFixed(3)} h ${e.fh.toFixed(3)} · found x ${box.fx.toFixed(3)} y ${box.fy.toFixed(3)} w ${box.fw.toFixed(3)} h ${box.fh.toFixed(3)}`;
-      // The scene's background frame shrinks the screen around the middle (layout), so the square's
-      // middle is judged here, its size only reported; the shape and the colour are judged exactly.
-      expect(near(box.fx + box.fw / 2, e.fx + e.fw / 2) && near(box.fy + box.fh / 2, e.fy + e.fh / 2), `the square's center is not in place: ${at}`);
-      expect(Math.abs(ratio - 1) < 0.02, `aspect ${ratio.toFixed(3)} (should be 1) · ${at}`);
-      expect(colorDistance(box.rgb, [255, 0, 255]) < 60, `color ${JSON.stringify(box.rgb)} (should be magenta)`);
-      return `${where.slice(where.indexOf('/Chosen folder/'))} · ${src.how} · ${g.px.width}×${g.px.height} · aspect ${ratio.toFixed(3)}, color ${JSON.stringify(box.rgb)} · ${at}`;
-    });
+    await step(
+      'Export (to the chosen folder): the known square of a synthetic recording is read in the exported frame, centered in place, square and magenta',
+      async () => {
+        const k = KNOWN_SQUARE;
+        const syn = await synthesizeSquareScreen(3);
+        const { id } = await api.createProject('Square measurement');
+        const recordingId = `rec_${crypto.randomUUID()}`;
+        const file = `media/${recordingId}/screen.${syn.videoMime === 'video/webm' ? 'webm' : 'mp4'}`;
+        await invoke('smoke:writeFile', { projectId: id, path: file, data: syn.screen });
+        const dur = secondsToTicks(3);
+        await invoke('smoke:appendRecording', {
+          projectId: id,
+          recording: {
+            id: recordingId,
+            createdAt: new Date().toISOString(),
+            duration: dur,
+            sources: { screen: { kind: 'screen', file, mime: syn.videoMime, width: syn.width, height: syn.height, fps: 30, startOffset: 0, duration: dur } },
+            capture: {
+              backend: 'web',
+              platform: 'smoke',
+              target: { kind: 'display', label: 'Synthetic square', bounds: { x: 0, y: 0, w: syn.width, h: syn.height }, scaleFactor: 1 },
+              cursorInFrames: true,
+              hasClicks: false,
+            },
+            syncOffsets: {},
+            markers: [],
+          },
+        });
+        const opened = await api.openProject(id);
+        const project = parseProject(opened.json);
+        const r = await routedExport(
+          project,
+          {},
+          opened.mediaBase,
+          { variantId: 'v_16x9', format: 'webm', resolution: '1080', fps: 30, quality: 'standard', includeAudio: false },
+          () => undefined,
+          new AbortController().signal,
+        );
+        expect(r.phase === 'done' && r.path, `export did not finish: ${r.phase} ${r.message ?? ''}`);
+        const where = r.path!.replace(/\\/g, '/');
+        expect(!where.includes('/exports/') && where.includes('/Chosen folder/'), `file not written to the chosen folder: ${where}`);
+        const src = await exportedFrameSource(r.path!, opened.mediaBase);
+        let g: Awaited<ReturnType<typeof grabFrame>>;
+        try {
+          g = await grabFrame(src.url, 1.5);
+        } finally {
+          src.release();
+        }
+        // The 4:3 screen sits centered in the 16:9 frame (pillars): x and width shrink by 3/4.
+        const share = k.screenW / k.screenH / (16 / 9);
+        const e = { fx: 0.5 + (k.x / k.screenW - 0.5) * share, fy: k.y / k.screenH, fw: (k.size / k.screenW) * share, fh: k.size / k.screenH };
+        const f = findSquare(g.px, { cx: e.fx + e.fw / 2, cy: e.fy + e.fh / 2, fw: e.fw, fh: e.fh });
+        expect(isFound(f), `square not found: ${isFound(f) ? '' : f.reason} (${src.how})`);
+        const box = f as SquareFound;
+        const near = (a: number, b: number) => Math.abs(a - b) < 0.012;
+        const ratio = (box.fw * g.px.width) / (box.fh * g.px.height);
+        const at = `expected x ${e.fx.toFixed(3)} y ${e.fy.toFixed(3)} w ${e.fw.toFixed(3)} h ${e.fh.toFixed(3)} · found x ${box.fx.toFixed(3)} y ${box.fy.toFixed(3)} w ${box.fw.toFixed(3)} h ${box.fh.toFixed(3)}`;
+        // The scene's background frame shrinks the screen around the middle (layout), so the square's
+        // middle is judged here, its size only reported; the shape and the colour are judged exactly.
+        expect(near(box.fx + box.fw / 2, e.fx + e.fw / 2) && near(box.fy + box.fh / 2, e.fy + e.fh / 2), `the square's center is not in place: ${at}`);
+        expect(Math.abs(ratio - 1) < 0.02, `aspect ${ratio.toFixed(3)} (should be 1) · ${at}`);
+        expect(colorDistance(box.rgb, [255, 0, 255]) < 60, `color ${JSON.stringify(box.rgb)} (should be magenta)`);
+        return `${where.slice(where.indexOf('/Chosen folder/'))} · ${src.how} · ${g.px.width}×${g.px.height} · aspect ${ratio.toFixed(3)}, color ${JSON.stringify(box.rgb)} · ${at}`;
+      },
+    );
   }
 
   // Only when asked (CI on Windows): macOS needs the screen recording permission, which a test
   // run never asks for.
   let realCapture: RealCapture | null = null;
   if (editing && env.realCapture) {
-    await step('Real screen recording (Chromium path): a few seconds of recording files are written, the picture is not blank, the clicks are in the cursor log', async () => {
-      realCapture = await recordScreen(shots);
-      return realCapture.summary;
-    });
+    await step(
+      'Real screen recording (Chromium path): a few seconds of recording files are written, the picture is not blank, the clicks are in the cursor log',
+      async () => {
+        realCapture = await recordScreen(shots);
+        return realCapture.summary;
+      },
+    );
     const rc = realCapture as RealCapture | null;
     // The driver's known square (tests/real-capture-web/windows-clicks.ps1), measured in the real
     // recording. Every check here stops a release: since Windows CI run 10 the recording is of the real
@@ -490,7 +624,9 @@ export async function runUiTest(): Promise<unknown> {
       checks.push({
         name: 'Real screen recording: the recording shows the desktop (the known square on screen is in the raw frame, place and size ±0.012)',
         ok: placed,
-        detail: f ? where : `square not in the recording · ${where} · moments tried: ${JSON.stringify(rc.shape.samples)} · driver: ${JSON.stringify(rc.shape.driver)}`,
+        detail: f
+          ? where
+          : `square not in the recording · ${where} · moments tried: ${JSON.stringify(rc.shape.samples)} · driver: ${JSON.stringify(rc.shape.driver)}`,
       });
       // 2. A square stays a square: as the app draws it, and in the file itself unless the source
       //    stored the display's shape (displayAspect: the file's frames are then known to be squeezed).
@@ -511,7 +647,9 @@ export async function runUiTest(): Promise<unknown> {
         checks.push({
           name: 'Real screen recording: colors are right (the magenta square on screen is magenta in the recording too, difference < 60)',
           ok,
-          detail: Array.isArray(screenRgb) ? `on screen RGB ${JSON.stringify(screenRgb)}, in the recording ${JSON.stringify(f.rgb)} (difference ${colorDistance(f.rgb, screenRgb.map(Number))})` : `the driver could not read the color on screen: ${JSON.stringify(screenRgb)}`,
+          detail: Array.isArray(screenRgb)
+            ? `on screen RGB ${JSON.stringify(screenRgb)}, in the recording ${JSON.stringify(f.rgb)} (difference ${colorDistance(f.rgb, screenRgb.map(Number))})`
+            : `the driver could not read the color on screen: ${JSON.stringify(screenRgb)}`,
         });
       }
     }
@@ -523,22 +661,40 @@ export async function runUiTest(): Promise<unknown> {
         ok: 'ratio' in x && x.ratio !== null && Math.abs(x.ratio - 1) < 0.02,
         // Only the test failing to read a frame of the export is not a release stop.
         ...(notMeasured ? { known: 'not measured: the test could not read a frame of the exported video' } : {}),
-        detail: 'error' in x ? `export: ${x.error}` : x.found ? `aspect ${x.ratio}, in the video x ${x.found.fx.toFixed(3)} y ${x.found.fy.toFixed(3)} w ${x.found.fw.toFixed(3)} h ${x.found.fh.toFixed(3)}, ${x.seconds} s` : `square not found in the exported video: ${x.misses.join(' · ')}`,
+        detail:
+          'error' in x
+            ? `export: ${x.error}`
+            : x.found
+              ? `aspect ${x.ratio}, in the video x ${x.found.fx.toFixed(3)} y ${x.found.fy.toFixed(3)} w ${x.found.fw.toFixed(3)} h ${x.found.fh.toFixed(3)}, ${x.seconds} s`
+              : `square not found in the exported video: ${x.misses.join(' · ')}`,
       });
     }
     if (rc?.screen && rc.display) {
       // A display recording must keep the display's shape (zoom targets and clicks are fractions of it).
       const { screen, display } = rc;
       checks.push({
-        name: 'Real screen recording: the video has the display\'s aspect ratio, or the source stores the display\'s real ratio (not cropped)',
-        ok: (Math.abs(screen.width / screen.height - display.w / display.h) < 0.02 || Math.abs((rc.source?.displayAspect ?? 0) - display.w / display.h) < 0.02)
-          && !!screen.bars && screen.bars.left + screen.bars.right + screen.bars.top + screen.bars.bottom === 0,
+        name: "Real screen recording: the video has the display's aspect ratio, or the source stores the display's real ratio (not cropped)",
+        ok:
+          (Math.abs(screen.width / screen.height - display.w / display.h) < 0.02 || Math.abs((rc.source?.displayAspect ?? 0) - display.w / display.h) < 0.02) &&
+          !!screen.bars &&
+          screen.bars.left + screen.bars.right + screen.bars.top + screen.bars.bottom === 0,
         detail: `${rc.source?.displayAspect ? `frames ${screen.width}×${screen.height}, stored ratio ${rc.source.displayAspect.toFixed(4)} · ` : ''}display ${display.w}×${display.h} (scale ${display.scale}), requested (ideal) ${display.w * display.scale}×${display.h * display.scale}, source track (getSettings) ${rc.source?.width}×${rc.source?.height}, video ${screen.width}×${screen.height}, edge bands ${screen.bars ? `left ${screen.bars.left} right ${screen.bars.right} top ${screen.bars.top} bottom ${screen.bars.bottom} px` : 'not measured'}`,
       });
     }
   }
 
-  return { suite: 'ui', ok: passed(checks), knownIssues: checks.filter((c) => !c.ok && c.known).length, checks, shots, dist: DIST, ...(env.only ? { only: env.only } : {}), ...(exportFacts ? { exportFacts } : {}), ...(mp4Unavailable ? { mp4Unavailable } : {}), ...(realCapture ? { realCapture } : {}) };
+  return {
+    suite: 'ui',
+    ok: passed(checks),
+    knownIssues: checks.filter((c) => !c.ok && c.known).length,
+    checks,
+    shots,
+    dist: DIST,
+    ...(env.only ? { only: env.only } : {}),
+    ...(exportFacts ? { exportFacts } : {}),
+    ...(mp4Unavailable ? { mp4Unavailable } : {}),
+    ...(realCapture ? { realCapture } : {}),
+  };
 }
 
 interface AvCheck {
@@ -558,18 +714,34 @@ async function oldStyleMp4(): Promise<Uint8Array> {
   const height = 360;
   const parts: { d: Uint8Array; p: number | null }[] = [];
   const audio: { codec: 'opus'; sampleRate: number; channels: number; description?: Uint8Array } = { codec: 'opus', sampleRate: 48_000, channels: 2 };
-  const w = new Mp4Writer({ video: { codec: 'vp09', width, height, codecString: 'vp09.00.41.08' }, audio, sink: async (d, p) => { parts.push({ d: d.slice(), p }); } });
+  const w = new Mp4Writer({
+    video: { codec: 'vp09', width, height, codecString: 'vp09.00.41.08' },
+    audio,
+    sink: async (d, p) => {
+      parts.push({ d: d.slice(), p });
+    },
+  });
   let chain = Promise.resolve();
   const venc = new VideoEncoder({
-    output: (c) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); const ts = c.timestamp; const key = c.type === 'key'; chain = chain.then(() => w.addVideo(d, ts, 33_333, key)); },
-    error: (e) => { throw e; },
+    output: (c) => {
+      const d = new Uint8Array(c.byteLength);
+      c.copyTo(d);
+      const ts = c.timestamp;
+      const key = c.type === 'key';
+      chain = chain.then(() => w.addVideo(d, ts, 33_333, key));
+    },
+    error: (e) => {
+      throw e;
+    },
   });
   venc.configure({ codec: 'vp09.00.41.08', width, height, bitrate: 2e6, framerate: 30 });
   const canvas = new OffscreenCanvas(width, height);
   const g = canvas.getContext('2d')!;
   for (let i = 0; i < 30; i++) {
-    g.fillStyle = '#204060'; g.fillRect(0, 0, width, height);
-    g.fillStyle = '#f0c040'; g.fillRect(40 + i * 10, 120, 120, 120);
+    g.fillStyle = '#204060';
+    g.fillRect(0, 0, width, height);
+    g.fillStyle = '#f0c040';
+    g.fillRect(40 + i * 10, 120, 120, 120);
     const f = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / 30), duration: 33_333 });
     venc.encode(f, { keyFrame: i === 0 });
     f.close();
@@ -578,12 +750,16 @@ async function oldStyleMp4(): Promise<Uint8Array> {
   venc.close();
   const aenc = new AudioEncoder({
     output: (c, meta) => {
-      const d = new Uint8Array(c.byteLength); c.copyTo(d);
+      const d = new Uint8Array(c.byteLength);
+      c.copyTo(d);
       if (meta?.decoderConfig?.description) audio.description = new Uint8Array(meta.decoderConfig.description as ArrayBuffer);
-      const ts = c.timestamp; const dur = c.duration ?? 20_000;
+      const ts = c.timestamp;
+      const dur = c.duration ?? 20_000;
       chain = chain.then(() => w.addAudio(d, ts, dur));
     },
-    error: (e) => { throw e; },
+    error: (e) => {
+      throw e;
+    },
   });
   aenc.configure({ codec: 'opus', sampleRate: 48_000, numberOfChannels: 2, bitrate: 96_000 });
   const n = 48_000;
@@ -596,10 +772,18 @@ async function oldStyleMp4(): Promise<Uint8Array> {
   await w.finish();
   let size = 0;
   let pos = 0;
-  for (const x of parts) { const at = x.p ?? pos; size = Math.max(size, at + x.d.length); if (x.p === null) pos += x.d.length; }
+  for (const x of parts) {
+    const at = x.p ?? pos;
+    size = Math.max(size, at + x.d.length);
+    if (x.p === null) pos += x.d.length;
+  }
   const out = new Uint8Array(size);
   pos = 0;
-  for (const x of parts) { const at = x.p ?? pos; out.set(x.d, at); if (x.p === null) pos += x.d.length; }
+  for (const x of parts) {
+    const at = x.p ?? pos;
+    out.set(x.d, at);
+    if (x.p === null) pos += x.d.length;
+  }
   return out;
 }
 
@@ -617,7 +801,15 @@ interface RealCapture {
   driver: { clicks: number; matched: number; worstOffset: number } | null;
   /** The driver's 240 px magenta square: where it was on screen and where/how it shows in the video. */
   /** ratio: in the file's frames; drawn: as the editor and the export draw it (displayAspect applied). */
-  shape: { expected: { fx: number; fy: number; fw: number; fh: number }; found: SquareFound | null; ratio: number | null; drawn: number | null; driver: unknown; samples: unknown[]; scales: unknown } | null;
+  shape: {
+    expected: { fx: number; fy: number; fw: number; fh: number };
+    found: SquareFound | null;
+    ratio: number | null;
+    drawn: number | null;
+    driver: unknown;
+    samples: unknown[];
+    scales: unknown;
+  } | null;
   /** Why the driver's square could not be measured at all (no driver log, no screen file). */
   shapeMissing?: string;
   /**
@@ -648,16 +840,26 @@ interface RealCapture {
  * clicks must come back in the cursor log at the same place. A black or empty picture fails.
  */
 async function recordScreen(shots: string[]): Promise<RealCapture> {
-  const expect = (cond: unknown, message: string): void => { if (!cond) throw new Error(message); };
+  const expect = (cond: unknown, message: string): void => {
+    if (!cond) throw new Error(message);
+  };
   const backends = await api.backends();
   const web = backends.find((b) => b.id === 'web');
   const display = (await api.sources()).find((s) => s.kind === 'display');
   expect(display, 'no display to record in the list');
   const devices = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).map((d) => d.kind);
   await api.startCapture({
-    projectName: 'Real recording', target: { kind: 'display', sourceId: display!.id, displayId: display!.displayId, label: display!.name },
-    cameraDeviceId: null, cameraLabel: null, micDeviceId: null, micLabel: null,
-    systemAudio: false, fps: 30, quality: 'standard', countdown: 0, backend: 'web',
+    projectName: 'Real recording',
+    target: { kind: 'display', sourceId: display!.id, displayId: display!.displayId, label: display!.name },
+    cameraDeviceId: null,
+    cameraLabel: null,
+    micDeviceId: null,
+    micLabel: null,
+    systemAudio: false,
+    fps: 30,
+    quality: 'standard',
+    countdown: 0,
+    backend: 'web',
   });
   const recording = await untilAsync(async () => (await api.captureState()).phase === 'recording', 30_000);
   const state = await api.captureState();
@@ -677,21 +879,42 @@ async function recordScreen(shots: string[]): Promise<RealCapture> {
   let screen: RealCapture['screen'] = null;
   const src = rec!.sources.screen;
   if (src) {
-    const kept = await invoke<string>('smoke:realRecording', { op: 'keep', projectId: project.id, path: src.file, as: `real-recording-screen.${src.file.split('.').pop()}` });
+    const kept = await invoke<string>('smoke:realRecording', {
+      op: 'keep',
+      projectId: project.id,
+      path: src.file,
+      as: `real-recording-screen.${src.file.split('.').pop()}`,
+    });
     shots.push(kept);
     const v = await probeVideo(url(src.file), 2.5);
     // MediaRecorder's WebM has no duration in its header: Chromium reports Infinity until it has
     // looked at the end of the file.
     const duration = Number.isFinite(v.duration) ? v.duration : await durationBySeeking(url(src.file));
-    screen = { width: v.width, height: v.height, duration, frames: await countFrames(url(src.file)), spread: v.spread, black: !(v.spread > 0.01), bars: await grabFrame(url(src.file), 2.5).then((g) => darkBands(g.px), () => null) };
+    screen = {
+      width: v.width,
+      height: v.height,
+      duration,
+      frames: await countFrames(url(src.file)),
+      spread: v.spread,
+      black: !(v.spread > 0.01),
+      bars: await grabFrame(url(src.file), 2.5).then(
+        (g) => darkBands(g.px),
+        () => null,
+      ),
+    };
   }
-  let micInfo: RealCapture['mic'] = { skipped: `microphone not requested (no fake devices; devices: ${devices.filter((k) => k === 'audioinput').length} microphones, ${devices.filter((k) => k === 'videoinput').length} cameras)` };
+  let micInfo: RealCapture['mic'] = {
+    skipped: `microphone not requested (no fake devices; devices: ${devices.filter((k) => k === 'audioinput').length} microphones, ${devices.filter((k) => k === 'videoinput').length} cameras)`,
+  };
   if (rec!.sources.mic) {
     const sound = await decodeSound(url(rec!.sources.mic.file)).catch(() => null);
     micInfo = sound ? { duration: sound.duration, peak: peak(sound) } : { duration: 0, peak: 0 };
   }
   const log = rec!.cursorFile ? await fetch(url(rec!.cursorFile)).then((r) => r.text()) : '';
-  const events = log.split('\n').filter(Boolean).map((l) => JSON.parse(l) as { e: string; x: number; y: number; b?: string });
+  const events = log
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as { e: string; x: number; y: number; b?: string });
   const downs = events.filter((e) => e.e === 'd');
   const cursor = { moves: events.filter((e) => e.e === 'm').length, downs: downs.length, buttons: downs.map((d) => d.b).join('') };
   // The driver's own log: where it clicked, as fractions of the primary display.
@@ -702,7 +925,11 @@ async function recordScreen(shots: string[]): Promise<RealCapture> {
   let exportedUrl: string | null = null;
   let shapeMissing: string | undefined;
   if (driverLog) {
-    const log = JSON.parse(driverLog) as { screen?: { width: number; height: number }; clicks: { fx: number; fy: number; button: string }[]; shape?: { x?: number; y?: number; size?: number; fx: number; fy: number; fw: number; fh: number; screenColor?: unknown; formVisible?: unknown } };
+    const log = JSON.parse(driverLog) as {
+      screen?: { width: number; height: number };
+      clicks: { fx: number; fy: number; button: string }[];
+      shape?: { x?: number; y?: number; size?: number; fx: number; fy: number; fw: number; fh: number; screenColor?: unknown; formVisible?: unknown };
+    };
     const clicks = log.clicks;
     if (log.shape && src) {
       // MediaRecorder's WebM has no index, so a seek may not reach the time asked for: look at
@@ -716,7 +943,10 @@ async function recordScreen(shots: string[]): Promise<RealCapture> {
           const g = await grabFrame(url(src.file), at);
           const f = findSquare(g.px, { cx, cy, fw: log.shape.fw, fh: log.shape.fh });
           samples.push({ wanted: at, reached: g.reached, rgb: meanColor(g.px, cx, cy), ...(isFound(f) ? {} : { miss: f.reason }) });
-          if (isFound(f)) { found = f; break; }
+          if (isFound(f)) {
+            found = f;
+            break;
+          }
         } catch (e) {
           samples.push({ wanted: at, error: (e as Error).message });
         }
@@ -733,19 +963,37 @@ async function recordScreen(shots: string[]): Promise<RealCapture> {
       // itself uses fractions of the screen and of the frame, so none of them enters it directly.
       const b = display!.bounds;
       const scales = {
-        driverScreenPx: log.screen ?? null, driverSquarePx: log.shape.size !== undefined ? { x: log.shape.x, y: log.shape.y, size: log.shape.size } : null,
-        electronDisplayDip: b ? { w: b.w, h: b.h } : null, electronScaleFactor: display!.scaleFactor ?? 1,
+        driverScreenPx: log.screen ?? null,
+        driverSquarePx: log.shape.size !== undefined ? { x: log.shape.x, y: log.shape.y, size: log.shape.size } : null,
+        electronDisplayDip: b ? { w: b.w, h: b.h } : null,
+        electronScaleFactor: display!.scaleFactor ?? 1,
         electronDisplayPx: b ? { w: Math.round(b.w * (display!.scaleFactor ?? 1)), h: Math.round(b.h * (display!.scaleFactor ?? 1)) } : null,
-        sourceSettings: { w: src.width, h: src.height }, videoFrame: screen ? { w: screen.width, h: screen.height } : null,
+        sourceSettings: { w: src.width, h: src.height },
+        videoFrame: screen ? { w: screen.width, h: screen.height } : null,
         displayAspect: src.displayAspect ?? null,
         screenToFrame: screen && log.screen ? { x: r3(screen.width / log.screen.width), y: r3(screen.height / log.screen.height) } : null,
         searchWindow: { cx, cy, halfW: log.shape.fw, halfH: log.shape.fh },
       };
-      shape = { expected: { fx: log.shape.fx, fy: log.shape.fy, fw: log.shape.fw, fh: log.shape.fh }, found, ratio: r3(ratio), drawn: r3(drawn), driver: { screenColor: log.shape.screenColor, formVisible: log.shape.formVisible }, samples, scales };
+      shape = {
+        expected: { fx: log.shape.fx, fy: log.shape.fy, fw: log.shape.fw, fh: log.shape.fh },
+        found,
+        ratio: r3(ratio),
+        drawn: r3(drawn),
+        driver: { screenColor: log.shape.screenColor, formVisible: log.shape.formVisible },
+        samples,
+        scales,
+      };
       // And in what the user gets: the recording exported as WebM 1080p (Chromium decodes it in
       // every build). A 4:3 screen sits in the 16:9 frame; the square must still be a square.
       const t0 = performance.now();
-      const r = await routedExport(project, {}, opened.mediaBase, { variantId: 'v_16x9', format: 'webm', resolution: '1080', fps: 30, quality: 'standard', includeAudio: false }, () => undefined, new AbortController().signal);
+      const r = await routedExport(
+        project,
+        {},
+        opened.mediaBase,
+        { variantId: 'v_16x9', format: 'webm', resolution: '1080', fps: 30, quality: 'standard', includeAudio: false },
+        () => undefined,
+        new AbortController().signal,
+      );
       if (r.phase === 'done' && r.path) {
         const exportedSrc = await exportedFrameSource(r.path, opened.mediaBase);
         exportedUrl = exportedSrc.url; // kept until the pictures are made (lookImages), then let go with the page
@@ -759,14 +1007,23 @@ async function recordScreen(shots: string[]): Promise<RealCapture> {
         for (const at of [3, 2, 4]) {
           try {
             const f = findSquare((await grabFrame(exportedSrc.url, at)).px, near);
-            if (isFound(f)) { box = f; break; }
+            if (isFound(f)) {
+              box = f;
+              break;
+            }
             misses.push(`${at} s: ${f.reason}`);
           } catch (e) {
             measureError = (e as Error).message;
             misses.push(`${at} s: ${measureError}`);
           }
         }
-        exported = { seconds: Math.round((performance.now() - t0) / 100) / 10, found: box, misses, ratio: box ? Math.round(((box.fw * 1920) / (box.fh * 1080)) * 1000) / 1000 : null, ...(!box && measureError ? { measureError } : {}) };
+        exported = {
+          seconds: Math.round((performance.now() - t0) / 100) / 10,
+          found: box,
+          misses,
+          ratio: box ? Math.round(((box.fw * 1920) / (box.fh * 1080)) * 1000) / 1000 : null,
+          ...(!box && measureError ? { measureError } : {}),
+        };
       } else {
         exported = { error: r.message ?? r.phase };
       }
@@ -776,31 +1033,56 @@ async function recordScreen(shots: string[]): Promise<RealCapture> {
     let matched = 0;
     let worst = 0;
     for (const c of clicks) {
-      const best = downs.filter((d) => d.b === c.button).map((d) => Math.hypot(d.x - c.fx, d.y - c.fy)).sort((a, b) => a - b)[0];
+      const best = downs
+        .filter((d) => d.b === c.button)
+        .map((d) => Math.hypot(d.x - c.fx, d.y - c.fy))
+        .sort((a, b) => a - b)[0];
       if (best !== undefined && best < 0.01) matched++;
       worst = Math.max(worst, best ?? 1);
     }
     driver = { clicks: clicks.length, matched, worstOffset: Math.round(worst * 1e4) / 1e4 };
   } else {
-    shapeMissing = 'the click driver\'s log (clicks.json) did not arrive';
+    shapeMissing = "the click driver's log (clicks.json) did not arrive";
   }
   const images = await lookImages(project, opened.mediaBase, src ? url(src.file) : null, exportedUrl, src?.displayAspect);
   const shot = await screenshot('after-real-recording', 500);
   if (shot) shots.push(shot);
   const summary = [
     `backend ${rec!.capture.backend}, click helper ${web?.capabilities.clicks ? 'yes' : 'no'}`,
-    screen ? `screen ${screen.width}×${screen.height}, ${screen.duration.toFixed(2)} s, ${screen.frames} frames, spread ${screen.spread.toFixed(3)}${screen.black ? ' (BLACK/BLANK)' : ''}` : 'no screen file',
+    screen
+      ? `screen ${screen.width}×${screen.height}, ${screen.duration.toFixed(2)} s, ${screen.frames} frames, spread ${screen.spread.toFixed(3)}${screen.black ? ' (BLACK/BLANK)' : ''}`
+      : 'no screen file',
     `source track ${src?.width}×${src?.height} @${src?.fps} fps, display ${display!.bounds?.w}×${display!.bounds?.h} scale ${display!.scaleFactor ?? 1}`,
     !micInfo ? 'no microphone' : 'skipped' in micInfo ? micInfo.skipped : `microphone ${micInfo.duration.toFixed(2)} s, peak ${micInfo.peak.toFixed(3)}`,
     `cursor ${cursor.moves} positions, ${cursor.downs} clicks (${cursor.buttons || '-'})`,
     driver ? `driver ${driver.clicks} clicks, ${driver.matched} matched (largest offset ${driver.worstOffset})` : 'no click driver log',
   ].join(' · ');
-  const source = src ? { width: src.width, height: src.height, fps: src.fps, seconds: src.duration / TICKS_PER_SECOND, ...(src.displayAspect ? { displayAspect: src.displayAspect } : {}) } : null;
+  const source = src
+    ? {
+        width: src.width,
+        height: src.height,
+        fps: src.fps,
+        seconds: src.duration / TICKS_PER_SECOND,
+        ...(src.displayAspect ? { displayAspect: src.displayAspect } : {}),
+      }
+    : null;
   const b = display!.bounds;
   const out: RealCapture = {
-    summary, backend: rec!.capture.backend, clicksCapability: !!web?.capabilities.clicks, seconds, screen, source, shape, ...(shapeMissing ? { shapeMissing } : {}), exported,
-    frameCheck: (rec!.capture as unknown as { frameCheck?: unknown }).frameCheck ?? null, images,
-    display: b ? { w: b.w, h: b.h, scale: display!.scaleFactor ?? 1 } : null, mic: micInfo, cursor, driver,
+    summary,
+    backend: rec!.capture.backend,
+    clicksCapability: !!web?.capabilities.clicks,
+    seconds,
+    screen,
+    source,
+    shape,
+    ...(shapeMissing ? { shapeMissing } : {}),
+    exported,
+    frameCheck: (rec!.capture as unknown as { frameCheck?: unknown }).frameCheck ?? null,
+    images,
+    display: b ? { w: b.w, h: b.h, scale: display!.scaleFactor ?? 1 } : null,
+    mic: micInfo,
+    cursor,
+    driver,
   };
   expect(screen, `no screen file · ${summary}`);
   expect(Math.abs(screen!.duration - seconds) < 1.5, `screen video ${screen!.duration.toFixed(2)} s, expected ~${seconds} s · ${summary}`);
@@ -819,7 +1101,13 @@ const LOOK_WIDTH = 320;
  * Four small JPEGs of the real recording for the CI log (RealCapture.images). Never throws: a picture
  * that cannot be made carries its error instead.
  */
-async function lookImages(project: Project, mediaBase: string, recorded: string | null, exported: string | null, displayAspect: number | undefined): Promise<RealCapture['images']> {
+async function lookImages(
+  project: Project,
+  mediaBase: string,
+  recorded: string | null,
+  exported: string | null,
+  displayAspect: number | undefined,
+): Promise<RealCapture['images']> {
   const images: RealCapture['images'] = [];
   const add = async (name: string, note: string, make: () => Promise<string | null>): Promise<void> => {
     try {
@@ -836,11 +1124,20 @@ async function lookImages(project: Project, mediaBase: string, recorded: string 
     if (j.error) throw new Error(`driver: ${j.error}`);
     return j.jpeg ? `data:image/jpeg;base64,${j.jpeg}` : null;
   });
-  await add('2-raw-recording', `the recorded video's frame at ${LOOK_AT} s, as in the file (the file's aspect)`, async () => (recorded ? frameJpeg(recorded, LOOK_AT) : null));
-  await add('3-drawn-recording', `the same moment as the app draws it (renderStill, 16:9 scene${displayAspect ? `, displayAspect ${displayAspect.toFixed(4)}` : ''})`, async () => {
-    const big = await renderStill(project, {}, mediaBase, secondsToTicks(LOOK_AT), 'v_16x9', { width: LOOK_WIDTH, height: Math.round((LOOK_WIDTH * 9) / 16) });
-    return reencode(big);
-  });
+  await add('2-raw-recording', `the recorded video's frame at ${LOOK_AT} s, as in the file (the file's aspect)`, async () =>
+    recorded ? frameJpeg(recorded, LOOK_AT) : null,
+  );
+  await add(
+    '3-drawn-recording',
+    `the same moment as the app draws it (renderStill, 16:9 scene${displayAspect ? `, displayAspect ${displayAspect.toFixed(4)}` : ''})`,
+    async () => {
+      const big = await renderStill(project, {}, mediaBase, secondsToTicks(LOOK_AT), 'v_16x9', {
+        width: LOOK_WIDTH,
+        height: Math.round((LOOK_WIDTH * 9) / 16),
+      });
+      return reencode(big);
+    },
+  );
   await add('4-exported', `the exported WebM's frame at ${LOOK_AT} s`, async () => (exported ? frameJpeg(exported, LOOK_AT) : null));
   return images;
 }
@@ -873,21 +1170,42 @@ async function grabFrame(src: string, at: number): Promise<{ px: Pixels; reached
   v.preload = 'auto';
   v.crossOrigin = 'anonymous'; // the media protocol answers with CORS; without it the canvas is tainted
   const t0 = performance.now();
-  const release = () => { v.removeAttribute('src'); v.load(); };
-  const state = () => `readyState ${v.readyState}, networkState ${v.networkState}, ${Math.round(performance.now() - t0)} ms · …${decodeURIComponent(src).slice(-60)}`;
+  const release = () => {
+    v.removeAttribute('src');
+    v.load();
+  };
+  const state = () =>
+    `readyState ${v.readyState}, networkState ${v.networkState}, ${Math.round(performance.now() - t0)} ms · …${decodeURIComponent(src).slice(-60)}`;
   v.src = src;
   const failed = await new Promise<string | null>((res) => {
     v.onloadeddata = () => res(null);
     v.onerror = () => res(`could not open: error ${v.error?.code ?? '?'} ${v.error?.message ?? ''}`.trim());
     setTimeout(() => res(`no first frame within ${LOAD_MS / 1000} s`), LOAD_MS);
   });
-  if (failed) { const why = `${failed} (${state()})`; release(); throw new Error(why); }
+  if (failed) {
+    const why = `${failed} (${state()})`;
+    release();
+    throw new Error(why);
+  }
   v.currentTime = at;
-  const seek = await new Promise<string | null>((res) => { v.onseeked = () => res(null); v.onerror = () => res(`error while seeking ${v.error?.code ?? '?'}`); setTimeout(() => res(null), 5000); });
-  if (seek) { const why = `${seek} (${state()})`; release(); throw new Error(why); }
+  const seek = await new Promise<string | null>((res) => {
+    v.onseeked = () => res(null);
+    v.onerror = () => res(`error while seeking ${v.error?.code ?? '?'}`);
+    setTimeout(() => res(null), 5000);
+  });
+  if (seek) {
+    const why = `${seek} (${state()})`;
+    release();
+    throw new Error(why);
+  }
   const c = document.createElement('canvas');
-  c.width = v.videoWidth; c.height = v.videoHeight;
-  if (!c.width || !c.height) { const why = `frame size 0 (${state()})`; release(); throw new Error(why); }
+  c.width = v.videoWidth;
+  c.height = v.videoHeight;
+  if (!c.width || !c.height) {
+    const why = `frame size 0 (${state()})`;
+    release();
+    throw new Error(why);
+  }
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.drawImage(v, 0, 0);
   const reached = Math.round(v.currentTime * 100) / 100;
@@ -912,7 +1230,8 @@ async function reencode(dataUrl: string): Promise<string> {
   img.src = dataUrl;
   await img.decode();
   const c = document.createElement('canvas');
-  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
   c.getContext('2d')!.drawImage(img, 0, 0);
   return c.toDataURL('image/jpeg', 0.6);
 }
@@ -922,9 +1241,19 @@ async function durationBySeeking(src: string): Promise<number> {
   const v = document.createElement('video');
   v.muted = true;
   v.src = src;
-  await new Promise<void>((res) => { v.onloadedmetadata = () => res(); v.onerror = () => res(); setTimeout(res, 8000); });
+  await new Promise<void>((res) => {
+    v.onloadedmetadata = () => res();
+    v.onerror = () => res();
+    setTimeout(res, 8000);
+  });
   v.currentTime = 1e7;
-  await new Promise<void>((res) => { v.ondurationchange = () => { if (Number.isFinite(v.duration)) res(); }; v.onseeked = () => res(); setTimeout(res, 8000); });
+  await new Promise<void>((res) => {
+    v.ondurationchange = () => {
+      if (Number.isFinite(v.duration)) res();
+    };
+    v.onseeked = () => res();
+    setTimeout(res, 8000);
+  });
   const d = v.duration;
   v.removeAttribute('src');
   v.load();
@@ -948,10 +1277,17 @@ async function countFrames(src: string): Promise<number> {
   v.muted = true;
   v.src = src;
   let frames = 0;
-  const tick = (_n: number, m: VideoFrameCallbackMetadata) => { frames = Math.max(frames, m.presentedFrames); if (!v.ended) v.requestVideoFrameCallback(tick); };
+  const tick = (_n: number, m: VideoFrameCallbackMetadata) => {
+    frames = Math.max(frames, m.presentedFrames);
+    if (!v.ended) v.requestVideoFrameCallback(tick);
+  };
   v.requestVideoFrameCallback(tick);
   await v.play().catch(() => undefined);
-  await new Promise<void>((res) => { v.onended = () => res(); v.onerror = () => res(); setTimeout(res, 20_000); });
+  await new Promise<void>((res) => {
+    v.onended = () => res();
+    v.onerror = () => res();
+    setTimeout(res, 20_000);
+  });
   v.removeAttribute('src');
   v.load();
   return frames;
@@ -963,12 +1299,17 @@ async function countFrames(src: string): Promise<number> {
  * conversion shows as a colour shift), and how much fine detail (text edges) it keeps. Both at
  * 960×540; the reference is a JPEG at quality 0.8, so a perfect export does not reach 99 dB.
  */
-async function pictureQuality(store: EditorStore, url: string, at: number): Promise<{ psnr: number; meanDiff: [number, number, number]; sharpnessRatio: number; at: number }> {
+async function pictureQuality(
+  store: EditorStore,
+  url: string,
+  at: number,
+): Promise<{ psnr: number; meanDiff: [number, number, number]; sharpnessRatio: number; at: number }> {
   const W = 960;
   const H = 540;
   const pixels = async (src: CanvasImageSource): Promise<Uint8ClampedArray> => {
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c.width = W;
+    c.height = H;
     const g = c.getContext('2d', { willReadFrequently: true })!;
     g.drawImage(src, 0, 0, W, H);
     return g.getImageData(0, 0, W, H).data;
@@ -977,9 +1318,16 @@ async function pictureQuality(store: EditorStore, url: string, at: number): Prom
   v.muted = true;
   v.crossOrigin = 'anonymous';
   v.src = url;
-  await new Promise<void>((res, rej) => { v.onloadeddata = () => res(); v.onerror = () => rej(new Error('video did not open')); setTimeout(() => rej(new Error('timeout')), 8000); });
+  await new Promise<void>((res, rej) => {
+    v.onloadeddata = () => res();
+    v.onerror = () => rej(new Error('video did not open'));
+    setTimeout(() => rej(new Error('timeout')), 8000);
+  });
   v.currentTime = at;
-  await new Promise<void>((res) => { v.onseeked = () => res(); setTimeout(res, 5000); });
+  await new Promise<void>((res) => {
+    v.onseeked = () => res();
+    setTimeout(res, 5000);
+  });
   // The frame on screen starts at a multiple of 1/30 s; the reference is drawn for that moment.
   const shown = Math.floor(v.currentTime * 30 + 1e-6) / 30;
   const decoded = await pixels(v);
@@ -989,7 +1337,8 @@ async function pictureQuality(store: EditorStore, url: string, at: number): Prom
   // black frame: that is no measurement of the file.
   let sum = 0;
   for (let i = 0; i < decoded.length; i += 4) sum += decoded[i]! + decoded[i + 1]! + decoded[i + 2]!;
-  if (sum / (decoded.length / 4) / 3 < 4 && sharpness(decoded, W, H) === 0) throw new Error('Chromium could not decode a frame of this file (black frame); the file was checked with the system probe');
+  if (sum / (decoded.length / 4) / 3 < 4 && sharpness(decoded, W, H) === 0)
+    throw new Error('Chromium could not decode a frame of this file (black frame); the file was checked with the system probe');
   const s = store.getState();
   const jpeg = await renderStill(store.project, s.cursors, s.mediaBase, secondsToTicks(shown), 'v_16x9', { width: W, height: H });
   const img = new Image();
@@ -998,5 +1347,10 @@ async function pictureQuality(store: EditorStore, url: string, at: number): Prom
   const reference = await pixels(img);
   const { psnr, meanDiff } = compareFrames(decoded, reference);
   const ref = sharpness(reference, W, H);
-  return { psnr: Math.round(psnr * 10) / 10, meanDiff: meanDiff.map((x) => Math.round(x * 10) / 10) as [number, number, number], sharpnessRatio: ref ? Math.round((sharpness(decoded, W, H) / ref) * 100) / 100 : 0, at: Math.round(shown * 1000) / 1000 };
+  return {
+    psnr: Math.round(psnr * 10) / 10,
+    meanDiff: meanDiff.map((x) => Math.round(x * 10) / 10) as [number, number, number],
+    sharpnessRatio: ref ? Math.round((sharpness(decoded, W, H) / ref) * 100) / 100 : 0,
+    at: Math.round(shown * 1000) / 1000,
+  };
 }

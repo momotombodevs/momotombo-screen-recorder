@@ -24,7 +24,11 @@ export const TRANSPARENT = 255;
 
 // ─── Palette ──────────────────────────────────────────────────────────────────
 
-interface Box { pixels: Int32Array; lo: number; hi: number }
+interface Box {
+  pixels: Int32Array;
+  lo: number;
+  hi: number;
+}
 
 /**
  * Median cut: splits the colour cube of the sampled pixels, always cutting the box with the
@@ -43,8 +47,15 @@ export function medianCutPalette(frames: readonly Uint8ClampedArray[] | readonly
       const shift = 16 - c * 8;
       let lo = 255;
       let hi = 0;
-      for (let i = b.lo; i < b.hi; i++) { const v = (b.pixels[i]! >> shift) & 255; if (v < lo) lo = v; if (v > hi) hi = v; }
-      if (hi - lo > best) { best = hi - lo; channel = c; }
+      for (let i = b.lo; i < b.hi; i++) {
+        const v = (b.pixels[i]! >> shift) & 255;
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      if (hi - lo > best) {
+        best = hi - lo;
+        channel = c;
+      }
     }
     return [best, channel];
   };
@@ -61,7 +72,11 @@ export function medianCutPalette(frames: readonly Uint8ClampedArray[] | readonly
       // gradient get enough colours), then the widest box alone (small, distinct colours such
       // as a face in a camera bubble are not merged into their surroundings).
       const score = boxes.length % 2 ? r * Math.sqrt(b.hi - b.lo) : r;
-      if (r > 0 && score > pickRange) { pickRange = score; pick = i; pickChannel = c; }
+      if (r > 0 && score > pickRange) {
+        pickRange = score;
+        pick = i;
+        pickChannel = c;
+      }
     }
     if (pick < 0) break; // every box holds one colour
     const b = boxes[pick]!;
@@ -74,8 +89,15 @@ export function medianCutPalette(frames: readonly Uint8ClampedArray[] | readonly
     boxes.splice(pick, 1, { pixels, lo: b.lo, hi: mid }, { pixels, lo: mid, hi: b.hi });
   }
   return boxes.map((b) => {
-    let r = 0; let g = 0; let bl = 0;
-    for (let i = b.lo; i < b.hi; i++) { const v = b.pixels[i]!; r += (v >> 16) & 255; g += (v >> 8) & 255; bl += v & 255; }
+    let r = 0;
+    let g = 0;
+    let bl = 0;
+    for (let i = b.lo; i < b.hi; i++) {
+      const v = b.pixels[i]!;
+      r += (v >> 16) & 255;
+      g += (v >> 8) & 255;
+      bl += v & 255;
+    }
     const n = b.hi - b.lo;
     return [Math.round(r / n), Math.round(g / n), Math.round(bl / n)] as Rgb;
   });
@@ -97,7 +119,10 @@ export class PaletteMapper {
     for (let i = 0; i < this.palette.length; i++) {
       const p = this.palette[i]!;
       const d = (p[0] - r) ** 2 * 3 + (p[1] - g) ** 2 * 4 + (p[2] - b) ** 2 * 2;
-      if (d < bestD) { bestD = d; best = i; }
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
     }
     this.cache[key] = best;
     return best;
@@ -149,21 +174,36 @@ export function lzwEncode(indices: Uint8Array, minCodeSize: number): Uint8Array 
   const emit = (code: number) => {
     acc |= code << nbits;
     nbits += width;
-    while (nbits >= 8) { out.push(acc & 255); acc >>>= 8; nbits -= 8; }
+    while (nbits >= 8) {
+      out.push(acc & 255);
+      acc >>>= 8;
+      nbits -= 8;
+    }
   };
   // Table of (prefix code, next index) → code. A generation number per slot makes a clear O(1).
   const codes = new Int16Array(4096 * 256);
   const gens = new Uint16Array(4096 * 256);
   let gen = 1;
-  const reset = () => { gen++; width = minCodeSize + 1; next = clear + 2; };
+  const reset = () => {
+    gen++;
+    width = minCodeSize + 1;
+    next = clear + 2;
+  };
 
   emit(clear);
-  if (indices.length === 0) { emit(eoi); if (nbits > 0) out.push(acc & 255); return Uint8Array.from(out); }
+  if (indices.length === 0) {
+    emit(eoi);
+    if (nbits > 0) out.push(acc & 255);
+    return Uint8Array.from(out);
+  }
   let prefix = indices[0]!;
   for (let i = 1; i < indices.length; i++) {
     const k = indices[i]!;
     const key = (prefix << 8) | k;
-    if (gens[key] === gen) { prefix = codes[key]!; continue; }
+    if (gens[key] === gen) {
+      prefix = codes[key]!;
+      continue;
+    }
     emit(prefix);
     if (next < 4096) {
       codes[key] = next;
@@ -173,7 +213,10 @@ export function lzwEncode(indices: Uint8Array, minCodeSize: number): Uint8Array 
       // code reaches 2^width, which is when ours is one past that.
       if (next - 1 === 1 << width && width < 12) width++;
     }
-    if (next === 4096) { emit(clear); reset(); }
+    if (next === 4096) {
+      emit(clear);
+      reset();
+    }
     prefix = k;
   }
   emit(prefix);
@@ -187,16 +230,36 @@ export function lzwEncode(indices: Uint8Array, minCodeSize: number): Uint8Array 
 class Bytes {
   private parts: Uint8Array[] = [];
   private cur: number[] = [];
-  u8(v: number): this { this.cur.push(v & 255); return this; }
-  u16(v: number): this { return this.u8(v).u8(v >> 8); }
-  ascii(s: string): this { for (const c of s) this.u8(c.charCodeAt(0)); return this; }
-  bytes(b: Uint8Array): this { this.flush(); this.parts.push(b); return this; }
-  private flush(): void { if (this.cur.length) { this.parts.push(Uint8Array.from(this.cur)); this.cur = []; } }
+  u8(v: number): this {
+    this.cur.push(v & 255);
+    return this;
+  }
+  u16(v: number): this {
+    return this.u8(v).u8(v >> 8);
+  }
+  ascii(s: string): this {
+    for (const c of s) this.u8(c.charCodeAt(0));
+    return this;
+  }
+  bytes(b: Uint8Array): this {
+    this.flush();
+    this.parts.push(b);
+    return this;
+  }
+  private flush(): void {
+    if (this.cur.length) {
+      this.parts.push(Uint8Array.from(this.cur));
+      this.cur = [];
+    }
+  }
   done(): Uint8Array {
     this.flush();
     const out = new Uint8Array(this.parts.reduce((a, p) => a + p.length, 0));
     let at = 0;
-    for (const p of this.parts) { out.set(p, at); at += p.length; }
+    for (const p of this.parts) {
+      out.set(p, at);
+      at += p.length;
+    }
     return out;
   }
 }
@@ -239,12 +302,26 @@ export class GifWriter {
     this.mapper = new PaletteMapper(o.palette);
     // Header and logical screen descriptor: global colour table of 256 entries (size field 7),
     // 8 bits per primary, background index 0, no aspect ratio information.
-    this.out.ascii('GIF89a').u16(o.width).u16(o.height).u8(0x80 | (7 << 4) | 7).u8(0).u8(0);
+    this.out
+      .ascii('GIF89a')
+      .u16(o.width)
+      .u16(o.height)
+      .u8(0x80 | (7 << 4) | 7)
+      .u8(0)
+      .u8(0);
     const table = new Uint8Array(256 * 3);
     o.palette.forEach((c, i) => table.set(c, i * 3));
     this.out.bytes(table);
     // Application extension "NETSCAPE2.0": sub-block 1 holds the loop count.
-    this.out.u8(0x21).u8(0xff).u8(11).ascii('NETSCAPE2.0').u8(3).u8(1).u16(o.loop ?? 0).u8(0);
+    this.out
+      .u8(0x21)
+      .u8(0xff)
+      .u8(11)
+      .ascii('NETSCAPE2.0')
+      .u8(3)
+      .u8(1)
+      .u16(o.loop ?? 0)
+      .u8(0);
   }
 
   /** Adds one frame shown for `delayCs` hundredths of a second. */
@@ -252,12 +329,18 @@ export class GifWriter {
     const { width: w, height: h } = this.o;
     if (rgba.length !== w * h * 4) throw new Error(`frame must be ${w}×${h} RGBA`);
     const idx = this.o.dither ? this.mapper.mapDithered(rgba, w, this.o.dither) : this.mapper.map(rgba);
-    let x0 = 0; let y0 = 0; let x1 = w; let y1 = h;
+    let x0 = 0;
+    let y0 = 0;
+    let x1 = w;
+    let y1 = h;
     let data = idx;
     const prev = this.prev;
     if (prev) {
       // The rectangle that changed; everything else stays from the previous frame.
-      x0 = w; y0 = h; x1 = -1; y1 = -1;
+      x0 = w;
+      y0 = h;
+      x1 = -1;
+      y1 = -1;
       for (let y = 0; y < h; y++) {
         const row = y * w;
         for (let x = 0; x < w; x++) {
@@ -269,7 +352,15 @@ export class GifWriter {
           }
         }
       }
-      if (x1 < 0) { x0 = 0; y0 = 0; x1 = 0; y1 = 0; } else { x1++; y1++; }
+      if (x1 < 0) {
+        x0 = 0;
+        y0 = 0;
+        x1 = 0;
+        y1 = 0;
+      } else {
+        x1++;
+        y1++;
+      }
       if (x1 === 0) x1 = 1;
       if (y1 === 0) y1 = 1;
       const rw = x1 - x0;
@@ -282,15 +373,30 @@ export class GifWriter {
       }
     }
     // Graphic control extension: disposal 1 (do not dispose), transparency on later frames.
-    this.out.u8(0x21).u8(0xf9).u8(4).u8((1 << 2) | (prev ? 1 : 0)).u16(Math.max(0, Math.round(delayCs))).u8(prev ? TRANSPARENT : 0).u8(0);
+    this.out
+      .u8(0x21)
+      .u8(0xf9)
+      .u8(4)
+      .u8((1 << 2) | (prev ? 1 : 0))
+      .u16(Math.max(0, Math.round(delayCs)))
+      .u8(prev ? TRANSPARENT : 0)
+      .u8(0);
     // Image descriptor: no local colour table, not interlaced.
-    this.out.u8(0x2c).u16(x0).u16(y0).u16(x1 - x0).u16(y1 - y0).u8(0);
+    this.out
+      .u8(0x2c)
+      .u16(x0)
+      .u16(y0)
+      .u16(x1 - x0)
+      .u16(y1 - y0)
+      .u8(0);
     this.out.u8(8).bytes(subBlocks(lzwEncode(data, 8)));
     this.prev = idx;
     this.frames++;
   }
 
-  get frameCount(): number { return this.frames; }
+  get frameCount(): number {
+    return this.frames;
+  }
 
   /** Ends the stream with the trailer and returns the file. */
   finish(): Uint8Array {
