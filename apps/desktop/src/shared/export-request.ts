@@ -1,5 +1,5 @@
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { z } from 'zod';
+import * as z from 'zod';
 import { ProjectId } from '@momotombo/protocol';
 
 export const EXPORT_REQUEST_FLAG = '--export-request=';

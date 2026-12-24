@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 /**
  * IPC contract between the Electron main process, the renderer windows and the
