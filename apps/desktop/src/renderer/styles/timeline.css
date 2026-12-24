@@ -50,6 +50,9 @@
   --c: var(--track-audio-rgb);
 }
 .tl-caption {
+  top: 2px;
+  bottom: 2px;
+  cursor: pointer;
   --c: var(--track-caption-rgb);
 }
 .tl-seg-music {

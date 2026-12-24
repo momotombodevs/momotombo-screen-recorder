@@ -46,7 +46,7 @@ const USAGE = `momotombo-edit: edit Momotombo Record projects from the command l
 
 <project> is "latest", a project id, or an exact project name.
 Options: --root <projects folder>   --dry-run (apply: validate and report, write nothing)
-captions: --language <es, en, pt… default es>   --download (let macOS fetch its model of that language)
+captions: --language <es, en, pt… default the one that is spoken>   --download (let macOS fetch its model of that language)
 import:  --into <project>   --name <name of the new project, default the file's name>
 export:  --variant <id|name>  --format mp4|webm  --resolution 1080|2160  --fps 30|60  --quality standard|high
          --no-audio  --out <new file, absolute or relative to here>  --timeout <seconds, default ${DEFAULT_EXPORT_TIMEOUT_SECONDS}>
@@ -508,7 +508,7 @@ async function main(argv: string[], io: Io): Promise<unknown> {
     case 'captions': {
       const { dir } = pick(found, ref, root);
       return addCaptions(
-        { dir, language: values.language ?? 'es', download: !!values.download },
+        { dir, language: values.language ?? 'auto', download: !!values.download },
         io.run ?? toolRunner(io.env),
         cliHelperPath(resolve(__dirname, '..', '..')),
       );

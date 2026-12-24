@@ -64,6 +64,7 @@ export function CaptionPanel({ store, captions, line }: { store: EditorStore; ca
           value={captions.wordsPerLine}
           {...CAPTION_LIMITS.wordsPerLine}
           step={1}
+          format={String}
           onChange={(wordsPerLine) => set({ wordsPerLine }, 'words')}
         />
         <Slider

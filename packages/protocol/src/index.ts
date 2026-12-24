@@ -388,7 +388,7 @@ export const Schemas = {
   'media:importMusic': z.object({ id: ProjectId, token: z.string().regex(/^pick_[a-f0-9]{16}$/) }),
   'captions:transcribe': z.object({
     wav: z.instanceof(Uint8Array).refine((d) => d.byteLength <= 1024 * 1024 * 1024),
-    language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/),
+    language: z.string().regex(/^(auto|[a-z]{2,3}(-[A-Za-z0-9]{2,8})*)$/),
   }),
   'media:discardImport': z.object({ id: ProjectId, recordingId: z.string().regex(/^(imp|mus)_[a-f0-9]{12}$/) }),
   'capture:dismissRecovery': z.object({ recordingId: z.string().regex(/^rec_[A-Za-z0-9-]{8,64}$/) }),

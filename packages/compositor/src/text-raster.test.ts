@@ -102,6 +102,7 @@ describe('text raster cache', () => {
     expect(rasterKey(layer({ fontSize: 100, maxWidth: 1800 }))).not.toBe(base);
     expect(rasterKey(layer({ text: 'Adiós' }))).not.toBe(base);
     expect(rasterKey(layer({ visibleGraphemes: 2 }))).not.toBe(base);
+    expect(rasterKey(layer({ highlight: { start: 0, end: 2, color: '#FFD44D' } }))).not.toBe(base);
   });
 
   it('creates once per key, and frees what a frame did not use', () => {

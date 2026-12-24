@@ -7,7 +7,9 @@ import Speech
 /// What is said in a WAV file, word by word, with the speech recognition of macOS 26 or later. It
 /// runs on this computer. Only `download` fetches something: Apple's model for the language, by macOS.
 ///
-/// Answers {"type":"transcript","words":[{"text","start","end"}]} in seconds of the file, or
+/// With the language "auto" it is the one of this Mac's languages, Spanish or English that is understood best.
+///
+/// Answers {"type":"transcript","language","words":[{"text","start","end"}]} in seconds of the file, or
 /// {"type":"transcript","issue":"unsupported" | "language" | "model" | "failed","message"?}.
 enum Transcript {
     static func run(input: String, language: String, download: Bool) -> Int32 {
@@ -32,36 +34,73 @@ enum Transcript {
     }
 
     #if compiler(>=6.2)
+    private struct Heard {
+        var words: [[String: Any]] = []
+        /// Mean confidence, weighted by time: high only in the language that is spoken.
+        var confidence = 0.0
+    }
+
     @available(macOS 26.0, *)
     private static func transcribe(_ url: URL, _ language: String, _ download: Bool) async throws -> [String: Any] {
         guard SpeechTranscriber.isAvailable else { return ["issue": "unsupported"] }
-        guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: language)) else {
-            return ["issue": "language"]
+        if language != "auto" {
+            guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: language)) else {
+                return ["issue": "language"]
+            }
+            guard let heard = try await listen(url, locale, download) else { return ["issue": "model"] }
+            return ["words": heard.words, "language": code(locale)]
         }
-        let transcriber = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [], attributeOptions: [.audioTimeRange])
+        // The languages of this Mac and the two of the app: the one understood best is the one spoken.
+        var locales: [Locale] = []
+        for tag in Locale.preferredLanguages + ["es", "en"] {
+            guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: tag)) else { continue }
+            if !locales.contains(where: { code($0) == code(locale) }) { locales.append(locale) }
+        }
+        var best: (Heard, Locale)?
+        for locale in locales {
+            guard let heard = try await listen(url, locale, false), heard.confidence > (best?.0.confidence ?? -1) else { continue }
+            best = (heard, locale)
+        }
+        if best == nil, let first = locales.first, let heard = try await listen(url, first, download) { best = (heard, first) }
+        guard let (heard, locale) = best else { return ["issue": locales.isEmpty ? "language" : "model"] }
+        return ["words": heard.words, "language": code(locale)]
+    }
+
+    private static func code(_ locale: Locale) -> String { String(locale.identifier.prefix { $0 != "_" && $0 != "-" }) }
+
+    /// Nil when macOS does not have its model of the language and may not fetch it.
+    @available(macOS 26.0, *)
+    private static func listen(_ url: URL, _ locale: Locale, _ download: Bool) async throws -> Heard? {
+        let transcriber = SpeechTranscriber(
+            locale: locale, transcriptionOptions: [], reportingOptions: [], attributeOptions: [.audioTimeRange, .transcriptionConfidence])
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
-            guard download else { return ["issue": "model"] }
+            guard download else { return nil }
             try await request.downloadAndInstall()
         }
         let file = try AVAudioFile(forReading: url)
         let analyzer = SpeechAnalyzer(modules: [transcriber])
-        let words = Task {
-            var words: [[String: Any]] = []
+        let results = Task { () -> Heard in
+            var heard = Heard()
+            var total = 0.0
             for try await result in transcriber.results {
                 for run in result.text.runs {
                     guard let time = run.audioTimeRange else { continue }
                     let text = String(result.text[run.range].characters).trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !text.isEmpty { words.append(["text": text, "start": time.start.seconds, "end": time.end.seconds]) }
+                    if text.isEmpty { continue }
+                    heard.words.append(["text": text, "start": time.start.seconds, "end": time.end.seconds])
+                    heard.confidence += (run.transcriptionConfidence ?? 0) * time.duration.seconds
+                    total += time.duration.seconds
                 }
             }
-            return words
+            if total > 0 { heard.confidence /= total }
+            return heard
         }
         if let last = try await analyzer.analyzeSequence(from: file) {
             try await analyzer.finalizeAndFinish(through: last)
         } else {
             await analyzer.cancelAndFinishNow()
         }
-        return ["words": try await words.value]
+        return try await results.value
     }
     #endif
 }

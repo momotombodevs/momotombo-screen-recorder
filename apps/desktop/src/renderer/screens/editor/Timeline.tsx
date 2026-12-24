@@ -128,6 +128,12 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
     }
   };
   const { captions } = project;
+  /** Selects a caption and shows it: its look can only be judged on the picture. */
+  const openCaption = (id: ID, shown: { start: Ticks; end: Ticks }) => {
+    const { playhead } = store.getState();
+    if (playhead < shown.start || playhead >= shown.end) store.setPlayhead(shown.start);
+    store.select({ kind: 'caption', id });
+  };
   const [listening, setListening] = useState(false);
   const addCaptions = async () => {
     if (listening) return;
@@ -767,7 +773,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
           {captions
             ? row(
                 t('Subtítulos'),
-                'text',
+                'captions',
                 'tr-caption',
                 TL,
                 <>
@@ -784,14 +790,14 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
                         onPointerDown={(e) =>
                           trackPress(e, undefined, () => {
                             e.stopPropagation();
-                            store.select({ kind: 'caption', id: line.id });
+                            openCaption(line.id, r);
                           })
                         }
                         onKeyDown={(e) => {
                           if (e.key !== 'Enter' && e.key !== ' ') return;
                           e.preventDefault();
                           e.stopPropagation();
-                          store.select({ kind: 'caption', id: line.id });
+                          openCaption(line.id, r);
                         }}
                       >
                         <span className="tl-label">{lineText(line)}</span>
@@ -803,7 +809,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
             : spokenRecordings(project).length > 0 &&
               row(
                 t('Subtítulos'),
-                'text',
+                'captions',
                 'tr-caption',
                 ADD_LANE_H,
                 <button
