@@ -32,7 +32,7 @@ async function decodeSource(file: string, url: string, ctx: BaseAudioContext): P
   } catch {
     const name = file.split('/').pop() ?? file;
     throw new AudioReadError(
-      t('No se pudo leer el audio de origen: {file}. Puede que el archivo esté dañado o falte. Puedes desactivar el audio e intentarlo de nuevo.', {
+      t('No se pudo leer el audio de {file}. Quita el audio para exportar.', {
         file: name,
       }),
     );

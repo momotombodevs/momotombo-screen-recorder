@@ -93,14 +93,13 @@ export function Field(props: { label: string; children: ReactNode }) {
 }
 
 /** `hideLabel` keeps the label as the switch's accessible name without showing it (a heading beside it already says it). */
-export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; disabled?: boolean; hideLabel?: boolean }) {
+export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean; hideLabel?: boolean }) {
   const id = useId();
   return (
     <label className={`toggle-row${props.disabled ? ' is-disabled' : ''}`} htmlFor={id}>
       {!props.hideLabel && (
         <span className="toggle-text">
           <span>{props.label}</span>
-          {props.hint && <small>{props.hint}</small>}
         </span>
       )}
       <input

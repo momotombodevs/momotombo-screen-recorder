@@ -99,12 +99,7 @@ export function Editor({
         if (run.reason && !store.getState().notice) store.notify(noSuggestionMessage(run.reason), 12_000);
         // The browser delivered the screen squeezed; it is shown with the display's real shape.
         if (Object.values(p.recordings).some((r) => r.sources.screen?.displayAspect) && !store.getState().notice) {
-          store.notify(
-            t(
-              'La imagen de la pantalla llegó achatada en esta grabación; se muestra con la proporción real de la pantalla. Puede tener un poco menos de detalle en una dirección.',
-            ),
-            12_000,
-          );
+          store.notify(t('La pantalla se grabó achatada; se muestra con su proporción real.'), 12_000);
         }
       }
       await saveThumbnail(store);
@@ -300,11 +295,7 @@ export function Editor({
       const hit =
         covering && project.cameraLayouts.find((c) => c.recordingId === covering.recordingId && c.start <= covering.sourceTime && covering.sourceTime < c.end);
       if (hit) store.select({ kind: 'camera', id: hit.id });
-      store.notify(
-        hit
-          ? t('Ya hay un movimiento de cámara aquí. Los elementos no se pueden superponer; seleccioné el existente.')
-          : t('Aquí no hay espacio para un nuevo movimiento de cámara.'),
-      );
+      store.notify(hit ? t('Ya hay un movimiento de cámara aquí.') : t('Aquí no hay espacio.'));
       store.setTool('camera');
       return;
     }
@@ -321,19 +312,19 @@ export function Editor({
     cut: () => store.apply((p) => splitAt(p, store.getState().playhead)),
   };
   const toolHint: Record<Tool, string> = {
-    select: t('Pulsa un elemento para cambiarlo, o elige una herramienta para añadir uno.'),
-    zoom: t('Pulsa el punto que quieres ampliar en la vista previa, o un momento en la línea de tiempo. Arrastra para elegir la duración.'),
-    magnifier: t('Pulsa un momento en la línea de tiempo: la lupa sigue al cursor desde ahí. Arrastra para elegir la duración.'),
-    text: t('Pulsa en la vista previa donde quieres el texto, o un momento en la línea de tiempo.'),
+    select: '',
+    zoom: t('Pulsa en la vista previa lo que quieres ampliar.'),
+    magnifier: t('Pulsa en la línea de tiempo.'),
+    text: t('Pulsa en la vista previa donde va el texto.'),
     camera: !hasCamera
-      ? t('Las grabaciones de este proyecto no tienen video de cámara.')
+      ? t('Este proyecto no tiene cámara.')
       : !editMove
-        ? t('Pulsa un momento en la línea de tiempo, o arrastra la cámara en la vista previa adonde debe ir: se añade un movimiento de cámara.')
+        ? t('Arrastra la cámara a su nueva posición.')
         : !editMove.second
-          ? t('Elige la posición 2: haz clic en la vista previa donde debe ir la cámara.')
-          : t('Arrastra los marcos 1 y 2 para cambiar las posiciones. La línea en la línea de tiempo es el momento en que la cámara pasa a la posición 2.'),
-    privacy: t('Dibuja en la vista previa el área que quieres ocultar, o pulsa un momento en la línea de tiempo.'),
-    cut: t('Haz clic donde quieras cortar en la línea de tiempo · Seleccionar o Esc para terminar'),
+          ? t('Pulsa en la vista previa donde va la posición 2.')
+          : t('Arrastra 1 o 2 para moverlos.'),
+    privacy: t('Dibuja el área que quieres ocultar.'),
+    cut: t('Pulsa en la línea de tiempo para cortar. Esc para salir.'),
   };
 
   const variant = activeVariant(project);
@@ -448,7 +439,7 @@ export function Editor({
         <Modal
           role="alertdialog"
           title={t('No se pudieron guardar los cambios')}
-          subtitle={t('No se pudieron guardar tus últimos cambios: {error}. Si sales ahora, se perderán.', { error: saveError ?? '' })}
+          subtitle={t('Si sales ahora, se perderán. {error}', { error: saveError ?? '' })}
           onClose={() => store.dismissLeave()}
           footer={
             <>
@@ -466,7 +457,7 @@ export function Editor({
         />
       )}
       {settingsOpen && (
-        <Modal className="settings-modal" title={t('Ajustes')} subtitle={t('Idioma, permisos y métodos de grabación')} onClose={() => setSettingsOpen(false)}>
+        <Modal className="settings-modal" title={t('Ajustes')} onClose={() => setSettingsOpen(false)}>
           <Settings />
         </Modal>
       )}
@@ -488,9 +479,9 @@ function Timecode({ store }: { store: EditorStore }) {
 function ShortcutHelp({ onClose }: { onClose: () => void }) {
   const rows: [string, string][] = [
     [t('Espacio'), t('Reproducir / pausar')],
-    ['← →', t('Avanzar fotograma a fotograma (1 s con {key})', { key: keyLabel('shift') })],
-    ['K', t('Cámara dinámica (mueve la cámara durante un intervalo)')],
-    ['C', t('Modo de corte (haz clic con el mouse para cortar)')],
+    ['← →', t('Un fotograma (1 s con {key})', { key: keyLabel('shift') })],
+    ['K', t('Cámara dinámica')],
+    ['C', t('Cortar')],
     ['S', t('Dividir en el cabezal de reproducción')],
     ['[ ]  ·  , .', t('Ir a la marca anterior / siguiente')],
     ['Z', t('Herramienta de zoom')],

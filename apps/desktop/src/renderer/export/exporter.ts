@@ -110,9 +110,7 @@ export async function pickVideoConfig(
     }
   }
   throw new Error(
-    plan.video[0]?.codec === 'avc1'
-      ? t('No se encontró un codificador de hardware H.264 en este dispositivo, así que no se puede escribir MP4. Usa el formato WebM.')
-      : t('No se encontró un codificador VP9/VP8 en este dispositivo.'),
+    plan.video[0]?.codec === 'avc1' ? t('Este equipo no puede crear MP4. Usa WebM.') : t('No se encontró un codificador VP9/VP8 en este dispositivo.'),
   );
 }
 
@@ -136,8 +134,8 @@ async function pickAudioConfig(format: ExportFormat): Promise<AudioEncoderConfig
 function noAudioEncoder(format: ExportFormat): Error {
   return new Error(
     planFor(format).audio[0] === 'mp4a.40.2'
-      ? t('No se encontró un codificador de audio AAC en este dispositivo, así que no se puede escribir MP4. Usa el formato WebM o desactiva el sonido.')
-      : t('No se encontró un codificador de audio Opus en este dispositivo. Desactiva el sonido e inténtalo de nuevo.'),
+      ? t('Este equipo no puede crear MP4 con audio. Usa WebM o quita el audio.')
+      : t('Este equipo no puede guardar el audio. Quita el audio para exportar.'),
   );
 }
 
@@ -173,8 +171,8 @@ function askMfProbe(): Promise<EncoderInfo> {
 function fallbackNotice(route: ExportRoute): string | undefined {
   if (route.kind !== 'webm-fallback') return undefined;
   return route.reason === 'no-aac'
-    ? t('Esta computadora no tiene un codificador de audio AAC para MP4, así que el video se guardará como WebM (VP9 + Opus).')
-    : t('Esta computadora no tiene un codificador H.264 para MP4, así que el video se guardará como WebM (VP9 + Opus).');
+    ? t('Este equipo no puede crear MP4 con audio: se guardará como WebM.')
+    : t('Este equipo no puede crear MP4: se guardará como WebM.');
 }
 
 /**
@@ -260,10 +258,7 @@ export async function checkExportSupport(
   if (route.kind === 'unsupported')
     return {
       ok: false,
-      message:
-        route.reason === 'no-aac'
-          ? noAudioEncoder('mp4').message
-          : t('No se encontró un codificador de hardware H.264 en este dispositivo, así que no se puede escribir MP4. Usa el formato WebM.'),
+      message: route.reason === 'no-aac' ? noAudioEncoder('mp4').message : t('Este equipo no puede crear MP4. Usa WebM.'),
       suggestWebm: false,
     };
   const r = await webCodecs('mp4');
@@ -359,7 +354,7 @@ export class ExportMedia {
       (e) => {
         if (isAbort(e)) return e;
         const name = file.split('/').pop() ?? file;
-        return new MediaReadError(t('No se pudo leer el video de origen: {file}. Puede que el archivo esté dañado o falte.', { file: name }));
+        return new MediaReadError(t('No se pudo leer el video {file}. Puede estar dañado o faltar.', { file: name }));
       },
     );
   }
@@ -456,8 +451,7 @@ export class CompositorHolder<C extends CompositorLike> {
     if (this.current) {
       this.current.dispose();
       this.current = null;
-      if (++this.rebuilds > this.maxRebuilds)
-        throw new Error(t('El contexto gráfico se perdió varias veces; se detuvo la exportación. Cierra otras ventanas e inténtalo de nuevo.'));
+      if (++this.rebuilds > this.maxRebuilds) throw new Error(t('La exportación se detuvo por un fallo gráfico. Cierra otras ventanas y reintenta.'));
     }
     this.current = this.make();
     return this.current;

@@ -57,6 +57,13 @@ System font. `--fs-11` timeline and captions · `--fs-12` labels and secondary t
 
 Surfaces are flat: a step in grey and a hairline separate them. `--shadow-pop` is only for what floats over the app: menus, dialogs, popovers and toasts. No glass and no glow. A gradient needs a meaning: a zoom that ramps in, a level meter, or a background the user picks.
 
+### Text
+
+- A label is enough. Do not explain what a control does, how the app works, or what the user can see.
+- A sentence earns its place when it says why something is blocked, what will be lost, or what to do about a problem. One line, no second sentence unless it is the way out.
+- A tool's hint says the one gesture it needs. The select tool has none.
+- Privacy warnings and licence texts stay. Licences open on request.
+
 ### Colour
 
 - **Accent `#E84E0F`:** the one main action of a screen, the playhead, and a control that is on (switch, slider, picked source). Selected tabs and tools use a lighter grey and white text.

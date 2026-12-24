@@ -45,7 +45,7 @@ import {
 import { TICKS_PER_SECOND, msToTicks, secondsToTicks, ticksToMs } from '@momotombo/timing';
 import type { Player } from '../../playback/player';
 import { useEditor, type EditorStore, type InspectorTab } from '../../state/editor-store';
-import { Badge, Button, ColorInput, Field, Kbd, Section, Segmented, Select, Slider, Swatch, Toggle } from '../../ui/controls';
+import { Badge, Button, ColorInput, Field, Section, Segmented, Select, Slider, Swatch, Toggle } from '../../ui/controls';
 import { Icon } from '../../ui/icons';
 import { place } from './placement';
 import { TextPanel } from './TextPanel';
@@ -260,11 +260,6 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
           onChange={(zoom) => set({ zoom })}
           format={(v) => `${v.toFixed(2)}×`}
         />
-        <p className="muted small">
-          {t(
-            'En este intervalo la lupa sigue al cursor; aparece suavemente al inicio y se desvanece al final. Arrastra el intervalo en la línea de tiempo para moverlo, o arrastra sus bordes para cambiar su tamaño.',
-          )}
-        </p>
         <Button icon="trash" variant="ghost" size="sm" onClick={() => store.apply((p) => removeMagnifier(p, it.id))}>
           {t('Eliminar lupa')}
         </Button>
@@ -284,10 +279,10 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
       store.apply((p) => updatePrivacy(p, it.id, patch), commit ? {} : { coalesce: `p-${it.id}` });
     const kind = it.effect.kind;
     const notes: Record<PrivacyEffect['kind'], string> = {
-      solid: t('Cubre el área por completo. Es el método recomendado para información sensible.'),
-      frosted: t('Se ve borroso, pero no usa ningún píxel del interior del área; el contenido no se puede recuperar.'),
-      blur: t('El desenfoque no siempre es irreversible. Los textos cortos se pueden adivinar.'),
-      pixelate: t('La pixelación se puede revertir en textos pequeños. Usa Opaco para información sensible.'),
+      solid: t('El más seguro para datos sensibles.'),
+      frosted: t('Lo que oculta no se puede recuperar.'),
+      blur: t('Un texto corto se puede adivinar. Para datos sensibles, usa Opaco.'),
+      pixelate: t('Un texto pequeño se puede recuperar. Para datos sensibles, usa Opaco.'),
     };
     const pos = timelineToSource(project, playhead, layoutSegments(project));
     return (
@@ -404,7 +399,6 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
                 <strong>{which === 1 ? t('Posición 1') : t('Posición 2')}</strong>
                 <span className="muted small">{pos ? placeName(pos) : t('Sin elegir')}</span>
               </header>
-              {!pos && <p className="muted small">{t('Haz clic en la vista previa donde debe ir la cámara, o elige un lugar abajo.')}</p>}
               <div className="place-grid" role="radiogroup" aria-label={which === 1 ? t('Posición 1') : t('Posición 2')}>
                 {PLACE_GRID.map((c) => {
                   const on = !!pos && placeName(pos) === placeName(c);
@@ -458,12 +452,6 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
   return (
     <div className="selected-panel">
       <SelectedHeader lane="screen" title={t('Sección')} timesOf={t('Dentro de la grabación')} start={seg.sourceStart} end={seg.sourceEnd} />
-      <p className="note">
-        <Icon name="info" size={14} />
-        <span>
-          {t('La pantalla, la cámara y el audio se cortan juntos. Dividir:')} <Kbd>S</Kbd>
-        </span>
-      </p>
       <Button
         icon="trash"
         variant="ghost"
@@ -700,13 +688,7 @@ function StyleTab({ store }: { store: EditorStore }) {
           onChange={(padding) => setFrame({ padding })}
           format={(v) => (v <= 0.0005 ? t('Ninguna') : pct(v / 0.16))}
         />
-        {frame.padding <= 0.0005 && (
-          <p className="muted small">
-            {t(
-              'La pantalla ocupa todo de borde a borde. Si la proporción de la grabación es distinta, se recorta un poco; las esquinas, la sombra y el borde no se aplican en este modo.',
-            )}
-          </p>
-        )}
+        {frame.padding <= 0.0005 && <p className="muted small">{t('Sin relleno no hay esquinas, sombra ni borde.')}</p>}
         <Slider
           label={t('Radio de las esquinas')}
           value={frame.radius}
@@ -759,7 +741,7 @@ function CameraTab({ store }: { store: EditorStore }) {
     return (
       <p className="note">
         <Icon name="info" size={14} />
-        {t('Las grabaciones de este proyecto no tienen video de cámara.')}
+        {t('Este proyecto no tiene cámara.')}
       </p>
     );
   const setBase = (patch: Partial<CameraLayout>, commit?: boolean) =>
@@ -771,7 +753,7 @@ function CameraTab({ store }: { store: EditorStore }) {
   const addMoveTo = (to: { position: { x: number; y: number }; size: number }) => {
     const r = addCameraMoveAt(project, store.getState().playhead, to);
     if (!r) {
-      store.notify(t('Aquí no hay espacio para un nuevo movimiento de cámara.'));
+      store.notify(t('Aquí no hay espacio.'));
       return;
     }
     store.apply(() => r.project);
@@ -795,8 +777,6 @@ function CameraTab({ store }: { store: EditorStore }) {
         <CameraFields layout={base} onChange={setBase} />
       </Section>
       <Section title={t('Cámara dinámica')}>
-        <p className="muted small">{t('La cámara va de una posición a otra y luego vuelve a su lugar. Se añade con la herramienta Cámara dinámica.')}</p>
-        <p className="muted small">{t('Movimientos rápidos (empiezan en el cabezal):')}</p>
         <div className="row-actions">
           <Button size="sm" icon="layout" onClick={() => addMoveTo({ position: { x: 0.5, y: 0.5 }, size: Math.min(0.62, base.size * 2.2) })}>
             {t('Agrandar y centrar')}
@@ -823,9 +803,7 @@ function CursorTab({ store }: { store: EditorStore }) {
       {baked && (
         <p className="note is-warning">
           <Icon name="warning" size={14} />
-          {t(
-            'En esta grabación el cursor está incrustado en el video (grabación alternativa del navegador). Los efectos del cursor solo funcionan en grabaciones nativas.',
-          )}
+          {t('El cursor ya viene en el video y no se puede cambiar.')}
         </p>
       )}
       <Section title={t('Cursor')}>
@@ -843,12 +821,7 @@ function CursorTab({ store }: { store: EditorStore }) {
           ]}
           onChange={(clickEffect) => set({ clickEffect }, true)}
         />
-        <Toggle
-          label={t('Ocultar en reposo')}
-          hint={t('Se desvanece tras 1,6 s sin movimiento')}
-          checked={c.hideWhenIdle}
-          onChange={(hideWhenIdle) => set({ hideWhenIdle }, true)}
-        />
+        <Toggle label={t('Ocultar en reposo')} checked={c.hideWhenIdle} onChange={(hideWhenIdle) => set({ hideWhenIdle }, true)} />
       </Section>
     </>
   );
@@ -859,7 +832,6 @@ function MagnifierTab({ store }: { store: EditorStore }) {
   const cursors = useEditor(store, (s) => s.cursors);
   const m = project.style.magnifier;
   const L = MAGNIFIER_LIMITS;
-  const count = project.magnifiers.length;
   const noPointer = !Object.values(project.recordings).some((r) => cursors[r.id]?.hasSamples);
   const set = (patch: DeepPartial<MagnifierStyle>, commit = false) =>
     store.apply((p) => setStyle(p, { magnifier: patch }), commit ? {} : { coalesce: 'magnifier' });
@@ -868,15 +840,9 @@ function MagnifierTab({ store }: { store: EditorStore }) {
       {noPointer && (
         <p className="note is-warning">
           <Icon name="warning" size={14} />
-          {t('Las grabaciones de este proyecto no tienen datos del cursor. La lupa solo aparece en grabaciones donde se registró el movimiento del cursor.')}
+          {t('Sin datos del cursor, la lupa no aparece.')}
         </p>
       )}
-      <Section title={t('Intervalos de lupa')}>
-        <p className="muted small">{t('Una lente sigue al cursor y amplía lo que hay debajo. Se añade con la herramienta Lupa.')}</p>
-        <span className="muted small">
-          {count === 0 ? t('Aún no hay intervalos de lupa.') : t('{n} intervalos · haz clic en uno en la línea de tiempo para ajustarlo', { n: count })}
-        </span>
-      </Section>
       <Section title={t('Para intervalos nuevos')}>
         <Slider
           label={t('Tamaño')}
@@ -918,12 +884,7 @@ function MagnifierTab({ store }: { store: EditorStore }) {
           format={(v) => `${v} px`}
         />
         {m.border.width > 0 && <ColorInput label={t('Color del borde')} value={m.border.color} onChange={(color) => set({ border: { color } })} />}
-        <Toggle
-          label={t('Ocultar en reposo')}
-          hint={t('Se desvanece tras 1,6 s sin movimiento')}
-          checked={m.hideWhenIdle}
-          onChange={(hideWhenIdle) => set({ hideWhenIdle }, true)}
-        />
+        <Toggle label={t('Ocultar en reposo')} checked={m.hideWhenIdle} onChange={(hideWhenIdle) => set({ hideWhenIdle }, true)} />
       </Section>
     </>
   );
@@ -940,7 +901,7 @@ const VOICE_OFF = {
 const db = (v: number) => t('{n} dB', { n: Math.round(v) });
 
 function loudnessNote(l: Loudness, n: AudioChannel['normalize']): string {
-  if (l.state === 'off') return t('Activa «Normalizar el volumen» para medirlo.');
+  if (l.state === 'off') return '';
   if (l.state === 'measuring') return t('Midiendo el volumen…');
   if (l.state === 'failed') return t('No se pudo medir el volumen.');
   if (l.lufs === null) return t('No hay voz que medir.');
@@ -954,12 +915,7 @@ function VoiceEnhance({ store, player, mic }: { store: EditorStore; player: Play
   const n = mic.normalize;
   return (
     <Section title={t('Mejora de voz')}>
-      <Toggle
-        label={t('Mejorar la voz')}
-        hint={t('Quita graves, comprime suave y lleva el volumen a −16 LUFS')}
-        checked={hasVoiceEnhance(mic)}
-        onChange={(on) => set(on ? VOICE_PRESET : VOICE_OFF)}
-      />
+      <Toggle label={t('Mejorar la voz')} checked={hasVoiceEnhance(mic)} onChange={(on) => set(on ? VOICE_PRESET : VOICE_OFF)} />
       <Slider
         label={t('Filtro de graves')}
         value={mic.highpassHz}
@@ -992,12 +948,7 @@ function VoiceEnhance({ store, player, mic }: { store: EditorStore; player: Play
           />
         </>
       )}
-      <Toggle
-        label={t('Puerta de ruido')}
-        hint={t('Silencia el ruido de fondo entre frases')}
-        checked={mic.gate.enabled}
-        onChange={(enabled) => set({ gate: { enabled } })}
-      />
+      <Toggle label={t('Puerta de ruido')} checked={mic.gate.enabled} onChange={(enabled) => set({ gate: { enabled } })} />
       {mic.gate.enabled && (
         <Slider
           label={t('Umbral de la puerta')}
@@ -1021,13 +972,15 @@ function VoiceEnhance({ store, player, mic }: { store: EditorStore; player: Play
           format={(v) => t('{n} LUFS', { n: v })}
         />
       )}
-      <p className="muted small" aria-live="polite">
-        {loudnessNote(info.mic, n)}
-      </p>
+      {n.enabled && (
+        <p className="muted small" aria-live="polite">
+          {loudnessNote(info.mic, n)}
+        </p>
+      )}
       {info.enhancementUnavailable && hasVoiceEnhance(mic) && (
         <p className="note">
           <Icon name="info" size={14} />
-          {t('La vista previa suena sin la mejora de voz; la exportación sí la aplica.')}
+          {t('La mejora de voz solo se oye al exportar.')}
         </p>
       )}
     </Section>
@@ -1066,7 +1019,7 @@ function AudioTab({ store, player }: { store: EditorStore; player: Player }) {
       {hasMic && <VoiceEnhance store={store} player={player} mic={a.mic} />}
       {recs.map((r, i) => (
         <Section key={r.id} title={t('Sincronía · Grabación {n}', { n: i + 1 })} defaultOpen={false}>
-          <p className="muted small">{t('Desplaza una fuente si llega tarde. Un valor positivo retrasa la fuente.')}</p>
+          <p className="muted small">{t('Un valor positivo retrasa la fuente.')}</p>
           {(['camera', 'mic', 'system'] as const)
             .filter((k) => r.sources[k])
             .map((k) => (
@@ -1106,7 +1059,6 @@ function ZoomTab({ store }: { store: EditorStore }) {
   return (
     <>
       <Section title={t('Zoom automático')}>
-        <p className="muted small">{t('Crea sugerencias a partir del movimiento del cursor y los clics. No toca los zooms que editaste a mano.')}</p>
         <Segmented<Project['zoomEngine']['sensitivity']>
           size="sm"
           label={t('Sensibilidad')}
@@ -1128,10 +1080,7 @@ function ZoomTab({ store }: { store: EditorStore }) {
             </Button>
           )}
         </div>
-        <span className="muted small">
-          {t('{auto} sugeridos · {manual} editados a mano', { auto, manual })}
-          {last !== null ? t(' · última ejecución: {n} sugerencias', { n: last.count }) : ''}
-        </span>
+        <span className="muted small">{t('{auto} sugeridos · {manual} a mano', { auto, manual })}</span>
         {last?.reason && (
           <p className="note" role="status">
             <Icon name="info" size={14} />
@@ -1141,7 +1090,7 @@ function ZoomTab({ store }: { store: EditorStore }) {
         {noClicks && (
           <p className="note">
             <Icon name="info" size={14} />
-            {t('Algunas grabaciones no tienen datos de clics. Para ellas, las sugerencias salen de los puntos donde se detiene el cursor.')}
+            {t('Sin datos de clics: se usan las pausas del cursor.')}
           </p>
         )}
       </Section>
@@ -1160,9 +1109,6 @@ function ZoomTab({ store }: { store: EditorStore }) {
           value={d.enter}
           onChange={(t, c) => store.apply((p) => setStyle(p, { zoomDefaults: { enter: t, exit: t } } as never), c ? {} : { coalesce: 'zd' })}
         />
-        <p className="muted small">
-          {t('Atajo: pulsa')} <Kbd>Z</Kbd> {t('y haz clic en la vista previa para añadir un zoom ahí.')}
-        </p>
       </Section>
     </>
   );

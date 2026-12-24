@@ -105,7 +105,6 @@ export function Home(props: { onNewRecording: (kind: 'display' | 'window' | 'reg
         <Button size="lg" icon="region" onClick={() => props.onNewRecording('region')}>
           {t('Grabar región')}
         </Button>
-        <p className="muted small">{t('Pantalla, cámara y voz se guardan por separado. Todo se puede cambiar después.')}</p>
       </section>
 
       <header className="section-head">
@@ -130,7 +129,7 @@ export function Home(props: { onNewRecording: (kind: 'display' | 'window' | 'reg
       )}
       {projects && projects.length === 0 && (
         <Empty icon="film" title={t('Aún no hay proyectos')}>
-          {t('Cada grabación crea un proyecto. Graba tu pantalla con los botones de arriba y aparecerá aquí, lista para editar.')}
+          {t('Tu primera grabación aparecerá aquí.')}
         </Empty>
       )}
       <div className="project-grid">
@@ -162,7 +161,6 @@ export function Home(props: { onNewRecording: (kind: 'display' | 'window' | 'reg
         ))}
       </div>
       <footer className="home-foot muted small">
-        <span>{t('Los proyectos se guardan en tu computadora junto con tus grabaciones. No se envía nada a la nube.')}</span>
         <span>{t('Versión {v}', { v: APP_VERSION })}</span>
       </footer>
     </div>

@@ -195,7 +195,6 @@ export function ExportDialog({ store, onClose }: { store: EditorStore; player: P
     <Modal
       className={`export-modal${project.privacy.length > 0 ? ' has-privacy' : ''}`}
       title={t('Exportar')}
-      subtitle={t('El video sale igual que en la vista previa.')}
       onClose={busy ? undefined : onClose}
       footer={
         <>
@@ -221,7 +220,7 @@ export function ExportDialog({ store, onClose }: { store: EditorStore; player: P
                   {progress.message}
                 </p>
               ) : progress.phase === 'cancelled' ? (
-                <span className="muted">{t('Cancelado; se eliminó el archivo incompleto.')}</span>
+                <span className="muted">{t('Exportación cancelada.')}</span>
               ) : (
                 <>
                   {progress.fallback && (
@@ -329,13 +328,9 @@ export function ExportDialog({ store, onClose }: { store: EditorStore; player: P
               <p className="muted small">
                 {format === 'webm'
                   ? PROFILE.id === 'webm-vp8'
-                    ? t(
-                        'Experimental: VP8 + Opus sin regalías. Compatible con YouTube y los navegadores; con la misma calidad de imagen, el archivo pesa más que con VP9.',
-                      )
-                    : t('Códecs sin regalías (VP9 + Opus). Compatibles con YouTube y los navegadores.')
-                  : t(
-                      'La mayor compatibilidad: lo abren QuickTime, Windows y los teléfonos. H.264 y AAC se escriben con los codificadores del propio sistema operativo; estos códecs tienen patentes, consulta los detalles en Licencias.',
-                    )}
+                    ? t('Experimental. Para YouTube y navegadores.')
+                    : t('Para YouTube y navegadores.')
+                  : t('Lo abren QuickTime, Windows y los teléfonos.')}
               </p>
               <Segmented<'1080' | '2160'>
                 value={resolution}
@@ -365,50 +360,42 @@ export function ExportDialog({ store, onClose }: { store: EditorStore; player: P
                 ]}
               />
               <Toggle label={t('Incluir audio')} checked={audio} onChange={setAudio} />
+              {support?.ok && <p className="muted small export-encoder">{t('Codificador: {encoder}', { encoder: support.encoder })}</p>}
             </Section>
           </div>
-          {support?.ok && <p className="muted small export-encoder">{t('Codificador: {encoder}', { encoder: support.encoder })}</p>}
         </div>
-        <div className="export-side">
-          {project.privacy.length > 0 ? (
-            <>
-              <h3>
-                <Icon name="shield" size={16} /> {t('Revisión de privacidad')}
-              </h3>
-              <p className="muted small">
-                {t('Revisa los fotogramas límite de cada área de privacidad. "Primer fotograma" y "Último fotograma" deben verse ocultos.')}
-              </p>
-              <div className="privacy-checks">
-                {checks.map((c) => (
-                  <div key={c.id} className="privacy-check">
-                    <span className="small">{c.label}</span>
-                    <div className="check-frames">
-                      {c.frames.map((f) => (
-                        <figure key={f.label} className={f.label === t('Primer fotograma') || f.label === t('Último fotograma') ? 'is-inside' : ''}>
-                          {f.src ? <img src={f.src} alt={f.label} /> : <span className="thumb-wait" />}
-                          <figcaption>{f.label}</figcaption>
-                        </figure>
-                      ))}
-                    </div>
+        {project.privacy.length > 0 && (
+          <div className="export-side">
+            <h3>
+              <Icon name="shield" size={16} /> {t('Revisión de privacidad')}
+            </h3>
+            <p className="muted small">{t('El primer y el último fotograma deben verse ocultos.')}</p>
+            <div className="privacy-checks">
+              {checks.map((c) => (
+                <div key={c.id} className="privacy-check">
+                  <span className="small">{c.label}</span>
+                  <div className="check-frames">
+                    {c.frames.map((f) => (
+                      <figure key={f.label} className={f.label === t('Primer fotograma') || f.label === t('Último fotograma') ? 'is-inside' : ''}>
+                        {f.src ? <img src={f.src} alt={f.label} /> : <span className="thumb-wait" />}
+                        <figcaption>{f.label}</figcaption>
+                      </figure>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <Toggle
-                label={t('Ya revisé las áreas de privacidad')}
-                checked={confirmed}
-                onChange={(v) => setConfirmedFor(v ? privacySignature(project) : null)}
-              />
-            </>
-          ) : (
-            <p className="muted small">{t('Este proyecto no tiene áreas de privacidad.')}</p>
-          )}
-          <p className="note">
-            <Icon name="info" size={14} />
-            {t(
-              'Las grabaciones originales sin editar quedan en la carpeta del proyecto y pueden contener información sensible. Comparte solo el archivo exportado.',
-            )}
-          </p>
-        </div>
+                </div>
+              ))}
+            </div>
+            <Toggle
+              label={t('Ya revisé las áreas de privacidad')}
+              checked={confirmed}
+              onChange={(v) => setConfirmedFor(v ? privacySignature(project) : null)}
+            />
+            <p className="note">
+              <Icon name="info" size={14} />
+              {t('Comparte solo el archivo exportado: la carpeta del proyecto guarda los originales sin ocultar.')}
+            </p>
+          </div>
+        )}
       </div>
     </Modal>
   );

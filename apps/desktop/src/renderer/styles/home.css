@@ -4,14 +4,6 @@
   align-items: center;
   gap: var(--s-2);
   margin-bottom: var(--s-6);
-  padding: var(--s-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface-1);
-}
-.record-bar p {
-  max-width: 340px;
-  margin-left: auto;
 }
 .section-head {
   display: flex;
@@ -88,7 +80,6 @@
 }
 .home-foot {
   display: flex;
-  justify-content: space-between;
-  gap: var(--s-4);
+  justify-content: flex-end;
   margin-top: var(--s-5);
 }

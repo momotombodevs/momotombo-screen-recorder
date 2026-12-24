@@ -9,16 +9,6 @@ import { keyLabel, RECORDING_KEYS } from '../ui/keys';
 import { LicensesSection } from './Licenses';
 import { t } from '../i18n';
 
-/** Display name of a BCP 47 tag in its own language, e.g. "es-NI" → "español (Nicaragua)". */
-function languageName(tag: string): string {
-  try {
-    const name = new Intl.DisplayNames([tag], { type: 'language' }).of(tag);
-    return name ? name.charAt(0).toLocaleUpperCase(tag) + name.slice(1) : tag;
-  } catch {
-    return tag;
-  }
-}
-
 function LanguageSection() {
   const [s, setS] = useState<SettingsInfo | null>(null);
   useEffect(() => {
@@ -26,11 +16,9 @@ function LanguageSection() {
     return api.onSettingsChanged(setS);
   }, []);
   if (!s) return null;
-  const system = s.system[0];
   return (
     <section>
       <h2>{t('Idioma')}</h2>
-      <p className="muted">{t('Al abrirse por primera vez, la app usa el idioma de tu computadora. Puedes cambiarlo cuando quieras.')}</p>
       <div className="card">
         <Segmented<LangSetting>
           value={s.language}
@@ -43,10 +31,6 @@ function LanguageSection() {
             { value: 'en', label: 'English' },
           ]}
         />
-        <p className="muted small">
-          {system ? t('Idioma de la computadora: {name}', { name: languageName(system) }) : t('No se pudo detectar el idioma de la computadora.')}
-          {s.language === 'auto' && <> · {t('Elección automática: {lang}', { lang: s.resolved === 'es' ? 'Español' : 'English' })}</>}
-        </p>
       </div>
     </section>
   );
@@ -76,17 +60,17 @@ export function Settings() {
   const permCards: {
     key: keyof PermissionInfo;
     title: string;
-    text: string;
+    text?: string;
     pane: 'screen' | 'camera' | 'microphone' | 'input';
     request?: 'camera' | 'microphone';
   }[] = [
-    { key: 'screen', title: t('Grabación de pantalla'), text: t('Necesario para grabar tu pantalla o una ventana.'), pane: 'screen' },
-    { key: 'camera', title: t('Cámara'), text: t('Para grabarte aparte de la pantalla.'), pane: 'camera', request: 'camera' },
-    { key: 'microphone', title: t('Micrófono'), text: t('Para grabar tu voz.'), pane: 'microphone', request: 'microphone' },
+    { key: 'screen', title: t('Grabación de pantalla'), pane: 'screen' },
+    { key: 'camera', title: t('Cámara'), pane: 'camera', request: 'camera' },
+    { key: 'microphone', title: t('Micrófono'), pane: 'microphone', request: 'microphone' },
     {
       key: 'input',
       title: t('Eventos del mouse'),
-      text: t('Los clics se guardan solo en tu computadora, para sugerir zooms automáticos. Las teclas que pulsas nunca se graban.'),
+      text: t('Para sugerir zooms. Nunca se graban las teclas.'),
       pane: 'input',
     },
   ];
@@ -95,7 +79,6 @@ export function Settings() {
       <LanguageSection />
       <section>
         <h2>{t('Permisos')}</h2>
-        <p className="muted">{t('El sistema operativo administra los permisos. Abre la página de ajustes correspondiente para cambiarlos.')}</p>
         <div className="card-grid">
           {permCards.map((c) => (
             <div key={c.key} className="card">
@@ -103,7 +86,7 @@ export function Settings() {
                 <strong>{c.title}</strong>
                 <Badge tone={tone(perms?.[c.key])}>{label(perms?.[c.key])}</Badge>
               </header>
-              <p className="muted small">{c.text}</p>
+              {c.text && <p className="muted small">{c.text}</p>}
               <div className="row-actions">
                 {c.request && perms?.[c.key] === 'not-determined' && (
                   <Button
@@ -168,7 +151,7 @@ export function Settings() {
             <dt>
               <Kbd>{keyLabel(RECORDING_KEYS.mark)}</Kbd>
             </dt>
-            <dd>{t('Añadir una marca durante la grabación (sirve de pista para el zoom)')}</dd>
+            <dd>{t('Añadir una marca')}</dd>
           </div>
           <div>
             <dt>
@@ -184,8 +167,7 @@ export function Settings() {
           <Icon name="folder" size={14} /> {t('Proyectos:')} <code>{info?.projectsRoot}</code>
         </p>
         <p className="muted small">
-          <Icon name="shield" size={14} />{' '}
-          {t('Las grabaciones y los datos del cursor y de clics se guardan solo en esta computadora. La app no hace solicitudes de red ni envía telemetría.')}
+          <Icon name="shield" size={14} /> {t('Todo se queda en esta computadora: sin conexión a la red ni telemetría.')}
         </p>
       </section>
       <LicensesSection />
@@ -202,9 +184,6 @@ export function Settings() {
         </p>
         <p className="muted small mono">
           Electron {info?.electron} · Chromium {info?.chrome} · {info?.platform} {info?.arch} · {info?.osVersion}
-        </p>
-        <p className="muted small">
-          {t('Los componentes de terceros se distribuyen con sus propias licencias, que aparecen arriba en la sección “Licencias y software de terceros”.')}
         </p>
       </section>
     </div>

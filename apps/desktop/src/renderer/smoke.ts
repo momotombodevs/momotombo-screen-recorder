@@ -1394,11 +1394,11 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
     const dialog = document.querySelector('.export-modal');
     const start = () => dialog?.querySelector<HTMLButtonElement>('footer .btn-primary');
     const confirm = [...(dialog?.querySelectorAll<HTMLInputElement>('.export-side input[type="checkbox"], .export-side [role="switch"]') ?? [])][0];
-    await until(() => dialog?.querySelector('.export-encoder'), 10_000);
+    await until(() => document.querySelector('#export-blocker')?.textContent, 10_000);
     const before = start()?.disabled;
     const why = document.querySelector('#export-blocker')?.textContent ?? '';
     confirm?.click();
-    const opened = await until(() => start()?.disabled === false, 5000);
+    const opened = await until(() => start()?.disabled === false, 10_000);
     confirm?.click();
     const closed = await until(() => start()?.disabled === true, 2000);
     checks.push({
@@ -1456,6 +1456,7 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
   const lic = await until(() => document.querySelector('.settings-modal .licenses'), 4000);
   let licShown = false;
   if (lic) {
+    lic.querySelector<HTMLButtonElement>('.section-toggle')?.click();
     await until(() => lic.querySelectorAll('.license-row').length >= 5, 4000);
     lic.querySelector<HTMLButtonElement>('.license-row .link')?.click();
     await frame();
@@ -1651,7 +1652,7 @@ async function aacImport(store: EditorStore, checks: Check[]): Promise<void> {
   const ok = await importVideo(store, () => window.momotombo.invoke('smoke:pickFile', { projectId, path: rel }) as Promise<PickedFile>);
   const rec = Object.values(store.project.recordings).find((r) => !before.has(r.id));
   const sound = rec?.sources.system;
-  const warned = (document.querySelector('.toast')?.textContent ?? '').includes('no se pudo abrir su sonido');
+  const warned = (document.querySelector('.toast')?.textContent ?? '').includes('sin sonido');
   const converted = ok && !!sound && /\/sound\.(m4a|wav)$/.test(sound.file) && !warned;
   checks.push({
     name: 'Video with AAC audio (H.264 + AAC): the audio was decoded by the operating system and added, no warning',

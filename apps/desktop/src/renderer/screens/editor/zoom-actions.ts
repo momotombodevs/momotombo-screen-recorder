@@ -55,17 +55,13 @@ export async function runZoomSuggestions(store: EditorStore): Promise<ZoomRun> {
 export function noSuggestionMessage(reason: NoSuggestionReason): string {
   switch (reason) {
     case 'outside':
-      return t(
-        'Sin sugerencias: el cursor estuvo fuera de la pantalla grabada casi toda la grabación. Lo más probable es que se grabara una pantalla distinta de la que usabas. Puedes añadir zooms a mano.',
-      );
+      return t('Sin sugerencias: el cursor estuvo casi siempre fuera de la pantalla grabada.');
     case 'no-cursor':
       return t('Sin sugerencias: esta grabación no tiene datos del cursor.');
     case 'no-clicks':
-      return t('Sin sugerencias: la grabación no tiene datos de clics y el cursor nunca se detuvo lo suficiente en ningún punto.');
+      return t('Sin sugerencias: no hay clics ni pausas del cursor.');
     case 'quiet':
-      return t(
-        'Sin sugerencias: no hay ningún momento en los movimientos del cursor que sirva para un zoom. Pon la sensibilidad en "Alta" e inténtalo de nuevo.',
-      );
+      return t('Sin sugerencias. Prueba con la sensibilidad alta.');
   }
 }
 

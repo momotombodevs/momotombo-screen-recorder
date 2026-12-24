@@ -233,7 +233,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
     if (at === null) return;
     const before = store.project.sequence.segments.length;
     store.apply((p) => splitAt(p, at));
-    if (store.project.sequence.segments.length === before) store.notify(t('No se puede cortar aquí (demasiado cerca del límite de una sección).'));
+    if (store.project.sequence.segments.length === before) store.notify(t('Demasiado cerca del borde para cortar.'));
   };
 
   /** Applies the current drag. Items stay inside their free window, so nothing can overlap. */
@@ -330,27 +330,16 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   };
   const rangeOn = (lane: DrawLane, from: Ticks, to: Ticks) =>
     laneRange(store.project, LANE_KEY[lane], from, to, lane === 'privacy' ? DEFAULT_PRIVACY_REGION : undefined);
-  const noRoom = (lane: DrawLane) =>
-    store.notify(
-      lane === 'camera'
-        ? t('Aquí no hay espacio para un nuevo movimiento de cámara.')
-        : lane === 'zoom'
-          ? t('Aquí no hay espacio para un nuevo zoom.')
-          : lane === 'magnifier'
-            ? t('Aquí no hay espacio para un nuevo intervalo de lupa.')
-            : lane === 'text'
-              ? t('Aquí no hay espacio para un nuevo texto.')
-              : t('Aquí no hay espacio para una nueva área de privacidad.'),
-    );
+  const noRoom = () => store.notify(t('Aquí no hay espacio.'));
 
   /** Adds a default-length item for `lane` starting at timeline time `from`. */
   const addAt = (lane: DrawLane, from: Ticks) => {
     if (lane === 'camera' && !hasKind('camera')) {
-      store.notify(t('Las grabaciones de este proyecto no tienen video de cámara.'));
+      store.notify(t('Este proyecto no tiene cámara.'));
       return;
     }
     const r = rangeOn(lane, from, from + (lane === 'camera' ? DEFAULT_CAMERA_MOVE : secondsToTicks(3)));
-    if (!r) noRoom(lane);
+    if (!r) noRoom();
     else placeRange(store, LANE_KEY[lane], r);
   };
 
@@ -384,12 +373,12 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
         return;
       }
       if (lane === 'camera' && !hasKind('camera')) {
-        store.notify(t('Las grabaciones de este proyecto no tienen video de cámara.'));
+        store.notify(t('Este proyecto no tiene cámara.'));
         return;
       }
       const r = rangeTo(ev.clientX);
       if (!r) {
-        noRoom(lane);
+        noRoom();
         return;
       }
       if (placeRange(store, LANE_KEY[lane], r) && lane === 'camera') store.setTool('camera');
@@ -502,7 +491,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
               <span
                 className="tl-cam-divider"
                 style={{ left: `${it.parts.split * 100}%` }}
-                title={t('El momento en que la cámara pasa a la posición 2: arrástralo')}
+                title={t('Paso a la posición 2')}
                 onPointerDown={(e) => press(e, { kind: 'split', id: it.id, mode: 'move', start0: it.start, end0: it.end })}
               />
             </>
@@ -592,7 +581,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
               store.select({ kind: 'segment', id: pl.segment.id });
             })
           }
-          title={t('Sección: pantalla, cámara y audio juntos')}
+          title={t('Sección')}
           // The screen lane is the keyboard's way to a clip; the others show the same clip.
           {...(main && {
             role: 'button',

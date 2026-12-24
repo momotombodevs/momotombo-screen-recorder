@@ -127,7 +127,7 @@ export async function importVideo(store: EditorStore, pick: () => Promise<Picked
   const info = await probeVideo(url);
   if (!info) {
     await api.discardImport(projectId, imp.recordingId).catch(() => undefined);
-    store.notify(t('No se pudo abrir este video. Prueba con un video en formato MP4, MOV o WebM.'));
+    store.notify(t('No se pudo abrir este video. Prueba con MP4, MOV o WebM.'));
     return false;
   }
   const rec = importedRecording(imp, info);
@@ -139,8 +139,8 @@ export async function importVideo(store: EditorStore, pick: () => Promise<Picked
     const codec = imp.audioIssue.codec;
     store.notify(
       imp.audioIssue.reason === 'helper-missing'
-        ? t('Se añadió el video, pero no se pudo revisar su sonido porque falta el asistente de audio. El video se añadió sin sonido.')
-        : t('Se añadió el video, pero no se pudo abrir su sonido ({codec}). El video se añadió sin sonido.', { codec: codec.toUpperCase() }),
+        ? t('Video añadido sin sonido: falta el asistente de audio.')
+        : t('Video añadido sin sonido: no se pudo abrir ({codec}).', { codec: codec.toUpperCase() }),
       8000,
     );
   } else store.notify(t('Video añadido: {name}', { name: imp.name }));

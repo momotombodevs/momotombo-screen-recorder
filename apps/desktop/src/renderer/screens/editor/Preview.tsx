@@ -322,7 +322,7 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
         const c = cam && inside(cam.rect, rp) ? camCenterCss(cam.rect) : p;
         const r = addCameraMoveAt(s.project, s.playhead, { position: canvasPos(c) });
         if (!r) {
-          store.notify(t('Aquí no hay espacio para un nuevo movimiento de cámara.'));
+          store.notify(t('Aquí no hay espacio.'));
           return;
         }
         store.apply(() => r.project);
@@ -363,7 +363,7 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
       const d = s.project.style.zoomDefaults;
       const end = Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3));
       if (end - pos.sourceTime < secondsToTicks(0.2)) {
-        store.notify(t('Aquí no hay espacio para un nuevo zoom.'));
+        store.notify(t('Aquí no hay espacio.'));
         return;
       }
       place(store, 'zooms', {

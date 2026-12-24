@@ -284,25 +284,25 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void }) 
   const waiting: StartBlocker[] = ['loading-sources', 'opening-devices'];
   const blockerText: Record<Exclude<StartBlocker, 'starting'>, string> = {
     'loading-sources': t('Buscando pantallas y ventanas…'),
-    'no-source': kind === 'window' ? t('Falta elegir una ventana.') : t('No hay ninguna pantalla para grabar. Revisa el aviso de arriba.'),
-    'no-region': t('Falta el área: arrastra sobre la pantalla para elegirla.'),
-    camera: t('La cámara no está lista. Revisa su aviso o apágala.'),
-    microphone: t('El micrófono no está listo. Revisa su aviso o apágalo.'),
+    'no-source': kind === 'window' ? t('Falta elegir una ventana.') : t('No hay ninguna pantalla para grabar.'),
+    'no-region': t('Falta elegir el área.'),
+    camera: t('La cámara no está lista.'),
+    microphone: t('El micrófono no está listo.'),
     'opening-devices': t('Abriendo la cámara y el micrófono…'),
-    disk: t('No hay espacio suficiente en disco para grabar con esta calidad. Libera espacio o baja la calidad.'),
+    disk: t('No hay espacio en disco. Libera espacio o baja la calidad.'),
   };
 
   const inputNote = (device: 'camera' | 'microphone', problem: InputProblem, turnOff: () => void) => {
     const text = {
       camera: {
-        permission: t('Momotombo Record no tiene permiso para usar la cámara. Permítelo en Ajustes del Sistema o graba sin cámara.'),
-        'no-device': t('No se encontró ninguna cámara. Conecta una o graba sin cámara.'),
-        unavailable: t('No se pudo abrir la cámara. Puede que otra app la esté usando: ciérrala, elige otra o graba sin cámara.'),
+        permission: t('Falta el permiso de la cámara.'),
+        'no-device': t('No hay ninguna cámara conectada.'),
+        unavailable: t('No se pudo abrir la cámara. Puede que otra app la esté usando.'),
       },
       microphone: {
-        permission: t('Momotombo Record no tiene permiso para usar el micrófono. Permítelo en Ajustes del Sistema o graba sin micrófono.'),
-        'no-device': t('No se encontró ningún micrófono. Conecta uno o graba sin micrófono.'),
-        unavailable: t('No se pudo abrir el micrófono. Puede que otra app lo esté usando: ciérrala, elige otro o graba sin micrófono.'),
+        permission: t('Falta el permiso del micrófono.'),
+        'no-device': t('No hay ningún micrófono conectado.'),
+        unavailable: t('No se pudo abrir el micrófono. Puede que otra app lo esté usando.'),
       },
     }[device][problem];
     return (
@@ -381,12 +381,8 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void }) 
               <div className="note-body">
                 <span>
                   {perms?.screen === 'denied'
-                    ? t(
-                        'No hay permiso de grabación de pantalla. Activa Momotombo Record en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema y luego reinicia Momotombo Record. Si Momotombo Record ya aparece activado ahí (por ejemplo, después de una actualización), quítalo de la lista con "–" y vuelve a darle permiso.',
-                      )
-                    : t(
-                        'No se encontraron fuentes. En macOS quizá debas dar acceso en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema.',
-                      )}
+                    ? t('Falta el permiso para grabar la pantalla. Actívalo y reinicia la app. Si ya estaba activado, quítalo de la lista y vuelve a añadirlo.')
+                    : t('No hay nada que grabar. Revisa el permiso de grabación de pantalla.')}
                 </span>
                 <div className="row-actions">
                   <button type="button" className="link" onClick={() => api.openPermissionSettings('screen')}>
@@ -449,7 +445,6 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void }) 
                     options={cams.devices.map((d) => ({ value: d.deviceId, label: d.label || t('Cámara') }))}
                   />
                 )}
-                <p className="muted small">{t('Su posición y su forma se pueden cambiar después.')}</p>
               </>
             )}
           </div>
@@ -488,11 +483,7 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void }) 
             </header>
             {!systemAudioSupported && (
               <p className="muted small">
-                {window.momotombo.platform === 'darwin'
-                  ? t(
-                      'En macOS, esta versión no puede grabar el audio de la computadora. El micrófono, la cámara y la grabación de pantalla funcionan con normalidad.',
-                    )
-                  : t('Con este método de grabación no se puede capturar el audio de la computadora.')}
+                {window.momotombo.platform === 'darwin' ? t('No disponible en esta versión para macOS.') : t('No disponible con este método de grabación.')}
               </p>
             )}
           </div>
@@ -602,15 +593,11 @@ function MicLevel(props: { stream: MediaStream }) {
           <span className="meter-fill" ref={m.fill} />
           <span className="meter-hold" ref={m.hold} />
         </span>
-        <span
-          className={`meter-clip${m.clipping ? ' is-on' : ''}`}
-          title={t('Saturación: el sonido llega al máximo y se distorsiona. Aleja el micrófono o baja su volumen.')}
-          aria-hidden="true"
-        >
+        <span className={`meter-clip${m.clipping ? ' is-on' : ''}`} title={t('El sonido se satura. Aleja el micrófono o baja su volumen.')} aria-hidden="true">
           {t('SAT')}
         </span>
         <span className="sr-only" role="status">
-          {m.clipping ? t('Saturación: el sonido llega al máximo y se distorsiona. Aleja el micrófono o baja su volumen.') : ''}
+          {m.clipping ? t('El sonido se satura. Aleja el micrófono o baja su volumen.') : ''}
         </span>
       </div>
       <div className="meter-scale mono" aria-hidden="true">
@@ -622,7 +609,7 @@ function MicLevel(props: { stream: MediaStream }) {
       {m.silent && (
         <p className="note is-warning" role="status">
           <Icon name="warning" size={14} />
-          {t('El micrófono no capta sonido. Revisa que no esté silenciado o elige otro dispositivo.')}
+          {t('No llega sonido. ¿Está silenciado el micrófono?')}
         </p>
       )}
     </>
@@ -640,10 +627,10 @@ function DiskLine(props: { disk: DiskEstimate | null }) {
     return (
       <p className="nr-reason">
         <Icon name="warning" size={15} />
-        {t('Queda poco espacio en disco: {time} de grabación con esta calidad.', { time: recordingTime(d.minutesLeft) })}
+        {t('Poco espacio en disco: queda para {time}.', { time: recordingTime(d.minutesLeft) })}
       </p>
     );
-  return <p className="muted small">{t('Espacio en disco para {time} de grabación con esta calidad.', { time: recordingTime(d.minutesLeft) })}</p>;
+  return null;
 }
 
 function RegionPicker(props: {
@@ -722,6 +709,7 @@ function RegionPicker(props: {
         role="application"
         tabIndex={0}
         aria-label={t('Área de grabación')}
+        aria-describedby="region-keys"
         onKeyDown={onKeyDown}
         style={{ aspectRatio: String(displayAspect) }}
         onPointerDown={(e) => {
@@ -751,9 +739,11 @@ function RegionPicker(props: {
             )}
           </span>
         )}
-        {!props.region && <span className="region-hint">{t('Arrastra para elegir el área que quieres grabar')}</span>}
+        {!props.region && <span className="region-hint">{t('Arrastra para elegir el área')}</span>}
       </div>
-      <p className="muted small">{t('Con el teclado: Enter crea un área centrada, las flechas la mueven y Mayús + flechas cambian su tamaño.')}</p>
+      <p className="sr-only" id="region-keys">
+        {t('Con el teclado: Enter crea un área centrada, las flechas la mueven y Mayús + flechas cambian su tamaño.')}
+      </p>
     </>
   );
 }

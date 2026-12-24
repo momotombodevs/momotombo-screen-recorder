@@ -503,7 +503,7 @@ export async function runUiTest(): Promise<unknown> {
     await clickExport();
     click(await until(() => button(t('Cancelar'), dialog!), 5000, 10), 'Cancelar');
     expect(
-      await until(() => text(q('.export-progress')).includes(t('Cancelado; se eliminó el archivo incompleto.')), 15_000, 50),
+      await until(() => text(q('.export-progress')).includes(t('Exportación cancelada.')), 15_000, 50),
       `no cancel message: "${text(q('.export-progress'))}"`,
     );
     expect(!(await probeVideo(exportedUrl(2))).ok, 'the cancelled file stayed on disk');
