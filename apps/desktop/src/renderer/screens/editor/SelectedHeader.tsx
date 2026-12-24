@@ -10,8 +10,12 @@ export function SelectedHeader(props: {
   end: Ticks;
   /** Says what the times count from, when it is not the timeline. */
   timesOf?: string;
+  /** Playback speed: when it is not 1, the length in the finished video is shown too. */
+  speed?: number;
   children?: ReactNode;
 }) {
+  const length = Math.max(0, props.end - props.start) / TICKS_PER_SECOND;
+  const seconds = (n: number) => t('{n} s', { n: n.toFixed(1) });
   return (
     <header>
       <span className="dot" style={{ background: `rgb(var(--track-${props.lane}-rgb))` }} />
@@ -19,7 +23,8 @@ export function SelectedHeader(props: {
       {props.children}
       {props.timesOf && <span className="muted small">{props.timesOf}</span>}
       <span className="muted small mono">
-        {formatTimecode(props.start)} – {formatTimecode(props.end)} · {t('{n} s', { n: (Math.max(0, props.end - props.start) / TICKS_PER_SECOND).toFixed(1) })}
+        {formatTimecode(props.start)} – {formatTimecode(props.end)} · {seconds(length)}
+        {props.speed !== undefined && props.speed !== 1 && ` → ${seconds(length / props.speed)}`}
       </span>
     </header>
   );

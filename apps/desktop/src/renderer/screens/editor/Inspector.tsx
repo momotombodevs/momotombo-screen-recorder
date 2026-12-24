@@ -516,7 +516,14 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
   if (!seg) return null;
   return (
     <div className="selected-panel">
-      <SelectedHeader lane="screen" title={t('Sección')} timesOf={t('Dentro de la grabación')} start={seg.sourceStart} end={seg.sourceEnd} />
+      <SelectedHeader
+        lane="screen"
+        title={t('Sección')}
+        timesOf={t('Dentro de la grabación')}
+        start={seg.sourceStart}
+        end={seg.sourceEnd}
+        speed={speedOf(seg)}
+      />
       <Segmented
         label={t('Velocidad')}
         size="sm"
