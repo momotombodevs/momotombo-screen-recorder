@@ -312,3 +312,18 @@ describe('transitions', () => {
     expect(await kinds()).toEqual([undefined, undefined]);
   });
 });
+
+describe('colour', () => {
+  it('sets one value of the camera or the recording, and refuses a wrong one', async () => {
+    const { id } = (await cli(['import', video])).json();
+    const file = join(home, 'ops.json');
+    const apply = async (color: object) => {
+      await writeFile(file, JSON.stringify([{ op: 'setStyle', patch: { color } }]));
+      return (await cli(['apply', id, file])).code;
+    };
+    expect(await apply({ screen: { exposure: 0.5 } })).toBe(EXIT.ok);
+    expect((await cli(['describe', id])).json().style.color).toEqual({ screen: { exposure: 0.5 } });
+    expect(await apply({ screen: { exposure: 9 } })).toBe(EXIT.invalid);
+    expect(await apply({ screen: { tint: 0.5 } })).toBe(EXIT.invalid);
+  });
+});

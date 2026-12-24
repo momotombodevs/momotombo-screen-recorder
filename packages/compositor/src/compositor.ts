@@ -1,4 +1,4 @@
-import type { ID, PrivacyLayer, Rect, RenderPlan, TextLayer } from '@momotombo/project-model';
+import type { Grade, ID, PrivacyLayer, Rect, RenderPlan, TextLayer } from '@momotombo/project-model';
 import { magnifierSampling, sourceToCanvas } from '@momotombo/project-model';
 import { createCursorSprite, type CursorSprite } from './cursor-sprite';
 import { RasterCache, anchoredBox, rasterKey, rasterizeText, type TextRaster } from './text-raster';
@@ -22,6 +22,10 @@ export interface CompositorStats {
 }
 
 const MAX_FX_SIZE = 4096;
+
+/** Uniforms outlive a draw: every use of a shader with uGrade sets it. */
+const NO_GRADE = [0, 0, 0, 0];
+const gradeValues = (g: Grade | null) => (g ? [g.exposure, g.contrast, g.saturation, g.temperature] : NO_GRADE);
 
 /**
  * Draws a RenderPlan with WebGL2. The same class renders the preview and every exported
@@ -152,7 +156,16 @@ export class Compositor {
     this.fx.ensure(w, h);
     let t = this.bindTarget(this.fx, w, h);
     gl.disable(gl.BLEND);
-    this.layer.use().set('uTex', 0).set('uUV', [0, 0, 1, 1]).set('uSize', [w, h]).set('uRadius', 0).set('uExp', 2).set('uBorder', 0).set('uOpacity', 1);
+    this.layer
+      .use()
+      .set('uTex', 0)
+      .set('uUV', [0, 0, 1, 1])
+      .set('uSize', [w, h])
+      .set('uRadius', 0)
+      .set('uExp', 2)
+      .set('uBorder', 0)
+      .set('uOpacity', 1)
+      .set('uGrade', NO_GRADE);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
     this.draw(this.layer, { x: 0, y: 0, w, h }, t);
@@ -248,7 +261,13 @@ export class Compositor {
     if (plan.camera && src.camera) this.upload(this.cameraTex, src.camera);
 
     const { cut } = plan;
-    let t = this.bindTarget(cut ? this.scene.ensure(W, H) : null, W, H);
+    if (cut) {
+      this.scene.ensure(W, H);
+      // Still bound from its creation or the last picture, WebGL refuses to draw on it.
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
+    let t = this.bindTarget(cut ? this.scene : null, W, H);
     gl.disable(gl.BLEND);
     this.drawBackground(plan, src, t);
     gl.enable(gl.BLEND);
@@ -271,7 +290,8 @@ export class Compositor {
           .set('uExp', 2)
           .set('uBorder', sc.border.width)
           .set('uBorderColor', [br, bg, bb, ba])
-          .set('uOpacity', 1);
+          .set('uOpacity', 1)
+          .set('uGrade', gradeValues(sc.grade));
         this.draw(this.layer, sc.frame, t);
       } else {
         this.shape.use().set('uSize', [sc.frame.w, sc.frame.h]).set('uRadius', sc.radius).set('uColor', [0.08, 0.08, 0.1, 1]).set('uRing', 0);
@@ -298,7 +318,8 @@ export class Compositor {
         .set('uExp', cam.cornerExponent)
         .set('uBorder', cam.border.width)
         .set('uBorderColor', [br, bg, bb, ba])
-        .set('uOpacity', cam.opacity);
+        .set('uOpacity', cam.opacity)
+        .set('uGrade', gradeValues(cam.grade));
       this.draw(this.layer, cam.rect, t);
     }
     if (cut) {
@@ -427,7 +448,8 @@ export class Compositor {
       .set('uRadius', m.radius)
       .set('uBorder', m.border.width)
       .set('uBorderColor', [br, bg, bb, ba])
-      .set('uOpacity', m.opacity);
+      .set('uOpacity', m.opacity)
+      .set('uGrade', gradeValues(sc.grade));
     this.draw(this.magnifier, m.rect, t);
   }
 
@@ -471,7 +493,8 @@ export class Compositor {
         .set('uRadius', 0)
         .set('uExp', 2)
         .set('uBorder', 0)
-        .set('uOpacity', cur.opacity);
+        .set('uOpacity', cur.opacity)
+        .set('uGrade', NO_GRADE);
       this.draw(this.layer, { x, y, w: wid, h: hgt }, t);
     }
     gl.disable(gl.SCISSOR_TEST);

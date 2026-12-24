@@ -55,6 +55,7 @@ import {
   TEXT_WEIGHTS,
   CAPTION_LIMITS,
   CUT_TRANSITIONS,
+  NEUTRAL_GRADE,
   CUT_TRANSITION_LIMITS,
   DEFAULT_CUT_TRANSITION,
   SPEED_LIMITS,
@@ -623,7 +624,7 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
     case 'setStyle': {
       const references = [
         p.style,
-        defaultStyle(),
+        { ...defaultStyle(), color: { screen: NEUTRAL_GRADE, camera: NEUTRAL_GRADE } },
         ...BACKGROUND_PRESETS.map((b) => ({ background: b.background })),
         ...BACKGROUND_SHAPES.map((background) => ({ background })),
       ];

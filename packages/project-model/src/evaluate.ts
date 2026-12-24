@@ -4,6 +4,7 @@ import { effectiveDuration, transitionProgress } from './easing';
 import { MAGNIFIER_LIMITS } from './factory';
 import { clamp01, fitAspect, lerp, lerpRect, logLerp, sourceAspect, type Rect, type Vec2 } from './geometry';
 import { cutEffectAt, type CutEffect } from './cut-transition';
+import { activeGrade } from './grade';
 import { layoutSegments, speedOf, timelineToSource, type SegmentPlacement } from './mapping';
 import { sortedByStart, sortedByTime } from './sorting';
 import { captionLayer } from './captions';
@@ -13,6 +14,7 @@ import type {
   CameraLayout,
   CameraLayoutItem,
   FrameStyle,
+  Grade,
   Hex,
   ID,
   MediaSource,
@@ -38,6 +40,7 @@ export interface ScreenLayer {
   /** Normalized region of the screen video that is the content area. */
   crop: Rect;
   zoom: number;
+  grade: Grade | null;
 }
 
 interface CameraLayer {
@@ -52,6 +55,7 @@ interface CameraLayer {
   /** Normalized crop inside the camera feed. */
   crop: Rect;
   opacity: number;
+  grade: Grade | null;
 }
 
 interface CursorLayer {
@@ -686,6 +690,7 @@ export function evaluate(project: Project, t: Ticks, opts: EvaluateOptions = {})
       viewport: viewToViewport(view, geom),
       crop: rec.capture.crop ?? FULL_CROP,
       zoom: view.z,
+      grade: activeGrade(project, 'screen'),
     };
     // A frame of a faster section covers more of the recording.
     const frame = frameDuration(project.sequence.fps) * Math.max(1, speedOf(pos.placement.segment));
@@ -732,6 +737,7 @@ export function evaluate(project: Project, t: Ticks, opts: EvaluateOptions = {})
         mirror: c.mirror,
         crop: cameraCrop(camAspect, c.aspect, c.zoom),
         opacity: c.opacity,
+        grade: activeGrade(project, 'camera'),
       };
     }
   }

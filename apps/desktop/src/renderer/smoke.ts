@@ -15,10 +15,12 @@ import {
   parseCursorLog,
   prepareCursor,
   presetTransition,
+  setStyle,
   sourceToCanvas,
   type CursorTrack,
   type PrivacyEffect,
   type Project,
+  type RenderPlan,
 } from '@momotombo/project-model';
 import { secondsToTicks } from '@momotombo/timing';
 import { suggestZooms } from '@momotombo/zoom-engine';
@@ -294,6 +296,99 @@ async function magnifierChecks(checks: Check[]): Promise<void> {
       detail: `${diff} differing pixels (should be 0)`,
     });
   }
+  comp.dispose();
+}
+
+/** Everything the compositor draws at once: camera, lens, cursor and a privacy area. */
+async function pictureChecks(checks: Check[]): Promise<void> {
+  const comp = new Compositor(document.createElement('canvas'), { preserveDrawingBuffer: true });
+  const size = { width: 960, height: 540 };
+  const at = { x: 0.3, y: 0.62 };
+  const cursors = {
+    rec_smoke: prepareCursor({ samples: Array.from({ length: 201 }, (_, i) => ({ t: secondsToTicks(i * 0.05), ...at })), clicks: [], scrolls: [] }),
+  };
+  let project = setStyle(projectWith({ kind: 'blur', strength: 0.8 }), {
+    background: { kind: 'solid', color: '#304050' },
+    cursor: { hideWhenIdle: false },
+  });
+  const rec = project.recordings.rec_smoke!;
+  const camera = { ...rec.sources.screen!, kind: 'camera' as const, file: 'c.mp4' };
+  project = {
+    ...project,
+    recordings: { rec_smoke: { ...rec, sources: { ...rec.sources, camera }, capture: { ...rec.capture, cursorInFrames: false } } },
+  };
+  project = addMagnifier(project, { recordingId: 'rec_smoke', start: 0, end: secondsToTicks(10), origin: 'manual', size: 160, zoom: 2 }).project;
+  const screen = document.createElement('canvas');
+  screen.width = 1280;
+  screen.height = 800;
+  const g = screen.getContext('2d')!;
+  const sky = g.createLinearGradient(0, 0, 1280, 800);
+  sky.addColorStop(0, '#c04020');
+  sky.addColorStop(1, '#2060a0');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 1280, 800);
+  const face = document.createElement('canvas');
+  face.width = face.height = 400;
+  const fg = face.getContext('2d')!;
+  fg.fillStyle = '#806040';
+  fg.fillRect(0, 0, 400, 400);
+
+  const t = secondsToTicks(2);
+  const draw = (p: Project, cut: RenderPlan['cut'] = null) => {
+    const plan = { ...evaluate(p, t, { size, cursors }), cut };
+    comp.render(plan, { screen, screenSize: { width: 1280, height: 800 }, camera: face });
+    const out = new Uint8Array(size.width * size.height * 4);
+    comp.gl.readPixels(0, 0, size.width, size.height, comp.gl.RGBA, comp.gl.UNSIGNED_BYTE, out);
+    const px = (x: number, y: number) => [...out.subarray(((size.height - 1 - Math.floor(y)) * size.width + Math.floor(x)) * 4).subarray(0, 3)];
+    return { plan, out, px };
+  };
+  const plain = draw(project);
+  const { plan } = plain;
+  const complete = !!(plan.camera && plan.magnifier && plan.cursor && plan.cursor.opacity > 0.5 && plan.privacy.length);
+
+  // A transition draws the picture aside first: that must not change it.
+  const still = draw(project, { shift: 0, scale: 1, shiftBlur: 0, scaleBlur: 0, tint: { color: '#000000', amount: 0 } });
+  let worst = 0;
+  for (let i = 0; i < plain.out.length; i++) worst = Math.max(worst, Math.abs(plain.out[i]! - still.out[i]!));
+  checks.push({
+    name: 'A transition keeps camera, lens, cursor and privacy areas in place',
+    ok: complete && worst <= 2,
+    detail: `largest difference ${worst}`,
+  });
+
+  // Colour: the recording in black and white, the camera brighter, the background as it was.
+  const graded = draw(setStyle(project, { color: { screen: { saturation: -1 }, camera: { exposure: 1 } } }));
+  const f = plan.screen!.frame;
+  const grey = (p: number[]) => Math.max(...p) - Math.min(...p) <= 2;
+  const same = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]!) <= 1);
+  const cam = plan.camera!.rect;
+  const lens = plan.magnifier!.rect;
+  const middle = (r: typeof cam) => [r.x + r.w / 2, r.y + r.h / 2] as const;
+  const face0 = plain.px(...middle(cam));
+  const face1 = graded.px(...middle(cam));
+  // One stop is twice the light: #806040 becomes about #AF8559.
+  const once = [0xaf, 0x85, 0x59].every((v, i) => Math.abs(face1[i]! - v) <= 4);
+  checks.push({
+    name: 'Colour changes the recording, its lens and the camera, each by its own settings',
+    ok:
+      complete &&
+      !grey(plain.px(f.x + 30, f.y + 30)) &&
+      grey(graded.px(f.x + 30, f.y + 30)) &&
+      grey(graded.px(lens.x + lens.w / 2, lens.y + lens.h * 0.2)) &&
+      same(plain.px(5, 5), graded.px(5, 5)) &&
+      once,
+    detail: `camera ${face0} → ${face1}`,
+  });
+  // With a privacy area the recording goes through one more step: it must not be coloured twice.
+  const bright = setStyle(project, { color: { screen: { exposure: 0.5 } } });
+  const covered = draw(bright).px(f.x + 30, f.y + 30);
+  const open = draw({ ...bright, privacy: [] }).px(f.x + 30, f.y + 30);
+  const back = draw(project);
+  checks.push({
+    name: 'Colour is applied once and does not stay for the next picture',
+    ok: same(covered, open) && !same(covered, plain.px(f.x + 30, f.y + 30)) && back.out.every((v, i) => v === plain.out[i]),
+    detail: `${covered} / ${open}`,
+  });
   comp.dispose();
 }
 
@@ -2154,6 +2249,7 @@ export async function runSmokeTests(): Promise<unknown> {
   }
   try {
     await magnifierChecks(checks);
+    await pictureChecks(checks);
   } catch (e) {
     checks.push({ name: 'Magnifier tests', ok: false, detail: (e as Error).message });
   }

@@ -1,4 +1,5 @@
 import { CUT_TRANSITIONS, CUT_TRANSITION_LIMITS } from './cut-transition';
+import { GRADE_LIMITS } from './grade';
 import { SPEED_LIMITS } from './mapping';
 import type { Transition } from './easing';
 import { AUDIO_LIMITS, CAPTION_LIMITS, MAGNIFIER_LIMITS, MUSIC_LIMITS, TEXT_LIMITS } from './factory';
@@ -274,6 +275,15 @@ export function validateStyle(v: unknown, path = 'style'): asserts v is Style {
     s.zoomDefaults,
     `${path}.zoomDefaults`,
   );
+  if (s.color !== undefined) {
+    for (const [source, grade] of Object.entries(obj(s.color, `${path}.color`))) {
+      oneOf(source, `${path}.color.${source}`, ['screen', 'camera'] as const);
+      for (const [key, value] of Object.entries(obj(grade, `${path}.color.${source}`))) {
+        const at = `${path}.color.${source}.${key}`;
+        num(value, at, GRADE_LIMITS[oneOf(key, at, ['exposure', 'contrast', 'saturation', 'temperature'] as const)]);
+      }
+    }
+  }
 }
 
 const SOURCE_FIELDS: Record<string, Check> = {

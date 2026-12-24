@@ -282,6 +282,19 @@ export interface Style {
   cursor: CursorStyle;
   magnifier: MagnifierStyle;
   zoomDefaults: { scale: number; enter: Transition; exit: Transition };
+  /** Colour of the recorded pictures; what is left out is neutral. Background, texts and cursor keep theirs. */
+  color?: { screen?: Partial<Grade>; camera?: Partial<Grade> };
+}
+
+/** Every value is 0 when it changes nothing. */
+export interface Grade {
+  /** Stops: 1 is twice the light. */
+  exposure: number;
+  contrast: number;
+  /** -1 is black and white. */
+  saturation: number;
+  /** Below 0 is colder, above 0 warmer. */
+  temperature: number;
 }
 
 export interface Variant {

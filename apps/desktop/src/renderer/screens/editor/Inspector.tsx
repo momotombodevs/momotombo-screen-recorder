@@ -21,6 +21,10 @@ import {
   setSyncOffset,
   setZoomSensitivity,
   DEFAULT_CUT_TRANSITION,
+  GRADE_LIMITS,
+  GRADE_PRESETS,
+  gradeOf,
+  type Grade,
   setCutTransition,
   setSegmentSpeed,
   type CutTransition,
@@ -534,6 +538,7 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
   );
 }
 
+type GradePreset = keyof typeof GRADE_PRESETS;
 type CutChoice = 'none' | CutTransition['kind'];
 
 /** How a section comes in after the one before it. */
@@ -683,6 +688,43 @@ function CameraFields({
 }
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
+
+/** Colour of the recording or of the camera: a starting point, then the detail. */
+function ColorSection({ store, source, title }: { store: EditorStore; source: 'screen' | 'camera'; title: string }) {
+  const grade = gradeOf(
+    useEditor(store, (s) => s.project),
+    source,
+  );
+  const set = (patch: Partial<Grade>, commit = false) =>
+    store.apply((p) => setStyle(p, { color: { [source]: patch } }), commit ? {} : { coalesce: `grade-${source}` });
+  const isPreset = (g: Grade) => (Object.keys(g) as (keyof Grade)[]).every((k) => g[k] === grade[k]);
+  const preset = (Object.keys(GRADE_PRESETS) as GradePreset[]).find((k) => isPreset(GRADE_PRESETS[k]));
+  const slider = (key: keyof Grade, label: string, format: (v: number) => string) => (
+    <Slider label={label} value={grade[key]} {...GRADE_LIMITS[key]} step={0.05} format={format} onChange={(v) => set({ [key]: v })} />
+  );
+  const signed = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`;
+  return (
+    <Section title={title}>
+      <Segmented<GradePreset | ''>
+        size="sm"
+        label={t('Aspecto')}
+        value={preset ?? ''}
+        options={[
+          { value: 'none', label: t('Original') },
+          { value: 'cinema', label: t('Cine') },
+          { value: 'warm', label: t('Cálido') },
+          { value: 'cold', label: t('Frío') },
+          { value: 'mono', label: t('B y N') },
+        ]}
+        onChange={(k) => k && set(GRADE_PRESETS[k], true)}
+      />
+      {slider('exposure', t('Luz'), (v) => `${v > 0 ? '+' : ''}${v.toFixed(2)}`)}
+      {slider('contrast', t('Contraste'), signed)}
+      {slider('saturation', t('Saturación'), signed)}
+      {slider('temperature', t('Temperatura'), signed)}
+    </Section>
+  );
+}
 
 function StyleTab({ store }: { store: EditorStore }) {
   const project = useEditor(store, (s) => s.project);
@@ -839,6 +881,7 @@ function StyleTab({ store }: { store: EditorStore }) {
           <ColorInput label={t('Color del borde')} value={frame.border.color} onChange={(color) => setFrame({ border: { ...frame.border, color } })} />
         )}
       </Section>
+      <ColorSection store={store} source="screen" title={t('Color de la grabación')} />
     </>
   );
 }
@@ -887,6 +930,7 @@ function CameraTab({ store }: { store: EditorStore }) {
       <Section title={t('Diseño predeterminado · {name}', { name: variant.name })}>
         <CameraFields layout={base} onChange={setBase} />
       </Section>
+      <ColorSection store={store} source="camera" title={t('Color de la cámara')} />
       <Section title={t('Cámara dinámica')}>
         <div className="row-actions">
           <Button size="sm" icon="layout" onClick={() => addMoveTo({ position: { x: 0.5, y: 0.5 }, size: Math.min(0.62, base.size * 2.2) })}>
