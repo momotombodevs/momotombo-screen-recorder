@@ -73,7 +73,7 @@ const KEPT_STDERR = /^\[Parsed_(?!metadata.*frame:)|Summary:|Integrated loudness
 export function toolRunner(env: NodeJS.ProcessEnv = process.env): Run {
   return (tool, args, timeoutSeconds = PROBE_TIMEOUT_SECONDS) =>
     new Promise((done, fail) => {
-      const child = spawn(tool, args, { env, stdio: ['ignore', 'pipe', 'pipe'], timeout: timeoutSeconds * 1000, killSignal: 'SIGKILL' });
+      const child = spawn(tool, args, { env, stdio: ['ignore', 'pipe', 'pipe'], timeout: Math.ceil(timeoutSeconds * 1000), killSignal: 'SIGKILL' });
       let stdout = '';
       let overflow = false;
       let partial = '';
