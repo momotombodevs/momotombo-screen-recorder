@@ -29,7 +29,7 @@ import { FIXTURE_MIME, recordNumbered, synthesizeNumbered, synthesizeRecording }
 import { checkReading } from './testing/frame-reading';
 import { createSampleProject, decodeSound, exportsRel, frame, mediaUrl, probeVideo, routedExport, sleep, until, type Check } from './testing/harness';
 import { PATENT_POOL_CODECS, PROFILE } from '../shared/distribution';
-import { importVideo } from './screens/editor/import-media';
+import { importMusic, importVideo } from './screens/editor/import-media';
 import { warmUpCamera } from './capture-devices';
 import type { PickedFile } from '@momotombo/protocol';
 import type { EditorStore } from './state/editor-store';
@@ -1105,8 +1105,47 @@ async function importing(store: EditorStore, checks: Check[], shot: (name: strin
     ok: withSound,
     detail,
   });
+  // A song goes under the whole video, and one undo takes it out.
+  await write('incoming/song.wav', toneWav(2));
+  const okMusic = await importMusic(store, pickPath('incoming/song.wav'));
+  await frame();
+  await frame();
+  const song = store.project.music;
+  const lane = document.querySelector('.tl-seg-music');
+  const wide = !!lane && Math.abs(lane.getBoundingClientRect().width - (sequenceDuration(store.project) / 705_600_000) * store.getState().pxPerSecond) < 3;
+  const panel = !!document.querySelector('.selected-panel');
+  await shot('15-music');
+  const okBad = await importMusic(store, pickPath('incoming/broken.mp4'));
+  const kept = !okBad && store.project.music === song;
+  store.undo();
+  checks.push({
+    name: 'Add music: the song lies under the whole video with its settings open, other files are refused, undo removes it',
+    ok: okMusic && !!song && Math.abs(song.duration / 705_600_000 - 2) < 0.05 && wide && panel && kept && store.project.music === null,
+    detail: `lane ${wide}, panel ${panel}, refused ${kept}`,
+  });
   checks.push({ name: 'Add video: a silent video gets no audio track', ok: silent });
   checks.push({ name: 'Add video: a broken file and other types are refused, the project does not change', ok: refused });
+}
+
+/** A quiet 440 Hz tone as a mono 16-bit WAV file. */
+function toneWav(seconds: number, rate = 48000): Uint8Array {
+  const n = Math.round(seconds * rate);
+  const v = new DataView(new ArrayBuffer(44 + n * 2));
+  const tag = (at: number, text: string) => [...text].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+  tag(0, 'RIFF');
+  v.setUint32(4, 36 + n * 2, true);
+  tag(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  tag(36, 'data');
+  v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.sin((i * 2 * Math.PI * 440) / rate) * 8000, true);
+  return new Uint8Array(v.buffer);
 }
 
 /** Real pointer events against the timeline DOM. */

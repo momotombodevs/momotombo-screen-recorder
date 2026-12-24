@@ -319,9 +319,15 @@
 }
 
 .tl-music-name {
-  position: relative;
+  position: absolute;
+  top: 2px;
+  left: 2px;
   z-index: 1;
-  align-self: flex-start;
+  display: block;
+  max-width: calc(100% - 4px);
+  padding: 1px var(--s-1);
+  border-radius: var(--r-xs);
+  background: var(--bg-app);
   overflow: hidden;
   font-size: var(--fs-11);
   text-overflow: ellipsis;
