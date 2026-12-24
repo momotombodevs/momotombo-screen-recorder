@@ -691,7 +691,7 @@ describe('momotombo-edit analyze', () => {
       env: { PATH: root },
     });
     expect(code).toBe(EXIT.toolsMissing);
-    expect(err.trim().split('\n')).toEqual(['momotombo-edit: analyze needs ffmpeg and ffprobe on PATH (macOS: brew install ffmpeg).']);
+    expect(err.trim().split('\n')).toEqual(['momotombo-edit: ffmpeg and ffprobe are needed on PATH (macOS: brew install ffmpeg).']);
   });
 });
 

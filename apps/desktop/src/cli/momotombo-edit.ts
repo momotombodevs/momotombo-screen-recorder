@@ -23,6 +23,7 @@ import {
 import { safeJoin } from '../main/fsutil';
 import { WriteConflictError, readProjectText, validatedProjectText, writeProjectTextIfUnchanged } from '../main/project-file';
 import { ToolsMissingError, analyzeProject, toolRunner, type Run } from './analyze';
+import { cliHelperPath, importVideo } from './import';
 import { OpError, applyOps, describeProject, formatProblem, parseOps, type Op } from './ops';
 
 const DEFAULT_EXPORT_TIMEOUT_SECONDS = 1800;
@@ -31,6 +32,8 @@ const USAGE = `momotombo-edit: edit Momotombo Record projects from the command l
 
   list                              every project, most recently changed first
   describe <project>                timeline, items, style, variants and media files (times in seconds)
+  import <video>                    make a project from a video (MP4, MOV, M4V, WebM), or add it to the end of one with --into
+                                    (needs ffprobe on PATH)
   apply <project> <ops.json | ->    apply a JSON array of ops; all or nothing
   open <project>                    open the project in the Momotombo Record editor
   analyze <project>                 quality report (needs ffmpeg and ffprobe on PATH): findings, verdict, suggested ops
@@ -38,11 +41,12 @@ const USAGE = `momotombo-edit: edit Momotombo Record projects from the command l
 
 <project> is "latest", a project id, or an exact project name.
 Options: --root <projects folder>   --dry-run (apply: validate and report, write nothing)
+import:  --into <project>   --name <name of the new project, default the file's name>
 export:  --variant <id|name>  --format mp4|webm  --resolution 1080|2160  --fps 30|60  --quality standard|high
          --no-audio  --out <new file, absolute or relative to here>  --timeout <seconds, default ${DEFAULT_EXPORT_TIMEOUT_SECONDS}>
 Exit codes: 0 done, 1 usage or other error (incl. the app not starting or not answering within 45 s), 3 invalid ops,
-            project or export options (also when the app rejects them), 4 the project changed while applying (nothing written),
-            5 analyze needs ffmpeg and ffprobe on PATH, 6 the app is busy (recording, exporting, another project in the editor),
+            project, video or export options (also when the app rejects them), 4 the project changed meanwhile (nothing written),
+            5 analyze and import need ffmpeg and ffprobe on PATH, 6 the app is busy (recording, exporting, another project in the editor),
             7 the export failed, 8 no result before --timeout (the export is cancelled), 130 interrupted (the export is cancelled)`;
 
 export const EXIT = { ok: 0, usage: 1, invalid: 3, conflict: 4, toolsMissing: 5, refused: 6, failed: 7, timeout: 8, interrupted: 130 } as const;
@@ -425,6 +429,8 @@ async function main(argv: string[], io: Io): Promise<unknown> {
         'no-audio': { type: 'boolean', default: false },
         out: { type: 'string' },
         timeout: { type: 'string' },
+        into: { type: 'string' },
+        name: { type: 'string' },
         help: { type: 'boolean', short: 'h', default: false },
       },
     });
@@ -434,7 +440,8 @@ async function main(argv: string[], io: Io): Promise<unknown> {
   const { values, positionals } = parsed;
   const [command, ref, opsFile] = positionals;
   if (values.help || !command) return USAGE;
-  if (!['list', 'describe', 'apply', 'open', 'analyze', 'export'].includes(command)) throw new UsageError(`Unknown command "${command}".\n\n${USAGE}`);
+  if (!['list', 'describe', 'apply', 'open', 'analyze', 'export', 'import'].includes(command))
+    throw new UsageError(`Unknown command "${command}".\n\n${USAGE}`);
   const root = projectsRoot(values.root, io.env);
   const found = await findProjects(root);
   for (const s of found.skipped) io.err(`momotombo-edit: warning: skipped ${s.dir}: ${s.error}\n`);
@@ -480,6 +487,15 @@ async function main(argv: string[], io: Io): Promise<unknown> {
         ops: results,
         warnings,
       };
+    }
+    case 'import': {
+      if (!ref) throw new UsageError('Missing <video>.');
+      if (values.into !== undefined && values.name !== undefined) throw new UsageError('--name is for a new project; drop it, or drop --into.');
+      return importVideo(
+        { video: resolve(ref), root, name: values.name, ...(values.into === undefined ? {} : { into: pick(found, values.into, root) }) },
+        io.run ?? toolRunner(io.env),
+        cliHelperPath(resolve(__dirname, '..', '..')),
+      );
     }
     case 'analyze': {
       const { dir, project } = pick(found, ref, root);

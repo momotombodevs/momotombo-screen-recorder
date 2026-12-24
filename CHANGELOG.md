@@ -11,6 +11,7 @@ macOS on Apple silicon only.
 - The app is now called **Momotombo Record**. Settings from Momotombo are copied on the first start; projects stay in `Proyectos Momotombo`.
 - macOS packages can be signed with a Developer ID and notarized. macOS asks for the recording permissions once more after this update.
 - `momotombo-edit`, the command-line editor: list, describe, edit, analyze, open and export projects. It ships inside the app, so it no longer needs a source checkout.
+- `momotombo-edit import` makes a project from a video that was not recorded with the app (MP4, MOV, M4V or WebM), or adds it to the end of a project with `--into`.
 - Text overlays, voice enhancement and a recording quality analysis.
 
 ### Security

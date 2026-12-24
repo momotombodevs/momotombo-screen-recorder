@@ -38,7 +38,7 @@ import { CliExports } from './cli-export';
 import { migrateLegacySettings } from './legacy-name';
 import { CaptureManager } from './capture/manager';
 import { runCodecProbe } from './codec-probe';
-import { extractImportAudio } from './import-audio';
+import { withImportedSound } from './import-video';
 import { exists } from './fsutil';
 import { allows, authorize, roleOf, type WindowRole } from './ipc-guard';
 import { MfExports } from './mf-export';
@@ -495,11 +495,7 @@ function registerIpc(): void {
     const path = picked.get(token);
     picked.delete(token);
     if (!path) throw new Error(tm('No se encontró el archivo seleccionado.'));
-    const imp = await store.importVideo(id, path);
-    const r = await extractImportAudio(store.resolve(id, imp.file), imp.file).catch(() => null);
-    if (r && 'audio' in r) return { ...imp, audio: r.audio };
-    if (r && 'issue' in r) return { ...imp, audioIssue: r.issue };
-    return imp;
+    return withImportedSound(store.dirOf(id), await store.importVideo(id, path), helperPath);
   });
   handle('media:discardImport', ({ id, recordingId }) => store.discardImport(id, recordingId));
 }

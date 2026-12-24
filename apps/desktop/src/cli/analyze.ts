@@ -83,7 +83,7 @@ export type Run = (tool: Tool, args: string[], timeoutSeconds?: number) => Promi
 
 export class ToolsMissingError extends Error {
   constructor() {
-    super('analyze needs ffmpeg and ffprobe on PATH (macOS: brew install ffmpeg).');
+    super('ffmpeg and ffprobe are needed on PATH (macOS: brew install ffmpeg).');
   }
 }
 

@@ -169,7 +169,7 @@ describe('apply', () => {
     };
     const { code, err } = await cli(['apply', 'latest', '-'], editorSave);
     expect(code).toBe(EXIT.conflict);
-    expect(err).toMatch(/changed while the ops were applied/);
+    expect(err).toMatch(/changed at the same time/);
     expect(await readFile(file, 'utf8')).toContain('Saved by the editor');
   });
 
