@@ -28,7 +28,7 @@ export interface SquareFound extends Box {
   ring: number;
 }
 /** Why no square was taken (for the report). */
-export interface SquareMissing {
+interface SquareMissing {
   reason: string;
   rgb?: [number, number, number];
 }

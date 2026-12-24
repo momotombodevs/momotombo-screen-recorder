@@ -36,13 +36,13 @@ import {
 } from './harness';
 
 /** One measured number. `better` says which direction is an improvement, for comparisons. */
-export interface Metric {
+interface Metric {
   name: string;
   value: number;
   unit: string;
   better?: 'lower' | 'higher';
 }
-export interface Scenario {
+interface Scenario {
   name: string;
   metrics: Metric[];
   note?: string;

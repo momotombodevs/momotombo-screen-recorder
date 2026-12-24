@@ -1183,17 +1183,20 @@ async function timelineInteractions(store: EditorStore, checks: Check[]): Promis
     await frame();
     await frame();
     const line = !!document.querySelector('.tl-cutline');
-    const onLabel = document.querySelector('.stage-toolbar .segmented .is-on')?.textContent ?? '';
-    const scissorsActive = !!document.querySelector('.transport-left .icon-btn.is-active');
+    const onLabel = document.querySelector('.tools .segmented .is-on')?.textContent ?? '';
+    // The tools live in one place only, and the line under the preview says how the one picked works.
+    const toolbars = document.querySelectorAll(`[role="radiogroup"][aria-label="${t('Herramienta')}"]`).length;
+    const hint = document.querySelector('.stage-foot .tool-hint')?.textContent ?? '';
     await window.momotombo.invoke('smoke:shot', '07-cut-mode');
     const ph = store.getState().playhead;
     fire(screenSeg, 'pointerdown', cx, cy);
     fire(window, 'pointerup', cx, cy);
     await frame();
-    toolbarState = `selected tool button: "${onLabel}", scissors button ${scissorsActive ? 'active' : 'not active'}`;
+    toolbarState = `selected tool button: "${onLabel}", ${toolbars} tool bar(s), hint "${hint}"`;
     cutOk =
       onLabel === t('Cortar') &&
-      scissorsActive &&
+      toolbars === 1 &&
+      hint.includes('Esc') &&
       line &&
       store.project.sequence.segments.length === segsBefore + 1 &&
       store.getState().playhead === ph &&
@@ -1217,7 +1220,7 @@ async function timelineInteractions(store: EditorStore, checks: Check[]): Promis
 async function magnifierInEditor(store: EditorStore, checks: Check[], shot: (name: string) => Promise<void>): Promise<void> {
   const sec = (v: number) => secondsToTicks(v);
   store.select(null);
-  const toolBtn = [...document.querySelectorAll<HTMLButtonElement>('.stage-toolbar [role="radio"]')].find((b) => b.textContent?.includes('Lupa'));
+  const toolBtn = [...document.querySelectorAll<HTMLButtonElement>('.tools [role="radio"]')].find((b) => b.textContent?.includes('Lupa'));
   toolBtn?.click();
   await until(() => store.getState().tool === 'magnifier', 2000);
   const toolOn = store.getState().tool === 'magnifier';
@@ -1251,7 +1254,13 @@ async function magnifierInEditor(store: EditorStore, checks: Check[], shot: (nam
   await until(() => store.project.magnifiers.find((m) => m.id === item?.id)?.zoom === 3, 2000);
   store.endGesture();
   const it = store.project.magnifiers.find((m) => m.id === item?.id);
+  // The panel shows the item alone; going back shows the settings, on the tab of that kind of item.
+  const alone = !!panel && !document.querySelector('.inspector-tabs');
+  document.querySelector<HTMLButtonElement>('.inspector-back')?.click();
+  await until(() => document.querySelector('.inspector-tabs'), 2000);
   const tabOn = document.querySelector('.inspector-tabs [aria-checked="true"]')?.textContent ?? '';
+  const cleared = store.getState().selection === null;
+  if (item) store.select({ kind: 'magnifier', id: item.id });
   const cursors = store.getState().cursors;
   const at = (s: number) => evaluate(store.project, sec(s), { cursors }).magnifier;
   const inside = at(3.8);
@@ -1260,8 +1269,8 @@ async function magnifierInEditor(store: EditorStore, checks: Check[], shot: (nam
   store.setPlayhead(sec(3.8));
   await shot('07-editor-magnifier');
   checks.push({
-    name: 'Magnifier: the tool draws a range on the timeline, its size and zoom are set, it shows only in that range',
-    ok: toolOn && drawn && tabOn.includes('Lupa') && it?.size === 400 && it.zoom === 3 && shown,
+    name: 'Magnifier: the tool draws a range on the timeline, its size and zoom are set in its own panel, it shows only in that range',
+    ok: toolOn && drawn && alone && cleared && tabOn.includes('Lupa') && it?.size === 400 && it.zoom === 3 && shown,
     detail: `tool ${toolOn ? 'on' : 'off'}, range ${len.toFixed(2)} s, tab "${tabOn}", ${it ? `${it.size} px · ${it.zoom}×` : 'none'}, 3.8 s: ${inside ? `${inside.rect.w.toFixed(0)} px lens` : 'none'}, 2.5 s: ${at(2.5) ? 'shown' : 'none'}, 6 s: ${at(6) ? 'shown' : 'none'}`,
   });
 }
@@ -1386,16 +1395,21 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
   // Language: switching to English re-renders the whole editor; switching back restores Spanish.
   {
     store.setTool('camera');
+    store.select(null);
     await api.setLanguage('en');
     await until(() => document.documentElement.lang === 'en', 3000);
     await frame();
     await frame();
-    const toolbar = document.querySelector('.stage-toolbar')?.textContent ?? '';
+    const toolbar = document.querySelector('.tools')?.textContent ?? '';
     const exportLabel = document.querySelector('.topbar-right .btn-primary')?.textContent ?? '';
-    const clippedTabs = (lang: string) =>
-      [...document.querySelectorAll<HTMLElement>('.inspector-tabs button span')]
-        .filter((s) => s.scrollWidth > s.clientWidth + 0.5)
-        .map((s) => `${lang}:${s.textContent}`);
+    const clippedTabs = (lang: string) => {
+      const tabs = [...document.querySelectorAll<HTMLElement>('.inspector-tabs button span')];
+      const clippedNames = tabs.filter((s) => s.scrollWidth > s.clientWidth + 0.5).map((s) => `${lang}:${s.textContent}`);
+      const row = document.querySelector('.transport');
+      if (tabs.length !== 6) clippedNames.push(`${lang}: ${tabs.length} tabs instead of 6`);
+      if (!row || row.scrollWidth > row.clientWidth) clippedNames.push(`${lang}: the tools do not fit in their row`);
+      return clippedNames;
+    };
     const clipped = clippedTabs('en');
     await shot('08-editor-english');
     const enOk = toolbar.includes('Dynamic camera') && toolbar.includes('Cut') && exportLabel.includes('Export');
@@ -1403,7 +1417,7 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
     await until(() => document.documentElement.lang === 'es', 3000);
     await frame();
     await frame();
-    const back = document.querySelector('.stage-toolbar')?.textContent ?? '';
+    const back = document.querySelector('.tools')?.textContent ?? '';
     const esOk = back.includes('Cámara dinámica') && back.includes('Cortar');
     clipped.push(...clippedTabs('es'));
     store.setTool('select');
@@ -1413,7 +1427,7 @@ async function endToEnd(checks: Check[], shots: string[]): Promise<void> {
       detail: `EN toolbar: "${toolbar.slice(0, 90)}", export: "${exportLabel}"`,
     });
     checks.push({
-      name: 'Settings tab names fit without clipping in both languages',
+      name: 'Settings tab names and the tool bar fit without clipping in both languages',
       ok: clipped.length === 0,
       detail: clipped.length ? `clipped: ${clipped.join(', ')}` : '6 tabs',
     });

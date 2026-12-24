@@ -39,9 +39,9 @@ import {
 } from './harness';
 
 /** File names are fixed: the README links to them. The Spanish set adds "-es". */
-export const DOC_SHOTS = ['hero', 'project-list', 'editor', 'zoom-selected', 'privacy-area', 'vertical-9x16', 'export'] as const;
+const DOC_SHOTS = ['hero', 'project-list', 'editor', 'zoom-selected', 'privacy-area', 'vertical-9x16', 'export'] as const;
 type ShotName = (typeof DOC_SHOTS)[number];
-export const DEMO_GIF = 'demo';
+const DEMO_GIF = 'demo';
 
 /** Width of the saved pictures in pixels (the window is 1440 points wide). */
 const SHOT_WIDTH = 1600;
@@ -92,7 +92,8 @@ export async function runDocShots(): Promise<unknown> {
     return folder!;
   });
 
-  for (const lang of ['en', 'es'] as const) {
+  // The GIF needs the English project, so English goes last and a failed GIF still leaves every picture.
+  for (const lang of ['es', 'en'] as const) {
     const suffix = lang === 'en' ? '' : '-es';
     const sample = await set(lang, suffix);
     if (!sample) return done();

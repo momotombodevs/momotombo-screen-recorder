@@ -78,7 +78,7 @@ export interface SampleProject {
   recording: SyntheticRecording | null;
 }
 
-export const SAMPLE_PROJECT_NAME = 'Recorrido por la configuración de la cuenta';
+const SAMPLE_PROJECT_NAME = 'Recorrido por la configuración de la cuenta';
 
 /**
  * Creates the sample project: a made-up settings screen ("App de ejemplo", "Daniela Ejemplo"),
@@ -255,7 +255,7 @@ export const exportsRel = (full: string): string => {
 /** Project-relative path → URL of the media protocol. */
 export const mediaUrl = (mediaBase: string, rel: string): string => mediaBase + rel.split('/').map(encodeURIComponent).join('/');
 
-export interface VideoProbe {
+interface VideoProbe {
   ok: boolean;
   duration: number;
   width: number;

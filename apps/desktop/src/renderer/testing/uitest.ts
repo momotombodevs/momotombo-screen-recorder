@@ -233,8 +233,26 @@ export async function runUiTest(): Promise<unknown> {
     });
 
   if (editing)
+    await step('Timeline: every lane in use and the "add video" button are in view, empty lanes are thin', async () => {
+      const view = q('.tl-scroll')!.getBoundingClientRect();
+      const lanes = all('.tl-row');
+      const out = lanes.filter((l) => !l.classList.contains('is-thin') && l.getBoundingClientRect().bottom > view.bottom + 0.5).map((l) => l.className);
+      expect(out.length === 0, `below the edge: ${out.join(', ')} (view ${Math.round(view.height)} px)`);
+      const add = q('.tl-add-clip')!.getBoundingClientRect();
+      expect(add.right <= view.right, `"add video" ends at ${Math.round(add.right)}, the view at ${Math.round(view.right)}`);
+      const thin = lanes.filter((l) => l.classList.contains('is-thin'));
+      expect(
+        thin.every((l) => !q('.tl-item', l)),
+        'a lane with items is thin',
+      );
+      return `${lanes.length} lanes, ${thin.length} thin, view ${Math.round(view.height)} px`;
+    });
+
+  if (editing)
     await step('Automatic zoom: "Clear suggestions" and "Generate suggestions" in the Zoom tab work and leave the manual zoom alone', async () => {
-      click(option(t('Grupo de ajustes'), t('Zoom')), 'Zoom tab');
+      // With an item selected the panel shows only that item.
+      if (store.getState().selection) click(button(t('Ajustes del proyecto')), 'Back to the project settings');
+      click(await until(() => option(t('Grupo de ajustes'), t('Zoom')), 3000), 'Zoom tab');
       const before = autoZooms();
       click(await until(() => button(t('Borrar sugerencias')), 3000), 'Borrar sugerencias');
       expect(await until(() => autoZooms() === 0, 3000), 'suggestions not cleared');
@@ -252,6 +270,30 @@ export async function runUiTest(): Promise<unknown> {
       );
       expect(await until(() => all('.tl-item.tl-zoom.is-auto').length === autoZooms(), 3000), 'suggestions not shown on the timeline');
       return `${before} suggestions cleared, ${autoZooms()} suggestions arrived in ${ms.toFixed(0)} ms`;
+    });
+
+  if (editing)
+    await step('Keyboard: a window over the editor takes the focus, keeps Tab inside, closes with Escape and gives the focus back', async () => {
+      const opener = button(t('Exportar'), q('.topbar-right')!);
+      opener?.focus();
+      click(opener, 'Export in the top bar');
+      const dialog = await until(() => q('.export-modal'), 3000);
+      expect(dialog && dialog.contains(document.activeElement), 'the focus stayed behind the window');
+      const press = (k: string, shiftKey = false) =>
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true, cancelable: true }));
+      press('Tab', true);
+      const last = document.activeElement;
+      expect(last !== dialog && dialog!.contains(last), 'Shift+Tab left the window');
+      press('Tab');
+      const first = document.activeElement;
+      expect(first !== last && dialog!.contains(first), 'Tab after the last control did not go back to the first');
+      const splits = store.project.sequence.segments.length;
+      press('s');
+      expect(store.project.sequence.segments.length === splits, 'a shortcut changed the project behind the window');
+      press('Escape');
+      expect(await until(() => !q('.export-modal'), 2000), 'Escape did not close the window');
+      expect(document.activeElement === opener, 'the focus did not return to the button');
+      return `first: "${text(first as HTMLElement) || first!.getAttribute('aria-label')}", last: "${text(last as HTMLElement) || last!.getAttribute('aria-label')}"`;
     });
 
   const expected = () => sequenceDuration(store.project) / TICKS_PER_SECOND;
@@ -307,7 +349,8 @@ export async function runUiTest(): Promise<unknown> {
     click(button(t('Exportar'), q('.topbar-right')!), 'Export in the top bar');
     const dialog = await until(() => q('.export-modal'), 3000);
     expect(dialog, 'export window did not open');
-    click(option(t('Fotogramas por segundo'), t('30 fps'), dialog!), '30 fps');
+    click(buttonStarting(t('Opciones avanzadas'), dialog!), 'Advanced options');
+    click(await until(() => option(t('Fotogramas por segundo'), t('30 fps'), dialog!), 3000), '30 fps');
     await frame();
     // The window decides the route before anything starts (export/route.ts): hardware H.264,
     // Windows' Media Foundation encoders ("codificador por software de Windows"), or WebM said plainly.
