@@ -14,7 +14,7 @@ import { APP_NAME, PROJECTS_FOLDER } from '../shared/brand';
 import { projectIdFromArgv } from '../shared/open-project';
 import { exportRequestPathFromArgv, quitAfterCliJob } from '../shared/export-request';
 import { CliExports } from './cli-export';
-import { migrateLegacyData } from './legacy-name';
+import { migrateLegacySettings } from './legacy-name';
 import { CaptureManager } from './capture/manager';
 import { runCodecProbe } from './codec-probe';
 import { extractImportAudio } from './import-audio';
@@ -712,8 +712,8 @@ function updateRecordingChrome(): void {
 
 async function boot(): Promise<void> {
   if (!SMOKE && !CODEC_PROBE && !TEST_HOME) {
-    const moved = await migrateLegacyData({ videos: app.getPath('videos'), userData: app.getPath('userData'), projectsFolder: PROJECTS_FOLDER }).catch((e: unknown) => [`could not move: ${String(e)}`]);
-    for (const m of moved) console.log(`[momotombo] data left under the old name: ${m}`);
+    const copied = await migrateLegacySettings(app.getPath('userData')).catch((e: unknown) => { console.error(`[momotombo] could not copy the earlier settings: ${String(e)}`); return null; });
+    if (copied) console.log(`[momotombo] settings copied: ${copied.from} → ${copied.to}`);
   }
   await loadSettings(SMOKE ? { ephemeral: true, language: 'es' } : {});
   if (TERMS_PENDING) {
@@ -821,7 +821,7 @@ app.on('activate', () => {
 let exportsCancelled = false;
 app.on('will-quit', (e) => {
   globalShortcut.unregisterAll();
-  failCliJobNow?.('Momotombo quit during the export.');
+  failCliJobNow?.('Momotombo Record quit during the export.');
   if (exportsCancelled || exportsWriter.pending + mfExports.pending === 0) return;
   e.preventDefault();
   exportsCancelled = true;

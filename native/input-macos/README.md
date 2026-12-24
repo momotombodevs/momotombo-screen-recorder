@@ -1,6 +1,6 @@
-# Momotombo click helper (macOS)
+# Momotombo Record click helper (macOS)
 
-A small program that reports mouse clicks and scrolling to Momotombo during a screen recording. The editor uses this to suggest automatic zooms.
+A small program that reports mouse clicks and scrolling to Momotombo Record during a screen recording. The editor uses this to suggest automatic zooms.
 
 - **What it does:** Writes mouse button and scroll events to standard output as JSON lines (format: `Sources/main.swift`).
 - **In window recording (`--window <CGWindowID>`):** Reads the bounds of the recorded window (`CGWindowListCopyWindowInfo`, `kCGWindowBounds`) about 30 times a second and reports them when they change; the app writes the pointer and clicks relative to the window. The window's title and contents are not read.

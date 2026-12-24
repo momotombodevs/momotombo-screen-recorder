@@ -83,9 +83,9 @@ export function outPathProblem(
 
 export function busyReason(s: { capturePhase: string; exportsRunning: number; jobActive: boolean }): { reason: RefusalReason; error: string } | null {
   if (s.capturePhase !== 'idle' && s.capturePhase !== 'error')
-    return { reason: 'recording', error: 'Momotombo is recording; try again when the recording ends.' };
+    return { reason: 'recording', error: 'Momotombo Record is recording; try again when the recording ends.' };
   if (s.exportsRunning > 0 || s.jobActive)
-    return { reason: 'exporting', error: 'Momotombo is already exporting; try again when that export ends.' };
+    return { reason: 'exporting', error: 'Momotombo Record is already exporting; try again when that export ends.' };
   return null;
 }
 

@@ -114,12 +114,12 @@ if (REBUNDLE) {
   };
   writeFileSync(join(work, 'SOURCE-INFO.json'), `${JSON.stringify(info, null, 1)}\n`);
 }
-writeFileSync(join(work, 'README.md'), `# FFmpeg source for Momotombo ${JSON.parse(readFileSync(join(ROOT, 'apps', 'desktop', 'package.json'), 'utf8')).version}
+writeFileSync(join(work, 'README.md'), `# FFmpeg source for Momotombo Record ${JSON.parse(readFileSync(join(ROOT, 'apps', 'desktop', 'package.json'), 'utf8')).version}
 
-Momotombo ships the FFmpeg library from Electron ${electronVersion} unchanged (Electron's release asset
+Momotombo Record ships the FFmpeg library from Electron ${electronVersion} unchanged (Electron's release asset
 \`ffmpeg-${tag}-<platform>-<arch>.zip\`, built without proprietary codecs) as a separate, dynamically linked file.
 It is licensed under the GNU Lesser General Public License 2.1 or later; the full text is in
-\`LICENSES.chromium.html\` (entry "ffmpeg") inside every Momotombo package.
+\`LICENSES.chromium.html\` (entry "ffmpeg") inside every Momotombo Record package.
 
 Corresponding source (this folder):
 - \`${archiveName}\`: chromium/third_party/ffmpeg at ${rev}, the revision Chromium ${chromeVersion} pins
@@ -128,8 +128,8 @@ Corresponding source (this folder):
 - \`electron-${tag}-build-args-ffmpeg.gn\`: Electron's build arguments for the separately published ffmpeg library.
   The rest of the build system is Chromium ${chromeVersion} and Electron ${tag} (both public).
 
-Momotombo distributes this FFmpeg library unchanged. You may replace it with an interface-compatible build
-(on macOS, re-sign the app afterwards). Momotombo's terms do not forbid modifying the library or reverse
+Momotombo Record distributes this FFmpeg library unchanged. You may replace it with an interface-compatible build
+(on macOS, re-sign the app afterwards). Momotombo Record's terms do not forbid modifying the library or reverse
 engineering for debugging such modifications.
 `);
 const bundle = join(out, `momotombo-ffmpeg-lgpl-source-electron-${electronVersion}.tar.gz`);

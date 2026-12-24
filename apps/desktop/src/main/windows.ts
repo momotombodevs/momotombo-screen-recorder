@@ -33,7 +33,7 @@ export function createMainWindow(show = true, smoke = false, icon?: NativeImage)
     minHeight: 680,
     show: false,
     backgroundColor: '#15161A',
-    title: 'Momotombo',
+    title: 'Momotombo Record',
     titleBarStyle: mac ? 'hiddenInset' : 'hidden',
     ...(icon && !mac ? { icon } : {}),
     ...(mac ? { trafficLightPosition: { x: 18, y: 17 } } : { titleBarOverlay: { color: '#15161A', symbolColor: '#EDEBE7', height: 48 } }),

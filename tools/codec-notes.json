@@ -36,8 +36,8 @@
       ],
       "chromiumTitle": "OpenH264",
       "where": {
-        "es": "Compilado de forma estática en el binario principal de Electron (medido). Momotombo no lo pide en ninguna distribución: H.264 solo se pide al codificador de hardware (del sistema operativo); en la prueba smoke completa OpenH264 no se inició ni una vez. No se puede quitar de los binarios oficiales de Electron.",
-        "en": "Statically compiled into Electron's main binary (measured). Momotombo never asks for it in either distribution: H.264 is only requested from the hardware (operating-system) encoder; it was not started once during the full smoke test. It cannot be removed from official Electron binaries."
+        "es": "Compilado de forma estática en el binario principal de Electron (medido). Momotombo Record no lo pide en ninguna distribución: H.264 solo se pide al codificador de hardware (del sistema operativo); en la prueba smoke completa OpenH264 no se inició ni una vez. No se puede quitar de los binarios oficiales de Electron.",
+        "en": "Statically compiled into Electron's main binary (measured). Momotombo Record never asks for it in either distribution: H.264 is only requested from the hardware (operating-system) encoder; it was not started once during the full smoke test. It cannot be removed from official Electron binaries."
       },
       "license": {
         "es": "BSD-2-Clause",
@@ -63,8 +63,8 @@
         "en": "The operating system's encoder: first the graphics card's (hardware) encoder through WebCodecs: macOS VideoToolbox (measured), Windows Media Foundation (not tested on Windows). On Windows without a hardware encoder, Windows' own software encoder (\"H264 Encoder MFT\", mfh264enc.dll) is used through the Windows helper's Sink Writer (seen in the inventory on GitHub's Windows runner; not yet measured from the app). Electron's software H.264 encoder (OpenH264) is never asked for. With neither, the video is saved as WebM and the app says so; no other codec is written into MP4. In the A distribution the macOS recorder also writes screen and camera as H.264 through VideoToolbox."
       },
       "license": {
-        "es": "El codificador no es de Momotombo; pertenece al sistema operativo",
-        "en": "The encoder is not Momotombo's; it belongs to the operating system"
+        "es": "El codificador no es de Momotombo Record; pertenece al sistema operativo",
+        "en": "The encoder is not Momotombo Record's; it belongs to the operating system"
       },
       "patent": {
         "es": "Apple (SLA de macOS Tahoe 26, §14 D) y Microsoft (términos de licencia de Windows 11) licencian la función AVC solo para uso personal y no comercial del consumidor; el uso comercial requiere una licencia adicional. El consorcio AVC de Via LA está activo. No está claro quién sería el licenciatario.",
@@ -87,8 +87,8 @@
         "en": "No H.264 decoder in the package; H.264 is decoded only by the operating system's decoder (macOS VideoToolbox, measured; on Windows Media Foundation / the hardware decoder, not tested). In the B distribution only for H.264 videos the user imports."
       },
       "license": {
-        "es": "El decodificador no es de Momotombo; pertenece al sistema operativo",
-        "en": "The decoder is not Momotombo's; it belongs to the operating system"
+        "es": "El decodificador no es de Momotombo Record; pertenece al sistema operativo",
+        "en": "The decoder is not Momotombo Record's; it belongs to the operating system"
       },
       "patent": {
         "es": "El aviso AVC de las licencias del sistema operativo también limita la decodificación al uso personal y no comercial. No se verificó legalmente.",
@@ -110,8 +110,8 @@
         "en": "The operating system's encoder (the sound of MP4 exports): libffmpeg has no encoders (measured); AudioToolbox on macOS, Media Foundation on Windows (WebCodecs or, on the software H.264 path, \"Microsoft AAC Audio Encoder MFT\", mfaacenc.dll, inside the Windows helper's Sink Writer; not tested from the app on Windows). Without one, the video is saved as WebM; Opus is never written into MP4. Recordings are written with Opus, not AAC."
       },
       "license": {
-        "es": "El codificador no es de Momotombo",
-        "en": "The encoder is not Momotombo's"
+        "es": "El codificador no es de Momotombo Record",
+        "en": "The encoder is not Momotombo Record's"
       },
       "patent": {
         "es": "Via LA AAC: los productos codificadores/decodificadores para usuarios finales requieren licencia (cuota inicial de 15.000 USD, 1.000 USD para pequeñas empresas; desde 0,98 USD por unidad). No está claro si una app que llama al codificador del sistema operativo cuenta como tal producto. Distribuir contenido AAC es gratis.",
@@ -134,8 +134,8 @@
         "en": "No AAC decoder in the package. When a video with AAC sound is added, the operating system's own decoder decodes the sound: AVFoundation on macOS (bin/momotombo-audio, rewrites it as Opus), Media Foundation on Windows (resources/bin/momotombo-win.exe, writes 16-bit PCM WAV; not tested on Windows). If it cannot be decoded, the video is added without sound and the user is warned."
       },
       "license": {
-        "es": "El decodificador no es de Momotombo; pertenece al sistema operativo",
-        "en": "The decoder is not Momotombo's; it belongs to the operating system"
+        "es": "El decodificador no es de Momotombo Record; pertenece al sistema operativo",
+        "en": "The decoder is not Momotombo Record's; it belongs to the operating system"
       },
       "patent": {
         "es": "La incertidumbre de la fila de codificación AAC también vale para la decodificación.",
@@ -202,8 +202,8 @@
       ],
       "chromiumTitle": "Alliance for Open Media Video Codec",
       "where": {
-        "es": "En el binario principal de Electron (medido). Momotombo todavía no exporta en AV1; los videos AV1 importados se decodifican.",
-        "en": "In Electron's main binary (measured). Momotombo does not export AV1 yet; imported AV1 videos are decoded."
+        "es": "En el binario principal de Electron (medido). Momotombo Record todavía no exporta en AV1; los videos AV1 importados se decodifican.",
+        "en": "In Electron's main binary (measured). Momotombo Record does not export AV1 yet; imported AV1 videos are decoded."
       },
       "license": {
         "es": "libaom: BSD-2-Clause + AOMedia Patent License 1.0; dav1d: BSD-2-Clause (entrada \"dav1d is an AV1 decoder :)\")",
@@ -226,12 +226,12 @@
       ],
       "chromiumTitle": null,
       "where": {
-        "es": "Código propio de Momotombo (packages/media-web). MP4 solo lleva H.264 + AAC; WebM lleva VP9 (VP8 en la compilación experimental) + Opus.",
-        "en": "Momotombo's own code (packages/media-web). MP4 carries only H.264 + AAC, WebM carries VP9 (VP8 in the experimental build) + Opus."
+        "es": "Código propio de Momotombo Record (packages/media-web). MP4 solo lleva H.264 + AAC; WebM lleva VP9 (VP8 en la compilación experimental) + Opus.",
+        "en": "Momotombo Record's own code (packages/media-web). MP4 carries only H.264 + AAC, WebM carries VP9 (VP8 in the experimental build) + Opus."
       },
       "license": {
-        "es": "Código propio de Momotombo (PolyForm Shield License 1.0.0)",
-        "en": "Momotombo's own code (PolyForm Shield License 1.0.0)"
+        "es": "Código propio de Momotombo Record (PolyForm Shield License 1.0.0)",
+        "en": "Momotombo Record's own code (PolyForm Shield License 1.0.0)"
       },
       "patent": {
         "es": "Matroska es un formato abierto (RFC 9559). No se encontró ningún consorcio de patentes activo conocido para ISO BMFF; no se verificó.",

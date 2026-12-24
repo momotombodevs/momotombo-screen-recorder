@@ -42,19 +42,19 @@ function describe(e: unknown): Error {
     case "screen-permission":
       return new Error(
         tm(
-          "Se necesita permiso de grabación de pantalla. Activa Momotombo en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema y luego reinicia Momotombo.",
+          "Se necesita permiso de grabación de pantalla. Activa Momotombo Record en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema y luego reinicia Momotombo Record.",
         ),
       );
     case "camera-permission":
       return new Error(
         tm(
-          "Sin permiso de cámara. Permite Momotombo en Ajustes del Sistema › Privacidad y seguridad › Cámara.",
+          "Sin permiso de cámara. Permite Momotombo Record en Ajustes del Sistema › Privacidad y seguridad › Cámara.",
         ),
       );
     case "mic-permission":
       return new Error(
         tm(
-          "Sin permiso de micrófono. Permite Momotombo en Ajustes del Sistema › Privacidad y seguridad › Micrófono.",
+          "Sin permiso de micrófono. Permite Momotombo Record en Ajustes del Sistema › Privacidad y seguridad › Micrófono.",
         ),
       );
     case "display-not-found":
@@ -66,9 +66,7 @@ function describe(e: unknown): Error {
       return new Error(tm("No se encontró el micrófono seleccionado."));
     case "camera-busy":
     case "mic-busy":
-      return new Error(
-        tm("Otra app está usando la cámara o el micrófono."),
-      );
+      return new Error(tm("Otra app está usando la cámara o el micrófono."));
     case "screen-start-timeout":
       return new Error(
         tm(
@@ -77,17 +75,24 @@ function describe(e: unknown): Error {
       );
     case "screen-start":
       return new Error(
-        tm("No se pudo iniciar la grabación de pantalla. {detail}", { detail: e.message }),
+        tm("No se pudo iniciar la grabación de pantalla. {detail}", {
+          detail: e.message,
+        }),
       );
     case "timeout":
       return new Error(
-        tm("El asistente de grabación no respondió ({type}).", { type: e.message }),
+        tm("El asistente de grabación no respondió ({type}).", {
+          type: e.message,
+        }),
       );
     case "exited":
       return new Error(
-        tm("El asistente de grabación se cerró de forma inesperada ({detail}).", {
-          detail: e.message,
-        }),
+        tm(
+          "El asistente de grabación se cerró de forma inesperada ({detail}).",
+          {
+            detail: e.message,
+          },
+        ),
       );
     default:
       return new Error(e.message);
@@ -122,7 +127,9 @@ export class NativeMacBackend extends EventEmitter implements CaptureBackend {
         ? undefined
         : process.platform !== "darwin"
           ? msg("Solo macOS")
-          : msg("El componente de grabación nativo de macOS no viene en esta versión."),
+          : msg(
+              "El componente de grabación nativo de macOS no viene en esta versión.",
+            ),
       capabilities: {
         separateCursor: true,
         clicks: true,

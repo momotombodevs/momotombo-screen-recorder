@@ -1,6 +1,6 @@
-# Momotombo macOS recording helper (`momotombo-recorder`)
+# Momotombo Record macOS recording helper (`momotombo-recorder`)
 
-A small helper program with no window that records the screen, camera, microphone, system audio and pointer/click events of the Momotombo app on macOS into **separate files**. It uses only Apple's system frameworks (ScreenCaptureKit, AVFoundation, Core Media, Core Video, AppKit); there is no third-party code or package.
+A small helper program with no window that records the screen, camera, microphone, system audio and pointer/click events of the Momotombo Record app on macOS into **separate files**. It uses only Apple's system frameworks (ScreenCaptureKit, AVFoundation, Core Media, Core Video, AppKit); there is no third-party code or package.
 
 ## Build
 
@@ -27,9 +27,9 @@ native/recorder-macos/bin/momotombo-recorder --probe-files <recording folder>
 
 ## Permissions
 
-macOS ties permissions to the **responsible app**, that is, the Momotombo app that starts the helper. This is why permission windows show the name "Momotombo"; if the helper is run from a terminal, the permissions are attributed to the terminal. For this reason the real recording tests run from inside the Momotombo development bundle (`tests/real-capture`).
+macOS ties permissions to the **responsible app**, that is, the Momotombo Record app that starts the helper. This is why permission windows show the name "Momotombo Record"; if the helper is run from a terminal, the permissions are attributed to the terminal. For this reason the real recording tests run from inside the Momotombo Record development bundle (`tests/real-capture`).
 
-- Screen and system audio: ScreenCaptureKit. On first use macOS shows its own window, the user allows it under System Settings › Privacy & Security › Screen & System Audio Recording, and then Momotombo is restarted.
+- Screen and system audio: ScreenCaptureKit. On first use macOS shows its own window, the user allows it under System Settings › Privacy & Security › Screen & System Audio Recording, and then Momotombo Record is restarted.
 - Camera and microphone: `AVCaptureDevice.requestAccess`, that is, macOS's normal permission window.
 - Pointer and clicks: `NSEvent.mouseLocation`, `NSEvent.pressedMouseButtons` and a listen-only global event monitor (mouse buttons and scrolling). **The keyboard is never read.** No extra permission is needed.
 - The `request-access` command only opens these system windows, without capturing anything.
@@ -56,10 +56,10 @@ If the app closes (stdin closes), the running recording is finished and the file
 
 | File | Contents |
 |---|---|
-| `screen.mp4` | The screen, **without** the pointer drawn (H.264, variable frame rate). Momotombo's own windows are not captured. |
+| `screen.mp4` | The screen, **without** the pointer drawn (H.264, variable frame rate). Momotombo Record's own windows are not captured. |
 | `camera.mp4` | The camera, separate from the screen (H.264; 720p for "standard", 1080p for "high/highest" if the camera supports it). |
 | `mic.m4a` | Microphone, mono 48 kHz **Opus** (in an MP4 container, with macOS's own encoder). 16-bit PCM on a macOS that cannot write Opus. |
-| `system.m4a` | System audio, stereo 48 kHz **Opus** (same rule). Momotombo's own sound is left out by default. |
+| `system.m4a` | System audio, stereo 48 kHz **Opus** (same rule). Momotombo Record's own sound is left out by default. |
 | `cursor.jsonl` | Pointer position (120 Hz polling; unchanged positions at 2 Hz), button press/release, scrolling, markers. Coordinates are 0..1 relative to the recorded area. |
 | `session.jsonl` | Session log for crash recovery (below). |
 

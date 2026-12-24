@@ -1,5 +1,5 @@
-export const APP_NAME = 'Momotombo';
-export const APP_VERSION = '0.1.0';
+export const APP_NAME = 'Momotombo Record';
+export const APP_VERSION = '0.2.0';
 export const DEVELOPER = 'Momotombo Devs';
 export const COPYRIGHT = 'Copyright © 2026 Momotombo Devs';
 export const LICENSE_NAME = 'PolyForm Shield License 1.0.0';

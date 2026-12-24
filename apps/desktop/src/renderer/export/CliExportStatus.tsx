@@ -25,7 +25,7 @@ export function CliExportStatus({ editingProjectId }: { editingProjectId: RefObj
       if (editing && editing !== job.opened.id) {
         await api.reportCliExport({
           requestId: job.requestId, state: 'refused', progress: 0, phase: null, outFile: null, bytes: null, reason: 'editing-other-project',
-          error: 'Momotombo has another project open in the editor; go back to the project list in the app and try again.',
+          error: 'Momotombo Record has another project open in the editor; go back to the project list in the app and try again.',
         });
         return;
       }

@@ -2,7 +2,7 @@
 # driven from outside like a person would: the app is started normally (not in a test mode), the
 # system dialog is found with Windows' own UI Automation and its buttons are pressed.
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File terms-flow.ps1 -Exe <Momotombo.exe | electron.exe> [-AppArg <app folder>] -Out <folder>
+#   powershell -NoProfile -ExecutionPolicy Bypass -File terms-flow.ps1 -Exe <Momotombo Record.exe | electron.exe> [-AppArg <app folder>] -Out <folder>
 #
 # -AppArg is the app folder when -Exe is the development electron.exe. Every scenario uses its own
 # throwaway settings folder (MOMOTOMBO_TEST_HOME), never the user's. Scenarios:
@@ -82,7 +82,7 @@ function WaitFor([scriptblock]$cond, [int]$seconds) {
   return $null
 }
 function Dialog([string]$exePath) { AppWindows $exePath | Where-Object { $_.Current.ClassName -eq '#32770' } | Select-Object -First 1 }
-function MainWindow([string]$exePath) { AppWindows $exePath | Where-Object { $_.Current.ClassName -ne '#32770' -and $_.Current.Name -match 'Momotombo' } | Select-Object -First 1 }
+function MainWindow([string]$exePath) { AppWindows $exePath | Where-Object { $_.Current.ClassName -ne '#32770' -and $_.Current.Name -match 'Momotombo Record' } | Select-Object -First 1 }
 # The dialog's buttons in order. Electron's message box is a Windows task dialog: its buttons are
 # "CCPushButton" panes with AutomationIds CommandButton_100, _101, ... (seen on Windows Server 2025).
 function Buttons($dialog) {

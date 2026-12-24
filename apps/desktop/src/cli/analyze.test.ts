@@ -491,6 +491,11 @@ describe.skipIf(!hasFfmpeg)('analyzeProject with the real ffmpeg', () => {
     expect(parseProbe(await toolRunner()('ffprobe', ['-v', 'error', '-of', 'json', '-show_streams', '-show_format', file]))).toMatchObject({ codec: 'aac', channels: 1 });
   });
 
+  it.runIf(hasFfmpeg)('accepts a timeout that is not a whole number of milliseconds', async () => {
+    // 24.165 s takes gave 84164.99999999999 ms, which spawn refuses.
+    await expect(toolRunner()('ffprobe', ['-version'], 84.16499999999999)).resolves.toEqual(expect.any(String));
+  });
+
   it('stops a pass that runs past its timeout', async () => {
     await expect(toolRunner()('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'anullsrc', '-f', 'null', '-'], 0.5)).rejects.toMatchObject({ reason: 'stopped' });
   });

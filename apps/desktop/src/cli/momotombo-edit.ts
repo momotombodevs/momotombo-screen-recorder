@@ -39,14 +39,14 @@ import { OpError, applyOps, describeProject, formatProblem, parseOps, type Op } 
 
 const DEFAULT_EXPORT_TIMEOUT_SECONDS = 1800;
 
-const USAGE = `momotombo-edit: edit Momotombo projects from the command line.
+const USAGE = `momotombo-edit: edit Momotombo Record projects from the command line.
 
   list                              every project, most recently changed first
   describe <project>                timeline, items, style, variants and media files (times in seconds)
   apply <project> <ops.json | ->    apply a JSON array of ops; all or nothing
-  open <project>                    open the project in the Momotombo editor
+  open <project>                    open the project in the Momotombo Record editor
   analyze <project>                 quality report (needs ffmpeg and ffprobe on PATH): findings, verdict, suggested ops
-  export <project>                  render the project with the Momotombo app and wait for the file
+  export <project>                  render the project with the Momotombo Record app and wait for the file
 
 <project> is "latest", a project id, or an exact project name.
 Options: --root <projects folder>   --dry-run (apply: validate and report, write nothing)
@@ -222,8 +222,8 @@ async function launchApp(flag: string, env: NodeJS.ProcessEnv, background: boole
     await launch(electron, chosen ? [flag] : [appDir, flag], false);
     return electron;
   }
-  const installed = chosen ?? "/Applications/Momotombo.app";
-  const development = join(appDir, ".dev-app", "Momotombo Development.app");
+  const installed = chosen ?? "/Applications/Momotombo Record.app";
+  const development = join(appDir, ".dev-app", "Momotombo Record Development.app");
   if (existsSync(installed)) {
     await launch("open", openArgs(installed, flag, env, background), true);
     return installed;
@@ -233,7 +233,7 @@ async function launchApp(flag: string, env: NodeJS.ProcessEnv, background: boole
     return development;
   }
   throw new Error(
-    "Momotombo is not installed and has no development app yet. Run `pnpm start` once, or set MOMOTOMBO_APP.",
+    "Momotombo Record is not installed and has no development app yet. Run `pnpm start` once, or set MOMOTOMBO_APP.",
   );
 }
 
@@ -366,7 +366,7 @@ async function exportInApp(chosen: Found, request: ExportRequest, root: string, 
       while (!finished(status)) {
         if (interrupt.aborted) { stopped = "interrupt"; break; }
         if (!status && Date.now() > takeBy)
-          throw new Error(`${app} did not acknowledge the export request within ${Math.round((takeBy - started) / 1000)} s; check that Momotombo starts (MOMOTOMBO_APP, pnpm start).`);
+          throw new Error(`${app} did not acknowledge the export request within ${Math.round((takeBy - started) / 1000)} s; check that Momotombo Record starts (MOMOTOMBO_APP, pnpm start).`);
         if (Date.now() > deadline) { stopped = "timeout"; break; }
         await pause(pollMs);
         status = (await readStatus()) ?? status;

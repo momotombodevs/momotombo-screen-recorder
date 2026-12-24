@@ -5,7 +5,7 @@
 //
 //   node tools/codec-audit.mjs <package dir> --profile mp4|webm|webm-vp8 [--json <out.json>] [--probe] [--release]
 //
-// <package dir> holds Momotombo.app (macOS) or Momotombo.exe (Windows), as written by
+// <package dir> holds Momotombo Record.app (macOS) or Momotombo Record.exe (Windows), as written by
 // apps/desktop/scripts/package.mjs.
 //   1. libffmpeg: codec list through FFmpeg's public API (macOS), or for Windows the SHA-256 of
 //      ffmpeg.dll against Electron's official build without proprietary codecs.
@@ -20,7 +20,7 @@
 //      checks which decoders really work. --release: also fail on release blockers (no LICENSE).
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -52,7 +52,7 @@ const NOTICE_FOR_MARKER = [
  */
 export const BINARY_NOTICES = {
   darwin: [
-    [/^Momotombo\.app\/Contents\/MacOS\/Momotombo$/, 'electron'],
+    [/^Momotombo Record\.app\/Contents\/MacOS\/Momotombo Record$/, 'electron'],
     [/\/Electron Framework\.framework\/Versions\/A\/Electron Framework$/, 'electron'],
     [/\/Electron Framework\.framework\/Versions\/A\/Helpers\/chrome_crashpad_handler$/, 'chromium:Crashpad'],
     [/\/Libraries\/libffmpeg\.dylib$/, 'chromium:ffmpeg'],
@@ -60,13 +60,13 @@ export const BINARY_NOTICES = {
     [/\/Mantle\.framework\//, 'supplement:mantle'],
     [/\/ReactiveObjC\.framework\//, 'supplement:reactiveobjc'],
     [/\/Squirrel\.framework\//, 'chromium:Squirrel'],
-    [/\/Momotombo Helper[^/]*\.app\/Contents\/MacOS\//, 'electron'],
+    [/\/Momotombo Record Helper[^/]*\.app\/Contents\/MacOS\//, 'electron'],
     [/\/Resources\/bin\/momotombo-recorder$/, 'own'],
     [/\/Resources\/bin\/momotombo-input$/, 'own'],
     [/\/Resources\/bin\/momotombo-audio$/, 'own'],
   ],
   win32: [
-    [/^Momotombo\.exe$/, 'electron'],
+    [/^Momotombo Record\.exe$/, 'electron'],
     [/^ffmpeg\.dll$/, 'chromium:ffmpeg'],
     [/^vk_swiftshader\.dll$/, 'chromium:SwiftShader'],
     [/^vulkan-1\.dll$/, 'chromium:Vulkan Loader Components'],
@@ -97,15 +97,15 @@ function binaries(dir, platform) {
 }
 
 /**
- * A small macOS helper of our own: present, linked only to the named system frameworks (plus the
- * system and Swift runtime), and free of the given capture/codec markers.
+ * A small macOS helper of our own: present, linked only to the named system frameworks (plus
+ * CoreFoundation and the system and Swift runtime), and free of the given capture/codec markers.
  */
 function machoHelper(file, label, frameworks, markers, fails) {
   const check = { present: existsSync(file) };
   if (!check.present) { fails.push(`the macOS package has no ${label} (bin/${basename(file)})`); return check; }
   // Library lines are indented; the unindented lines name the file and its architectures.
   const libs = execFileSync('otool', ['-L', file], { encoding: 'utf8' }).split('\n').filter((l) => /^\s/.test(l)).map((l) => l.trim().split(' (')[0]).filter(Boolean);
-  const fw = new RegExp(`^/System/Library/Frameworks/(${frameworks.join('|')})\\.framework/`);
+  const fw = new RegExp(`^/System/Library/Frameworks/(CoreFoundation|${frameworks.join('|')})\\.framework/`);
   const allowed = (l) => fw.test(l) || /^\/usr\/lib\/(libSystem\.B|libobjc\.A)\.dylib$/.test(l) || l.startsWith('/usr/lib/swift/');
   check.libraries = [...new Set(libs)];
   check.notAllowed = check.libraries.filter((l) => !allowed(l));
@@ -158,19 +158,36 @@ export function peImports(b) {
 }
 
 const sha256 = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+
+/**
+ * SHA-256 of a library's contents without its code signature: signing the app with a Developer ID
+ * re-signs every library in it. Removing a signature leaves the size of the segment that held it,
+ * so both sides first get the same (ad hoc) signature. Other systems' files are hashed as they are.
+ */
+function codeSha256(file) {
+  if (process.platform !== 'darwin' || !file.endsWith('.dylib')) return sha256(file);
+  const work = mkdtempSync(join(tmpdir(), 'momotombo-audit-'));
+  try {
+    const copy = join(work, 'lib.dylib');
+    copyFileSync(file, copy);
+    execFileSync('codesign', ['--force', '--sign', '-', '--identifier', 'audit', copy], { stdio: 'ignore' });
+    execFileSync('codesign', ['--remove-signature', copy], { stdio: 'ignore' });
+    return sha256(copy);
+  } finally { rmSync(work, { recursive: true, force: true }); }
+}
 const count = (file, needle) => { const b = readFileSync(file); let n = 0; let i = 0; const s = Buffer.from(needle); while ((i = b.indexOf(s, i)) >= 0) { n++; i += s.length; } return n; };
 const titles = (html) => [...html.matchAll(/<span class="title">([\s\S]*?)<\/span>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
 
 function layout(dir) {
-  if (existsSync(join(dir, 'Momotombo.app'))) {
-    const app = join(dir, 'Momotombo.app');
+  if (existsSync(join(dir, 'Momotombo Record.app'))) {
+    const app = join(dir, 'Momotombo Record.app');
     const fw = join(app, 'Contents', 'Frameworks', 'Electron Framework.framework', 'Versions', 'A');
-    return { platform: 'darwin', app, resources: join(app, 'Contents', 'Resources'), main: join(fw, 'Electron Framework'), ffmpeg: join(fw, 'Libraries', 'libffmpeg.dylib'), exe: join(app, 'Contents', 'MacOS', 'Momotombo') };
+    return { platform: 'darwin', app, resources: join(app, 'Contents', 'Resources'), main: join(fw, 'Electron Framework'), ffmpeg: join(fw, 'Libraries', 'libffmpeg.dylib'), exe: join(app, 'Contents', 'MacOS', 'Momotombo Record') };
   }
-  if (existsSync(join(dir, 'Momotombo.exe'))) {
-    return { platform: 'win32', app: dir, resources: join(dir, 'resources'), main: join(dir, 'Momotombo.exe'), ffmpeg: join(dir, 'ffmpeg.dll'), exe: join(dir, 'Momotombo.exe') };
+  if (existsSync(join(dir, 'Momotombo Record.exe'))) {
+    return { platform: 'win32', app: dir, resources: join(dir, 'resources'), main: join(dir, 'Momotombo Record.exe'), ffmpeg: join(dir, 'ffmpeg.dll'), exe: join(dir, 'Momotombo Record.exe') };
   }
-  throw new Error(`${dir}: no Momotombo.app or Momotombo.exe`);
+  throw new Error(`${dir}: no Momotombo Record.app or Momotombo Record.exe`);
 }
 
 function lister() {
@@ -198,7 +215,7 @@ async function officialZipEntry(spec, entry) {
   try {
     extractZip(zip, work);
     const p = join(work, entry);
-    return existsSync(p) ? { sha256: sha256(p), bytes: statSync(p).size, zip } : null;
+    return existsSync(p) ? { sha256: sha256(p), codeSha256: codeSha256(p), bytes: statSync(p).size, zip } : null;
   } finally { rmSync(work, { recursive: true, force: true }); }
 }
 
@@ -219,7 +236,7 @@ export async function audit(dir, profile, { probe = false, release = false } = {
   report.electron = electronVersion;
 
   // 1) FFmpeg
-  const ff = { file: L.ffmpeg, sha256: sha256(L.ffmpeg), bytes: statSync(L.ffmpeg).size };
+  const ff = { file: L.ffmpeg, sha256: sha256(L.ffmpeg), codeSha256: codeSha256(L.ffmpeg), bytes: statSync(L.ffmpeg).size };
   if (L.platform === 'darwin') {
     const c = ffmpegCodecs(L.ffmpeg);
     Object.assign(ff, c, { method: 'listed through FFmpeg\'s public API (av_codec_iterate)' });
@@ -229,8 +246,8 @@ export async function audit(dir, profile, { probe = false, release = false } = {
   }
   const official = await officialZipEntry(`ffmpeg:${L.platform}:${zipArch}`, L.platform === 'darwin' ? 'libffmpeg.dylib' : 'ffmpeg.dll');
   const stock = await officialZipEntry(`electron:${L.platform}:${zipArch}`, L.platform === 'darwin' ? 'Electron.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib' : 'ffmpeg.dll');
-  ff.matchesOfficialCodecFreeBuild = official ? official.sha256 === ff.sha256 : null;
-  ff.matchesStockElectronBuild = stock ? stock.sha256 === ff.sha256 : null;
+  ff.matchesOfficialCodecFreeBuild = official ? official.codeSha256 === ff.codeSha256 : null;
+  ff.matchesStockElectronBuild = stock ? stock.codeSha256 === ff.codeSha256 : null;
   if (ff.matchesOfficialCodecFreeBuild === false) fails.push('the ffmpeg library is not the same as Electron\'s official build without proprietary codecs');
   if (ff.matchesOfficialCodecFreeBuild === null) fails.push('the official ffmpeg zip to compare with is not in the cache (tools/electron-artifacts.mjs)');
   if (L.platform === 'win32') notes.push('the Windows ffmpeg.dll cannot run on this Mac, so its codec list was not read; its SHA-256 was compared with the official build without proprietary codecs');
@@ -240,7 +257,7 @@ export async function audit(dir, profile, { probe = false, release = false } = {
   const libs = NOTICE_FOR_MARKER.map((m) => ({ ...m, occurrences: count(L.main, m.marker) }));
   report.checks.compiledIn = libs.map(({ component, marker, occurrences }) => ({ component, marker, present: occurrences > 0 }));
   if (libs.find((l) => l.title === 'OpenH264')?.occurrences) {
-    notes.push('OpenH264 is compiled into Electron (it cannot be removed from official Electron binaries). Momotombo\'s code never asks for it in any profile; removing it entirely needs a custom Electron build.');
+    notes.push('OpenH264 is compiled into Electron (it cannot be removed from official Electron binaries). Momotombo Record\'s code never asks for it in any profile; removing it entirely needs a custom Electron build.');
   }
 
   // 3) macOS recorder
@@ -385,7 +402,7 @@ export async function audit(dir, profile, { probe = false, release = false } = {
     if (want.join() !== have.join()) fails.push(`the third-party.json package list differs from the shipped packages: ${have.join(', ')}`);
     for (const p of j.packages) if (!p.text) fails.push(`${p.name}: no license text`);
     if (j.electron.version !== electronVersion) fails.push('third-party.json describes another Electron version');
-    if (j.ownLicense == null) blockers.push('Momotombo\'s own license has not been chosen (no LICENSE)');
+    if (j.ownLicense == null) blockers.push('Momotombo Record\'s own license has not been chosen (no LICENSE)');
     else {
       notices.ownLicense = j.ownLicense;
       if (!(j.ownNotice ?? []).some((l) => l.startsWith('Required Notice:'))) blockers.push('the NOTICE file has no "Required Notice:" line');
@@ -418,12 +435,13 @@ export async function audit(dir, profile, { probe = false, release = false } = {
   }
 
   // A local test package (package.mjs --test-signing) keeps macOS permissions across builds with a
-  // weaker signature requirement; it must never be released.
-  const macApp = join(dir, 'Momotombo.app');
+  // weaker signature requirement (the identifier alone; a Developer ID one also names Apple's
+  // certificates after it); it must never be released.
+  const macApp = join(dir, 'Momotombo Record.app');
   if (process.platform === 'darwin' && existsSync(macApp)) {
     let req = '';
     try { req = execFileSync('codesign', ['-d', '-r-', macApp], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch { /* unsigned */ }
-    report.checks.testSigning = /designated => identifier "/.test(req);
+    report.checks.testSigning = /designated => identifier "[^"]+"\s*$/m.test(req);
     if (report.checks.testSigning) blockers.push('macOS: local test signature (package.mjs --test-signing); repackage without that option for a release');
   }
 
@@ -437,7 +455,7 @@ function fixtures() {
   if (['fixture.mp4', 'fixture.m4a', 'fixture-opus.m4a'].every((f) => existsSync(join(dir, f)))) return dir;
   mkdirSync(dir, { recursive: true });
   const bin = join(CACHE, 'make-fixture');
-  execFileSync('swiftc', ['-O', '-o', bin, join(ROOT, 'tests', 'real-capture', 'make-fixture.swift')], { stdio: 'ignore' });
+  execFileSync('xcrun', ['swiftc', '-O', '-o', bin, join(ROOT, 'tests', 'real-capture', 'make-fixture.swift')], { stdio: 'ignore' });
   // By macOS's own encoders: H.264 (fixture.mp4), AAC (fixture.m4a), and Opus written like the recorder's mic.m4a.
   execFileSync(bin, [dir], { stdio: 'ignore' });
   return dir;

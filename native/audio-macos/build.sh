@@ -12,7 +12,7 @@ SDK=$(xcrun --show-sdk-path)
 SOURCES="Sources/main.swift Sources/Support.swift ../recorder-macos/Sources/MomotomboRecorder/AudioExtract.swift"
 for ARCH in arm64 x86_64; do
   # shellcheck disable=SC2086
-  swiftc -O -whole-module-optimization -swift-version 5 \
+  xcrun swiftc -O -whole-module-optimization -swift-version 5 \
     -sdk "$SDK" -target "$ARCH-apple-macos$MIN" \
     -module-name MomotomboAudio \
     -framework AVFoundation -framework CoreMedia \

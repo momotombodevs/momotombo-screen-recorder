@@ -129,8 +129,8 @@ export async function askForTerms(): Promise<boolean> {
     const { response } = await dialog.showMessageBox({
       type: 'info',
       title: tm("Términos de un componente de Microsoft"),
-      message: tm("En Windows, Momotombo usa un archivo de Microsoft"),
-      detail: tm("La versión de Momotombo para Windows incluye d3dcompiler_47.dll, un archivo de Microsoft que se usa para los gráficos. Microsoft solo permite distribuir este archivo si los usuarios aceptan sus términos. Los términos se aplican solo a este archivo: no distribuirlo por separado, no aplicarle ingeniería inversa (salvo donde la ley lo permita) y límites de garantía y responsabilidad. No cambian la licencia propia de Momotombo ni los derechos que te dan los componentes de código abierto (FFmpeg, LGPL).\n\nPulsa \"Leer los términos\" para leerlos completos. Si no los aceptas, Momotombo se cierra."),
+      message: tm("En Windows, Momotombo Record usa un archivo de Microsoft"),
+      detail: tm("La versión de Momotombo Record para Windows incluye d3dcompiler_47.dll, un archivo de Microsoft que se usa para los gráficos. Microsoft solo permite distribuir este archivo si los usuarios aceptan sus términos. Los términos se aplican solo a este archivo: no distribuirlo por separado, no aplicarle ingeniería inversa (salvo donde la ley lo permita) y límites de garantía y responsabilidad. No cambian la licencia propia de Momotombo Record ni los derechos que te dan los componentes de código abierto (FFmpeg, LGPL).\n\nPulsa \"Leer los términos\" para leerlos completos. Si no los aceptas, Momotombo Record se cierra."),
       buttons: [tm("Acepto"), tm("Leer los términos"), tm("No acepto")],
       defaultId: 1,
       cancelId: 2,

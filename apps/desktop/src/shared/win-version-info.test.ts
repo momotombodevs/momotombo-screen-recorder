@@ -6,12 +6,12 @@ import { cached } from '../../../../tools/electron-artifacts.mjs';
 
 const STRINGS = {
   CompanyName: 'Momotombo Devs',
-  FileDescription: 'Momotombo',
+  FileDescription: 'Momotombo Record',
   FileVersion: '0.1.0',
-  InternalName: 'Momotombo',
+  InternalName: 'Momotombo Record',
   LegalCopyright: 'Copyright © 2026 Momotombo Devs',
-  OriginalFilename: 'Momotombo.exe',
-  ProductName: 'Momotombo',
+  OriginalFilename: 'Momotombo Record.exe',
+  ProductName: 'Momotombo Record',
   ProductVersion: '0.1.0',
 };
 
@@ -44,7 +44,7 @@ describe.skipIf(!zip || !existsSync(zip))('Electron for Windows executable', () 
   beforeAll(() => { exe = execFileSync('unzip', ['-p', zip!, 'electron.exe'], { maxBuffer: 512 * 1024 * 1024 }); }, 120_000);
   const original = (): Buffer => Buffer.from(exe);
 
-  it("replaces Electron's details with Momotombo's and changes nothing else in the file", () => {
+  it("replaces Electron's details with Momotombo Record's and changes nothing else in the file", () => {
     const before = original();
     const after = Buffer.from(before);
     const [res] = setVersionInfo(after, { fileVersion: '0.1.0', productVersion: '0.1.0', strings: STRINGS });

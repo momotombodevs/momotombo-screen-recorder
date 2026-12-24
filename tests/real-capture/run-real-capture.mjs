@@ -4,7 +4,7 @@
 //   node tests/real-capture/run-real-capture.mjs [--only <name,…>] [--long-seconds 300] [--results <file>]
 //   node tests/real-capture/run-real-capture.mjs --permissions   (only asks macOS for access)
 //
-// Starts the harness inside the development bundle "Momotombo (development)" (so the permission
+// Starts the harness inside the development bundle "Momotombo Record (development)" (so the permission
 // dialogs name Momotombo), shows a synthetic test pattern and records it. Recordings stay in a
 // private temp folder printed at the end (they may contain camera and microphone data and
 // are never copied into the repository); only measured numbers go into the results file.
@@ -22,7 +22,7 @@ const permissionsOnly = argv.includes('--permissions');
 const longSeconds = Number(opt('--long-seconds', '180'));
 const only = opt('--only', null)?.split(',');
 
-const bundle = join(root, 'apps', 'desktop', '.dev-app', 'Momotombo Development.app');
+const bundle = join(root, 'apps', 'desktop', '.dev-app', 'Momotombo Record Development.app');
 const helper = join(root, 'native', 'recorder-macos', 'bin', 'momotombo-recorder');
 if (!existsSync(bundle)) { console.error('No development app: create it once with `pnpm start` first.'); process.exit(1); }
 if (!existsSync(helper)) { console.error('No recorder helper: run `pnpm native:mac` first.'); process.exit(1); }
@@ -32,7 +32,7 @@ const build = join(here, '.build');
 mkdirSync(build, { recursive: true });
 const sdk = execFileSync('xcrun', ['--show-sdk-path'], { encoding: 'utf8' }).trim();
 const probe = join(build, 'media-probe');
-execFileSync('swiftc', ['-O', '-swift-version', '5', '-sdk', sdk, '-target', `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macos13.0`,
+execFileSync('xcrun', ['swiftc', '-O', '-swift-version', '5', '-sdk', sdk, '-target', `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macos13.0`,
   '-framework', 'AVFoundation', '-framework', 'CoreMedia', '-framework', 'CoreVideo', join(here, 'media-probe.swift'), '-o', probe], { stdio: 'inherit' });
 
 const work = mkdtempSync(join(tmpdir(), 'momotombo-real-capture-'));
@@ -89,7 +89,7 @@ const report = JSON.parse(readFileSync(join(out, 'report.json'), 'utf8'));
 console.log('Permissions:', JSON.stringify(report.permissions));
 if (report.errors?.length) console.error('Errors:', report.errors);
 if (report.needsScreenPermission) {
-  console.log('Screen recording permission not granted yet. System Settings › Privacy & Security › Screen & System Audio Recording → "Momotombo (development)".');
+  console.log('Screen recording permission not granted yet. System Settings › Privacy & Security › Screen & System Audio Recording → "Momotombo Record (development)".');
   process.exit(2);
 }
 if (!scenarios.length) process.exit(0);

@@ -11,7 +11,7 @@ mkdir -p "$OUT" "$WORK"
 SDK=$(xcrun --show-sdk-path)
 
 for ARCH in arm64 x86_64; do
-  swiftc -O -whole-module-optimization -swift-version 5 \
+  xcrun swiftc -O -whole-module-optimization -swift-version 5 \
     -sdk "$SDK" -target "$ARCH-apple-macos$MIN" \
     -module-name MomotomboInput \
     -framework AppKit \

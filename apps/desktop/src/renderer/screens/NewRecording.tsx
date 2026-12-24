@@ -210,12 +210,12 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
   const inputNote = (device: 'camera' | 'microphone', problem: InputProblem, turnOff: () => void) => {
     const text = {
       camera: {
-        permission: t("Momotombo no tiene permiso para usar la cámara. Permítelo en Ajustes del Sistema o graba sin cámara."),
+        permission: t("Momotombo Record no tiene permiso para usar la cámara. Permítelo en Ajustes del Sistema o graba sin cámara."),
         'no-device': t("No se encontró ninguna cámara. Conecta una o graba sin cámara."),
         unavailable: t("No se pudo abrir la cámara. Puede que otra app la esté usando: ciérrala, elige otra o graba sin cámara."),
       },
       microphone: {
-        permission: t("Momotombo no tiene permiso para usar el micrófono. Permítelo en Ajustes del Sistema o graba sin micrófono."),
+        permission: t("Momotombo Record no tiene permiso para usar el micrófono. Permítelo en Ajustes del Sistema o graba sin micrófono."),
         'no-device': t("No se encontró ningún micrófono. Conecta uno o graba sin micrófono."),
         unavailable: t("No se pudo abrir el micrófono. Puede que otra app lo esté usando: ciérrala, elige otro o graba sin micrófono."),
       },
@@ -263,7 +263,7 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
           {sources && visible.length === 0 && (
             <div className="note is-warning"><Icon name="warning" size={14} />
               {perms?.screen === 'denied'
-                ? t("No hay permiso de grabación de pantalla. Activa Momotombo en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema y luego reinicia Momotombo. Si Momotombo ya aparece activado ahí (por ejemplo, después de una actualización), quítalo de la lista con \"–\" y vuelve a darle permiso.")
+                ? t("No hay permiso de grabación de pantalla. Activa Momotombo Record en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema y luego reinicia Momotombo Record. Si Momotombo Record ya aparece activado ahí (por ejemplo, después de una actualización), quítalo de la lista con \"–\" y vuelve a darle permiso.")
                 : t("No se encontraron fuentes. En macOS quizá debas dar acceso en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema.")}
               <button type="button" className="link" onClick={() => api.openPermissionSettings('screen')}>{t("Abrir ajustes")}</button>
               {perms?.screen === 'denied' && <button type="button" className="link" onClick={() => void api.relaunch()}>{t("Reiniciar")}</button>}
@@ -348,11 +348,14 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
               {permRow(t("Micrófono"), 'microphone', 'microphone')}
             </div>
           )}
-          {error && <p className="note is-error"><Icon name="warning" size={14} />{error}</p>}
-          <Button variant="record" size="lg" icon="record" wide onClick={start} disabled={!config || starting || (kind === 'region' && !region) || !!camProblem || !!micProblem || devicesPending || disk?.level === 'insufficient'}>
-            {starting ? t("Preparando la cámara y la grabación…") : t("Iniciar grabación")}
-          </Button>
-          <p className="muted small center">{t("Durante la grabación:")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.stop)}</kbd> {t("finalizar ·")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.pause)}</kbd> {t("pausar ·")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.mark)}</kbd> {t("marca")}</p>
+          {/* Stays in view while the options above scroll. */}
+          <div className="nr-start">
+            {error && <p className="note is-error"><Icon name="warning" size={14} />{error}</p>}
+            <Button variant="record" size="lg" icon="record" wide onClick={start} disabled={!config || starting || (kind === 'region' && !region) || !!camProblem || !!micProblem || devicesPending || disk?.level === 'insufficient'}>
+              {starting ? t("Preparando la cámara y la grabación…") : t("Iniciar grabación")}
+            </Button>
+            <p className="muted small center">{t("Durante la grabación:")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.stop)}</kbd> {t("finalizar ·")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.pause)}</kbd> {t("pausar ·")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.mark)}</kbd> {t("marca")}</p>
+          </div>
         </aside>
       </div>
     </div>

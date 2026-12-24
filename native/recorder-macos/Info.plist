@@ -5,7 +5,7 @@
 	<key>CFBundleIdentifier</key>
 	<string>dev.momotombo.recorder.recorder</string>
 	<key>CFBundleName</key>
-	<string>Asistente de grabación de Momotombo</string>
+	<string>Asistente de grabación de Momotombo Record</string>
 	<key>CFBundleShortVersionString</key>
 	<string>0.1.0</string>
 	<key>CFBundleVersion</key>
@@ -13,10 +13,10 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Momotombo usa la cámara para grabar tu imagen por separado de la pantalla.</string>
+	<string>Momotombo Record usa la cámara para grabar tu imagen por separado de la pantalla.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Momotombo usa el micrófono para grabar tu voz.</string>
+	<string>Momotombo Record usa el micrófono para grabar tu voz.</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Momotombo usa el audio del sistema para agregar el sonido de la computadora a la grabación de pantalla.</string>
+	<string>Momotombo Record usa el audio del sistema para agregar el sonido de la computadora a la grabación de pantalla.</string>
 </dict>
 </plist>

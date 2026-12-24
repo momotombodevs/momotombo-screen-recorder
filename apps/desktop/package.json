@@ -1,11 +1,11 @@
 {
   "name": "@momotombo/desktop",
-  "productName": "Momotombo",
-  "version": "0.1.0",
+  "productName": "Momotombo Record",
+  "version": "0.2.0",
   "author": "Momotombo Devs",
   "license": "PolyForm-Shield-1.0.0",
   "private": true,
-  "description": "Momotombo: screen recording and video editing",
+  "description": "Momotombo Record: screen recording and video editing",
   "main": "dist/main/main.cjs",
   "scripts": {
     "build:main": "node scripts/build-main.mjs",

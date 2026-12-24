@@ -1097,6 +1097,16 @@ h3 {
   top: 0;
 }
 
+.nr-start {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  padding: 20px 0 16px;
+  background: linear-gradient(transparent, var(--bg-app) 20px);
+}
+
 .nr-card {
   padding: 12px 14px;
   border-radius: var(--r-lg);

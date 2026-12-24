@@ -1,5 +1,5 @@
 // Version information (VS_VERSIONINFO) and icon of a Windows executable: read them, and rewrite them
-// in place so the packaged Momotombo.exe names its own product and developer and shows its own icon
+// in place so the packaged Momotombo Record.exe names its own product and developer and shows its own icon
 // instead of Electron's.
 //
 // Layout from Microsoft's documentation of the PE resource directory and of VS_VERSIONINFO,

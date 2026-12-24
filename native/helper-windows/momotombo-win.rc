@@ -20,7 +20,7 @@ BEGIN
       VALUE "InternalName", "momotombo-win"
       VALUE "LegalCopyright", "Copyright © 2026 Momotombo Devs"
       VALUE "OriginalFilename", "momotombo-win.exe"
-      VALUE "ProductName", "Momotombo"
+      VALUE "ProductName", "Momotombo Record"
       VALUE "ProductVersion", "0.1.0"
     END
   END
