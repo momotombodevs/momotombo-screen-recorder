@@ -10,6 +10,8 @@ import {
   addMagnifier,
   addPrivacy,
   addRecording,
+  captionLines,
+  captionLook,
   createProject,
   evaluate,
   parseCursorLog,
@@ -388,6 +390,36 @@ async function pictureChecks(checks: Check[]): Promise<void> {
     name: 'Colour is applied once and does not stay for the next picture',
     ok: same(covered, open) && !same(covered, plain.px(f.x + 30, f.y + 30)) && back.out.every((v, i) => v === plain.out[i]),
     detail: `${covered} / ${open}`,
+  });
+
+  // Captions: only the word being said has the highlight colour, and a transition leaves them alone.
+  const words = ['uno', 'dos'].map((text, i) => ({ text, start: secondsToTicks(1 + i), end: secondsToTicks(2 + i) }));
+  const captions = { ...captionLook(size), highlight: '#00ff00', language: 'es', lines: captionLines('rec_smoke', words, 2) };
+  const said = (seconds: number, cut: RenderPlan['cut'] = null) => {
+    comp.render(
+      { ...evaluate({ ...project, captions }, secondsToTicks(seconds), { size, cursors }), cut },
+      { screen, screenSize: { width: 1280, height: 800 } },
+    );
+    const out = new Uint8Array(size.width * size.height * 4);
+    comp.gl.readPixels(0, 0, size.width, size.height, comp.gl.RGBA, comp.gl.UNSIGNED_BYTE, out);
+    let left = 0;
+    let right = 0;
+    for (let i = 0; i < out.length; i += 4)
+      if (out[i]! < 60 && out[i + 1]! > 200 && out[i + 2]! < 60) {
+        if ((i / 4) % size.width < size.width / 2) left++;
+        else right++;
+      }
+    return { left, right };
+  };
+  const black = { shift: 0, scale: 1, shiftBlur: 0, scaleBlur: 0, tint: { color: '#000000', amount: 1 } };
+  const first = said(1.5);
+  const second = said(2.5);
+  const over = said(2.5, black);
+  const none = said(5);
+  checks.push({
+    name: 'Captions highlight the word being said, also over a transition',
+    ok: first.left > 50 && first.right === 0 && second.right > 50 && second.left === 0 && over.right > 50 && none.left + none.right === 0,
+    detail: JSON.stringify({ first, second, over, none }),
   });
   comp.dispose();
 }

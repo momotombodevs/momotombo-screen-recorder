@@ -81,16 +81,6 @@ Surfaces are flat: a step in grey and a hairline separate them. `--shadow-pop` i
 - **Error:** says what failed and what to do.
 - **Reduced motion:** no transition and no loop. State never depends on motion.
 
-## Where the next features go
-
-Not built yet. This keeps their place clear.
-
-| Feature     | Place                                                                |
-| ----------- | -------------------------------------------------------------------- |
-| Clip speed  | The panel of the selected clip                                       |
-| Transitions | The join between two clips, edited in the panel of the selected clip |
-| Colour      | The Style tab                                                        |
-
 ## Styles
 
 `apps/desktop/src/renderer/styles`: `tokens.css` (values), `base.css` (elements), `components.css` (shared controls), then one file per screen. Colours, sizes, radii and spacing come from tokens. A class used by one screen lives in that screen's file.
