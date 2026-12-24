@@ -1,17 +1,13 @@
 import { EventEmitter } from 'node:events';
 import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { app } from 'electron';
 import type { BackendInfo } from '@momotombo/protocol';
 import { msg } from '../../shared/i18n';
+import { helperPath } from '../native-helper';
 import { tm } from '../settings';
 import { HelperClient, HelperError, prepareCommand, probeFiles, recordingResult, type HelperMessage, type ProbedFile } from './helper-client';
 import { RecorderCrash, type BackendResult, type BackendStartArgs, type CaptureBackend } from './types';
 
-export function helperPath(): string {
-  if (app.isPackaged) return join(process.resourcesPath, 'bin', 'momotombo-recorder');
-  return resolve(app.getAppPath(), '..', '..', 'native', 'recorder-macos', 'bin', 'momotombo-recorder');
-}
+const recorderPath = () => helperPath('momotombo-recorder');
 
 /** The helper's error codes in the user's language; unknown codes keep the helper's text. */
 function describe(e: unknown): Error {
@@ -82,7 +78,7 @@ export class NativeMacBackend extends EventEmitter implements CaptureBackend {
 
   constructor() {
     super();
-    this.available = process.platform === 'darwin' && existsSync(helperPath());
+    this.available = process.platform === 'darwin' && existsSync(recorderPath());
   }
 
   get info(): BackendInfo {
@@ -123,7 +119,7 @@ export class NativeMacBackend extends EventEmitter implements CaptureBackend {
     this.args = args;
     this.prepared = false;
     this.recording = false;
-    const client = new HelperClient(helperPath());
+    const client = new HelperClient(recorderPath());
     this.client = client;
     client.on('message', (m: HelperMessage) => this.onMessage(m));
     client.on('exit', (code: number | null, tail: string) => {
@@ -193,7 +189,7 @@ export class NativeMacBackend extends EventEmitter implements CaptureBackend {
   }
 
   probe(dir: string): Promise<ProbedFile[]> {
-    return probeFiles(helperPath(), dir);
+    return probeFiles(recorderPath(), dir);
   }
 
   async cancel(): Promise<void> {

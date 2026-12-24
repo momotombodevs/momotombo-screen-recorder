@@ -21,7 +21,7 @@ import { uniquePath, writeErrorMessage } from './export-writer';
 import { tm } from './settings';
 
 export const PACKET_VIDEO = 1;
-export const PACKET_AUDIO = 2;
+const PACKET_AUDIO = 2;
 export const PACKET_END = 3;
 const HEADER = 24;
 
@@ -46,7 +46,7 @@ export interface MfEncodeOptions {
 /** How to start the helper; tests pass a stand-in. */
 export type HelperCommand = () => { command: string; args: string[] } | null;
 
-export interface HelperAnswer {
+interface HelperAnswer {
   type: string;
   stage?: string;
   hr?: string;
@@ -66,7 +66,7 @@ export class MfError extends Error {
   }
 }
 
-export function helperError(a: HelperAnswer | null, exitCode: number | null): MfError {
+function helperError(a: HelperAnswer | null, exitCode: number | null): MfError {
   const stage = a?.stage ?? 'exit';
   const detail = a?.hr ? `${stage} ${a.hr}` : `${stage}${exitCode !== null ? ` ${exitCode}` : ''}`;
   return new MfError(stage, a?.hr, tm('El codificador H.264 de Windows no funcionó ({detail}).', { detail }));

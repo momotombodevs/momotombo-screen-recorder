@@ -6,7 +6,7 @@
  *                    through VideoToolbox) when it is present, otherwise through Chromium (WebM).
  *                    H.264 and AAC come only from the operating system's own encoders (macOS
  *                    VideoToolbox / AudioToolbox, Windows Media Foundation); the software H.264
- *                    encoder bundled in Electron is never asked for. docs/denetim/2026-11-13-mp4-h264-karari.md.
+ *                    encoder bundled in Electron is never asked for.
  *   MOMOTOMBO_DIST=webm  B · A's exports without the macOS recorder: records through Chromium only.
  *                    (Published until 2026-11-13; its "MP4" then held VP9 + Opus, which QuickTime
  *                    and Windows' own player open as sound only.)

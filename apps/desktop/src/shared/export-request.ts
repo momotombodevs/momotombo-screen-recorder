@@ -1,5 +1,5 @@
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { z } from 'zod';
+import * as z from 'zod';
 import { ProjectId } from '@momotombo/protocol';
 
 export const EXPORT_REQUEST_FLAG = '--export-request=';
@@ -27,11 +27,11 @@ export const ExportRequest = z
   .strict();
 export type ExportRequest = z.infer<typeof ExportRequest>;
 
-export const EXPORT_STATES = ['queued', 'running', 'done', 'failed', 'refused'] as const;
+const EXPORT_STATES = ['queued', 'running', 'done', 'failed', 'refused'] as const;
 export type ExportState = (typeof EXPORT_STATES)[number];
 export const TERMINAL_STATES: readonly ExportState[] = ['done', 'failed', 'refused'];
 
-export const REFUSAL_REASONS = ['recording', 'exporting', 'editing-other-project', 'invalid-request'] as const;
+const REFUSAL_REASONS = ['recording', 'exporting', 'editing-other-project', 'invalid-request'] as const;
 export type RefusalReason = (typeof REFUSAL_REASONS)[number];
 
 export const ExportStatus = z.object({
@@ -87,8 +87,6 @@ export function busyReason(s: { capturePhase: string; exportsRunning: number; jo
   if (s.exportsRunning > 0 || s.jobActive) return { reason: 'exporting', error: 'Momotombo Record is already exporting; try again when that export ends.' };
   return null;
 }
-
-export const parseExportStatus = (raw: unknown): ExportStatus => ExportStatus.parse(raw);
 
 export function statusForRequest(text: string | null, requestId: string): ExportStatus | null {
   if (text === null) return null;

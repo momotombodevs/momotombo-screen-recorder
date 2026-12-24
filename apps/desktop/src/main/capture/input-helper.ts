@@ -1,9 +1,8 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { app } from 'electron';
 import type { Rect } from '@momotombo/project-model';
+import { helperPath } from '../native-helper';
 import { nowMs } from './session-clock';
 
 /**
@@ -16,9 +15,7 @@ import { nowMs } from './session-clock';
  * Without the helper the recording simply has no click data.
  */
 export function inputHelperPath(): string {
-  const name = process.platform === 'win32' ? 'momotombo-win.exe' : 'momotombo-input';
-  if (app.isPackaged) return join(process.resourcesPath, 'bin', name);
-  return resolve(app.getAppPath(), '..', '..', 'native', process.platform === 'win32' ? 'helper-windows' : 'input-macos', 'bin', name);
+  return helperPath(process.platform === 'win32' ? 'momotombo-win.exe' : 'momotombo-input');
 }
 
 /** Arguments for the helper; windowId (CGWindowID on macOS, HWND on Windows) adds the window's bounds. */

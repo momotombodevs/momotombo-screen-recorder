@@ -74,7 +74,7 @@ import {
 } from '@momotombo/project-model';
 import { secondsToTicks, ticksToSeconds, type Ticks } from '@momotombo/timing';
 import { ENGINE_VERSION, suggestZooms, whyNoSuggestions } from '@momotombo/zoom-engine';
-import { z } from 'zod';
+import * as z from 'zod';
 
 const Seconds = z.number().min(0).max(86_400);
 const Duration = z.number().positive().max(86_400);
@@ -594,7 +594,7 @@ function shownRanges(project: Project, item: ItemBase, placements = layoutSegmen
   return itemTimelineRanges(project, item, placements).map((r) => ({ start: seconds(r.start), end: seconds(r.end) }));
 }
 
-export interface OpResult {
+interface OpResult {
   index: number;
   op: Op['op'];
   id?: string;

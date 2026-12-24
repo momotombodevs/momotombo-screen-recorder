@@ -1,9 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { mkdtemp, readFile, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import {
   app,
   BrowserWindow,
@@ -12,7 +11,6 @@ import {
   ipcMain,
   Menu,
   nativeImage,
-  powerSaveBlocker,
   shell,
   Tray,
   type IpcMainInvokeEvent,
@@ -27,14 +25,12 @@ import {
   type AppInfo,
   type Channel,
   type CliExportJob,
-  type CpuSample,
   type EncoderInfo,
   type ExportTarget,
   type OpenedProject,
   type PickedFile,
   type ThirdPartyInfo,
 } from '@momotombo/protocol';
-import { newId, type Recording } from '@momotombo/project-model';
 import { APP_NAME, PROJECTS_FOLDER } from '../shared/brand';
 import { projectIdFromArgv } from '../shared/open-project';
 import { exportRequestPathFromArgv, quitAfterCliJob } from '../shared/export-request';
@@ -64,6 +60,9 @@ import {
   updateSettings,
 } from './settings';
 import { ProjectStore } from './projects';
+import { helperPath } from './native-helper';
+import { RunningExports } from './running-exports';
+import { registerSmokeChannels } from './smoke-channels';
 import { createCaptureWindow, createMainWindow, hideHud, hudWindow, showHud } from './windows';
 import { activateDll, askForTerms, dllFiles, recordAcceptance, startupAction, tellActivationFailed, termsAccepted } from './windows-terms';
 
@@ -181,12 +180,10 @@ const exportsWriter = new ExportWriter();
  */
 const mfExports = new MfExports(() => {
   if (process.platform !== 'win32') return null;
-  const exe = app.isPackaged
-    ? join(process.resourcesPath, 'bin', 'momotombo-win.exe')
-    : resolve(app.getAppPath(), '..', '..', 'native', 'helper-windows', 'bin', 'momotombo-win.exe');
+  const exe = helperPath('momotombo-win.exe');
   return existsSync(exe) ? { command: exe, args: [] } : null;
 });
-const endExport = (exportId: string, cancel: boolean) => (exportId.startsWith('mf_') ? mfExports.end(exportId, cancel) : exportsWriter.end(exportId, cancel));
+const runningExports = new RunningExports(exportsWriter, mfExports, !SMOKE);
 
 function requestOpenProject(id: string): void {
   pendingOpenProject = id;
@@ -225,15 +222,20 @@ function handleNoArgs(channel: string, fn: (e: IpcMainInvokeEvent) => unknown): 
   });
 }
 
-function handleSmoke<P>(channel: string, fn: (e: IpcMainInvokeEvent, payload: P) => unknown): void {
-  ipcMain.handle(channel, (e, payload: P) => {
-    authorizeSender(e, channel);
-    return fn(e, payload);
-  });
-}
-
 function registerIpc(): void {
   const isMainWindow = (e: IpcMainInvokeEvent) => e.sender === mainWindow?.webContents;
+  // A file picked in a system dialog: the renderer only gets a one-time token for it, never a path
+  // it could choose itself.
+  const picked = new Map<string, string>();
+  const pickToken = async (path: string): Promise<PickedFile> => {
+    const token = `pick_${randomBytes(8).toString('hex')}`;
+    picked.set(token, path);
+    return { token, name: basename(path), bytes: (await stat(path)).size };
+  };
+  // Test runs only: a normal start registers no smoke:* channel.
+  const smoke = SUITE
+    ? registerSmokeChannels({ suite: SUITE, store, window: () => mainWindow, authorize: authorizeSender, pickToken, reportFile: argAfter('--smoke-report') })
+    : null;
   // macOS applies a new screen recording permission only to a freshly started app.
   handleNoArgs('app:relaunch', () => {
     app.relaunch();
@@ -325,38 +327,11 @@ function registerIpc(): void {
   fromWorker('cw:level', CaptureWorker.level, (p) => capture.web.onLevel(p.mic, p.peak));
   fromWorker('cw:failed', CaptureWorker.failed, (p) => capture.web.onFailed(p.message));
 
-  // Export. While an export runs its window keeps decoding and drawing at full speed even in the
-  // background (another app or Space in front); otherwise Chromium slows its video seeks and timers
-  // there and the export all but stops.
-  // The computer must not sleep in the middle of an export either: one power save blocker is
-  // held while any export runs. An export whose window closes or whose renderer dies is
-  // cancelled at once and its partial file deleted.
-  const exporting = new Map<string, Electron.WebContents>();
-  const watched = new WeakSet<Electron.WebContents>();
-  let sleepBlocker: number | null = null;
-  const releaseExport = (exportId: string) => {
-    const wc = exporting.get(exportId);
-    exporting.delete(exportId);
-    // The smoke test's window never throttles (windows.ts); a real one does again once idle.
-    if (wc && !wc.isDestroyed() && ![...exporting.values()].includes(wc)) wc.setBackgroundThrottling(!SMOKE);
-    if (exporting.size === 0 && sleepBlocker !== null) {
-      if (powerSaveBlocker.isStarted(sleepBlocker)) powerSaveBlocker.stop(sleepBlocker);
-      sleepBlocker = null;
-    }
-  };
-  const cancelExportsOf = (wc: Electron.WebContents) => {
-    for (const [id, owner] of [...exporting]) {
-      if (owner !== wc) continue;
-      releaseExport(id);
-      void endExport(id, true).catch(() => undefined);
-    }
-  };
+  // Export.
   // Where exports go. The save dialog runs here; the renderer only gets a one-time token for the
   // chosen place (like media:pickVideo). Default folder: the one last chosen in the dialog, else
   // the user's Movies (Videos) folder. Test runs use a temporary folder and never open the dialog.
   const exportTargets = new ExportTargets();
-  /** Test runs only: this run's own stand-in for a folder picked in the save dialog. */
-  let chosenTestDir: string | null = null;
   const issueTarget = (path: string, overwrite: boolean, chosen: boolean): ExportTarget => ({
     token: exportTargets.issue({ path, overwrite, chosen }),
     name: basename(path),
@@ -378,11 +353,8 @@ function registerIpc(): void {
   );
   handle('export:chooseTarget', async ({ projectId, suggestedName, extension }, e): Promise<ExportTarget | null> => {
     const base = safeBaseName(suggestedName);
-    if (SMOKE) {
-      // Stands in for the user's pick: a folder outside the project, inside the test's temporary folder.
-      chosenTestDir ??= await mkdtemp(join(tmpdir(), 'momotombo-smoke-chosen-'));
-      const dir = join(chosenTestDir, 'Chosen folder');
-      await mkdir(dir, { recursive: true });
+    if (smoke) {
+      const dir = await smoke.chosenFolder();
       await setLastExportFolder(dir);
       return issueTarget(await uniquePath(dir, base, extension), false, true);
     }
@@ -406,20 +378,6 @@ function registerIpc(): void {
     // extension to was not asked about, so it is never replaced (it becomes "name (2)").
     return issueTarget(path, typed && (await exists(path)), true);
   });
-  const watchExport = async (exportId: string, wc: Electron.WebContents) => {
-    if (wc.isDestroyed()) {
-      await endExport(exportId, true);
-      throw new Error(tm('No se encontró la exportación'));
-    }
-    exporting.set(exportId, wc);
-    if (!watched.has(wc)) {
-      watched.add(wc);
-      wc.once('destroyed', () => cancelExportsOf(wc));
-      wc.on('render-process-gone', () => cancelExportsOf(wc));
-    }
-    wc.setBackgroundThrottling(false);
-    sleepBlocker ??= powerSaveBlocker.start('prevent-app-suspension');
-  };
   handle('export:encoderInfo', async ({ probe }): Promise<EncoderInfo> => {
     const forced = SMOKE ? process.env.MOMOTOMBO_TEST_EXPORT_ROUTE : undefined;
     const route = forced === 'mf' || forced === 'webm' ? forced : undefined;
@@ -431,8 +389,7 @@ function registerIpc(): void {
     const target = exportTargets.take(token);
     if (!target) throw new Error(tm('La ubicación para guardar ya no es válida. Vuelve a elegirla.'));
     if (!target.path.toLowerCase().endsWith('.mp4')) throw new Error(tm('La ubicación para guardar ya no es válida. Vuelve a elegirla.'));
-    const r = await mfExports.begin(target.path, { overwrite: target.overwrite }, { width, height, fps, bitrate, audio });
-    await watchExport(r.exportId, e.sender);
+    const r = await runningExports.beginMf(target, { width, height, fps, bitrate, audio }, e.sender);
     cli.noteBegin(token, r.exportId);
     return r;
   });
@@ -440,32 +397,15 @@ function registerIpc(): void {
   handle('export:begin', async ({ token }, e) => {
     const target = exportTargets.take(token);
     if (!target) throw new Error(tm('La ubicación para guardar ya no es válida. Vuelve a elegirla.'));
-    const r = await exportsWriter.begin(target.path, { overwrite: target.overwrite });
+    const r = await runningExports.begin(target, e.sender);
     cli.noteBegin(token, r.exportId);
-    const wc = e.sender;
-    if (wc.isDestroyed()) {
-      await exportsWriter.end(r.exportId, true);
-      throw new Error(tm('No se encontró la exportación'));
-    }
-    exporting.set(r.exportId, wc);
-    if (!watched.has(wc)) {
-      watched.add(wc);
-      wc.once('destroyed', () => cancelExportsOf(wc));
-      wc.on('render-process-gone', () => cancelExportsOf(wc));
-    }
-    wc.setBackgroundThrottling(false);
-    sleepBlocker ??= powerSaveBlocker.start('prevent-app-suspension');
     return r;
   });
   handle('export:write', ({ exportId, position, data }) => exportsWriter.write(exportId, position, data));
   handle('export:end', async ({ exportId, cancel }) => {
-    try {
-      const result = await endExport(exportId, cancel);
-      cli.noteEnd(exportId, result);
-      return result;
-    } finally {
-      releaseExport(exportId);
-    }
+    const result = await runningExports.end(exportId, cancel);
+    cli.noteEnd(exportId, result);
+    return result;
   });
   // Exports momotombo-edit asks for (shared/export-request.ts). The request file comes from any
   // local process, so it is validated here and the renderer only ever gets a one-time target token.
@@ -473,7 +413,7 @@ function registerIpc(): void {
     root: store.root,
     projectDirs: () => store.entries(),
     readProject: (id) => store.read(id),
-    busy: () => ({ capturePhase: capture.state.phase, exportsRunning: exportsWriter.pending + mfExports.pending }),
+    busy: () => ({ capturePhase: capture.state.phase, exportsRunning: runningExports.count }),
     issueTarget: (path) => issueTarget(path, false, true),
     defaultTarget: async (projectId, baseName, extension) =>
       issueTarget(await uniquePath(await defaultExportFolder(projectId), safeBaseName(baseName), extension), false, false),
@@ -484,14 +424,8 @@ function registerIpc(): void {
       if (!win.isVisible() && !win.isMinimized()) win.showInactive();
       broadcast('export:cliRequest', null);
     },
-    restoreThrottling: () => {
-      const wc = mainWindow?.webContents;
-      if (wc && !wc.isDestroyed() && ![...exporting.values()].includes(wc)) wc.setBackgroundThrottling(!SMOKE);
-    },
-    cancelExport: async (exportId) => {
-      releaseExport(exportId);
-      await endExport(exportId, true);
-    },
+    restoreThrottling: () => runningExports.restoreThrottling(mainWindow?.webContents),
+    cancelExport: (exportId) => runningExports.cancel(exportId),
     abortInRenderer: (requestId) => broadcast('export:cliCancel', requestId),
     log: (line) => process.stderr.write(`${line}\n`),
     settled: () => quitIfOnlyForCli(),
@@ -503,7 +437,7 @@ function registerIpc(): void {
       jobActive: cli.busy,
       pendingRequests: exportRequests.length + exportAcceptsInFlight,
       capturePhase: capture.state.phase,
-      exportsRunning: exportsWriter.pending + mfExports.pending,
+      exportsRunning: runningExports.count,
     });
     if (quit && !SMOKE) app.quit();
   };
@@ -530,8 +464,9 @@ function registerIpc(): void {
   handle('shell:showItem', ({ path }) => shell.showItemInFolder(path));
   handleNoArgs('settings:get', () => settingsInfo());
 
-  // Third-party licenses, written into dist/licenses by the build (scripts/build-licenses.mjs).
-  const LICENSES = join(__dirname, '..', 'licenses');
+  // Third-party licenses, written by the build (scripts/build-licenses.mjs). A package has them once,
+  // in its resources (scripts/package.mjs).
+  const LICENSES = app.isPackaged ? join(process.resourcesPath, 'licenses') : join(__dirname, '..', 'licenses');
   handleNoArgs('licenses:get', async (): Promise<ThirdPartyInfo> => JSON.parse(await readFile(join(LICENSES, 'third-party.json'), 'utf8')) as ThirdPartyInfo);
   handleNoArgs('licenses:openChromium', async () => {
     const error = await shell.openPath(join(LICENSES, 'LICENSES.chromium.html'));
@@ -543,14 +478,7 @@ function registerIpc(): void {
   });
   handle('settings:set', ({ language }) => updateSettings({ language }));
 
-  // Videos added from the computer. The system file dialog runs here; the renderer only gets
-  // a one-time token for the picked file, never a path it could choose itself.
-  const picked = new Map<string, string>();
-  const pickToken = async (path: string): Promise<PickedFile> => {
-    const token = `pick_${randomBytes(8).toString('hex')}`;
-    picked.set(token, path);
-    return { token, name: basename(path), bytes: (await stat(path)).size };
-  };
+  // Videos added from the computer (pickToken above). The system file dialog runs here.
   handleNoArgs('media:pickVideo', async (e): Promise<PickedFile | null> => {
     const opts: OpenDialogOptions = {
       title: tm('Añadir video'),
@@ -574,181 +502,6 @@ function registerIpc(): void {
     return imp;
   });
   handle('media:discardImport', ({ id, recordingId }) => store.discardImport(id, recordingId));
-
-  // Test-only channels: registered exclusively in --smoke mode (temporary projects folder).
-  if (SMOKE) {
-    const shotsDir = process.env.MOMOTOMBO_SHOTS_DIR ?? join(store.root, 'shots');
-    // Exported files are checked with the operating system's own decoders (tests/media-check:
-    // AVFoundation on macOS, Media Foundation on Windows), not Chromium's. The probe is outside the
-    // package; run-suite.mjs passes its path (MOMOTOMBO_MEDIA_CHECK). Paths are limited to the test's
-    // temporary folders.
-    const testPath = (p: { projectId?: string; path: string }): string => {
-      const full = p.projectId ? store.resolve(p.projectId, p.path) : resolve(p.path);
-      const roots = [store.root, ...(chosenTestDir ? [chosenTestDir] : [])];
-      // relative(), not a '/' prefix: Windows paths use backslashes.
-      const inside = (r: string) => {
-        const rel = relative(r, full);
-        return !!rel && !rel.startsWith('..') && !isAbsolute(rel);
-      };
-      if (!roots.some(inside)) throw new Error('test path outside the test folders');
-      return full;
-    };
-    handleSmoke('smoke:avCheck', async (_e, p: { projectId?: string; path: string; require?: string; duration?: number }) => {
-      const probe = process.env.MOMOTOMBO_MEDIA_CHECK ?? resolve(app.getAppPath(), '..', '..', 'tests', 'media-check', 'av-check.mjs');
-      if (!(await exists(probe))) return { ok: false, skipped: true, problems: ['system probe not found (MOMOTOMBO_MEDIA_CHECK)'] };
-      const mod = (await import(pathToFileURL(probe).href)) as {
-        avCheck: (file: string, o: { require?: string; duration?: number }) => unknown;
-      };
-      return mod.avCheck(testPath(p), { require: p.require ?? 'h264-aac', duration: p.duration });
-    });
-    handleSmoke('smoke:listDir', async (_e, p: { path: string }) => readdir(testPath(p)).catch(() => []));
-    handleSmoke('smoke:writeFile', async (_e, p: { projectId: string; path: string; data: Uint8Array }) => {
-      const file = store.resolve(p.projectId, p.path);
-      await mkdir(dirname(file), { recursive: true });
-      await writeFile(file, p.data);
-    });
-    // Stands in for the file dialog: a file already inside the (temporary) project folder.
-    handleSmoke('smoke:pickFile', (_e, p: { projectId: string; path: string }) => pickToken(store.resolve(p.projectId, p.path)));
-    handleSmoke('smoke:appendRecording', (_e, p: { projectId: string; recording: never }) => store.appendRecording(p.projectId, p.recording));
-    // An H.264 + AAC video with flashes and tones at known times (tests/real-capture/make-fixture.swift,
-    // fixture-av.mp4), copied into the temporary project: MOMOTOMBO_SMOKE_AAC_FIXTURE=<file>.
-    handleSmoke('smoke:aacFixture', async (_e, p: { projectId: string }) => {
-      const src = process.env.MOMOTOMBO_SMOKE_AAC_FIXTURE;
-      if (!src) return null;
-      const rel = 'incoming/telefon.mp4';
-      const dest = store.resolve(p.projectId, rel);
-      await mkdir(dirname(dest), { recursive: true });
-      await copyFile(src, dest);
-      return rel;
-    });
-    // A real recording (native helper: tests/real-capture; browser path: tests/real-capture-web), copied
-    // into the temporary project: MOMOTOMBO_REAL_RECORDING_DIR holds its files and recording.json.
-    handleSmoke('smoke:realRecording', async (_e, p: { projectId: string } | RealCaptureOp) => {
-      if ('op' in p) return realCaptureOp(p);
-      const dir = process.env.MOMOTOMBO_REAL_RECORDING_DIR;
-      if (!dir) return null;
-      const meta = JSON.parse(await readFile(join(dir, 'recording.json'), 'utf8')) as Omit<Recording, 'id' | 'createdAt' | 'duration' | 'syncOffsets'> & {
-        durationTicks: number;
-      };
-      const recordingId = newId('rec');
-      const media = await store.mediaDir(p.projectId, recordingId);
-      const moved = (file: string) => `media/${recordingId}/${basename(file)}`;
-      const sources: Recording['sources'] = {};
-      for (const [kind, src] of Object.entries(meta.sources)) {
-        if (!src) continue;
-        await copyFile(join(dir, basename(src.file)), join(media, basename(src.file)));
-        sources[kind as keyof Recording['sources']] = { ...src, file: moved(src.file) };
-      }
-      if (meta.cursorFile) await copyFile(join(dir, basename(meta.cursorFile)), join(media, basename(meta.cursorFile)));
-      const recording: Recording = {
-        id: recordingId,
-        createdAt: new Date().toISOString(),
-        duration: meta.durationTicks,
-        sources,
-        cursorFile: meta.cursorFile ? moved(meta.cursorFile) : undefined,
-        capture: { ...meta.capture, platform: `${process.platform}-${process.arch}` },
-        syncOffsets: {},
-        markers: meta.markers,
-      };
-      await store.appendRecording(p.projectId, recording);
-      return { recordingId, duration: meta.durationTicks };
-    });
-    // Real screen recording inside a test run (CI on Windows: tests/real-capture-web/windows-clicks.ps1).
-    // MOMOTOMBO_TEST_REAL_CAPTURE=1 asks the interface test to record the screen for a few seconds;
-    // MOMOTOMBO_TEST_SIGNAL_DIR is a folder shared with the outside click driver: the test leaves
-    // small marker files there ("recording", "stopped") and reads the driver's click log back.
-    // These go through smoke:realRecording (op), the preload's existing channel for real recordings.
-    const signalDir = process.env.MOMOTOMBO_TEST_SIGNAL_DIR ?? null;
-    const signalName = (n: unknown): string => {
-      if (typeof n !== 'string' || !/^[a-z0-9-]{1,40}(\.json)?$/.test(n)) throw new Error('bad signal name');
-      return n;
-    };
-    type RealCaptureOp =
-      | { op: 'env' }
-      | { op: 'signal' | 'readSignal'; name: string }
-      | { op: 'keep'; projectId: string; path: string; as: string }
-      | { op: 'readExport'; path: string };
-    const realCaptureOp = async (p: RealCaptureOp): Promise<unknown> => {
-      // MOMOTOMBO_UITEST_ONLY=export: the interface test runs only the export steps (CI's extra runs).
-      // MOMOTOMBO_TEST_EXPECT_ROUTE: the export route this machine must pick (webcodecs | mf | webm-fallback).
-      if (p.op === 'env') {
-        return {
-          realCapture: process.env.MOMOTOMBO_TEST_REAL_CAPTURE === '1',
-          signals: !!signalDir,
-          only: process.env.MOMOTOMBO_UITEST_ONLY ?? null,
-          expectRoute: process.env.MOMOTOMBO_TEST_EXPECT_ROUTE ?? null,
-        };
-      }
-      if (p.op === 'signal') {
-        if (!signalDir) return false;
-        await writeFile(join(signalDir, signalName(p.name)), `${Date.now()}\n`);
-        return true;
-      }
-      // readExport: the bytes of an exported file the media protocol does not serve (one written to the
-      // folder picked with "Cambiar…", outside the project), so the test can decode a frame of it.
-      // Limited to the test's temporary folders, like the other test file access (testPath).
-      if (p.op === 'readExport') return new Uint8Array(await readFile(testPath(p)));
-      if (p.op === 'readSignal') return signalDir ? readFile(join(signalDir, signalName(p.name)), 'utf8').catch(() => null) : null;
-      if (p.op !== 'keep') throw new Error('unknown op');
-      // keep: copies a file of a (temporary) project next to the screenshots, for CI artifacts.
-      await mkdir(shotsDir, { recursive: true });
-      const dest = join(shotsDir, basename(p.as.replace(/[^\w.-]/g, '')));
-      await copyFile(store.resolve(p.projectId, p.path), dest);
-      return dest;
-    };
-    // CPU seconds used so far by every process of the app (main, GPU, renderers, utilities).
-    handleSmoke('smoke:cpu', (): CpuSample => {
-      const byType: Record<string, number> = {};
-      for (const m of app.getAppMetrics()) byType[m.type] = (byType[m.type] ?? 0) + (m.cpu.cumulativeCPUUsage ?? 0);
-      return { atMs: performance.now(), seconds: Object.values(byType).reduce((a, b) => a + b, 0), byType };
-    });
-    // A picture of the window: a name, or { name, width } to scale it down (README screenshots).
-    handleSmoke('smoke:shot', async (_e, p: string | { name: string; width?: number }) => {
-      if (!mainWindow) return null;
-      const name = typeof p === 'string' ? p : p.name;
-      const width = typeof p === 'string' ? undefined : p.width;
-      let img = await mainWindow.webContents.capturePage();
-      if (width && img.getSize().width > width) img = img.resize({ width, quality: 'best' });
-      await mkdir(shotsDir, { recursive: true });
-      const file = join(shotsDir, `${name.replace(/[^a-z0-9-]/gi, '')}.png`);
-      await writeFile(file, img.toPNG());
-      return { file, width: img.getSize().width, height: img.getSize().height };
-    });
-    // README pictures (pnpm docshots) made in the renderer, such as the demo GIF: saved next to
-    // the window pictures. Fixed extensions and a plain name only.
-    handleSmoke('smoke:saveShot', async (_e, p: { name: string; ext: 'gif' | 'png'; data: Uint8Array }) => {
-      if (p.ext !== 'gif' && p.ext !== 'png') throw new Error('unsupported picture type');
-      await mkdir(shotsDir, { recursive: true });
-      const file = join(shotsDir, `${p.name.replace(/[^a-z0-9-]/gi, '')}.${p.ext}`);
-      await writeFile(file, p.data);
-      return { file, bytes: p.data.length };
-    });
-    // pnpm docshots only: the default export folder becomes "~/Movies/Momotombo" inside the
-    // stand-in home folder run-suite.mjs gives the app (HOME = MOMOTOMBO_DOCS_HOME, a temporary
-    // folder), so the export window shows a short, neutral place and no real path.
-    handleSmoke('smoke:docsExportFolder', async () => {
-      const home = process.env.MOMOTOMBO_DOCS_HOME;
-      if (SUITE !== 'docs' || !home || homedir() !== home) return null;
-      const dir = join(home, 'Movies', 'Momotombo');
-      await mkdir(dir, { recursive: true });
-      await setLastExportFolder(dir);
-      return displayFolder(dir);
-    });
-  }
-
-  // Smoke test report from the renderer. --smoke-report <file> also writes it to a file, for
-  // systems where the app's standard output is hard to read (a Windows GUI executable).
-  handleSmoke('smoke:report', async (_e, report: unknown) => {
-    if (!SMOKE) return;
-    process.stdout.write(`SMOKE_REPORT ${JSON.stringify(report)}\n`);
-    const reportFile = argAfter('--smoke-report');
-    if (reportFile)
-      await writeFile(reportFile, `${JSON.stringify(report, null, 1)}\n`).catch((e: Error) =>
-        process.stderr.write(`Could not write the smoke report: ${e.message}\n`),
-      );
-    const ok = typeof report === 'object' && report !== null && (report as { ok?: unknown }).ok === true;
-    setTimeout(() => app.exit(ok ? 0 : 1), 100);
-  });
 }
 
 // ─── Tray and shortcuts while recording ───────────────────────────────────────
@@ -865,18 +618,6 @@ async function boot(): Promise<void> {
   drainExportRequests?.();
   // Recordings left behind by a recorder or app that stopped mid-recording.
   if (!SMOKE) void capture.recoverAbandoned().catch((e) => process.stderr.write(`Recovery scan failed: ${String(e)}\n`));
-  if (SMOKE) {
-    // MOMOTOMBO_TEST_TIMEOUT_MIN: slower machines (a CI runner without a graphics card exports at a few
-    // frames per second) get more time; the default fits a desktop.
-    const minutes = Number(process.env.MOMOTOMBO_TEST_TIMEOUT_MIN);
-    setTimeout(
-      () => {
-        process.stdout.write('SMOKE_REPORT {"ok":false,"error":"timeout"}\n');
-        app.exit(2);
-      },
-      minutes > 0 ? minutes * 60_000 : SUITE === 'smoke' ? 240_000 : 420_000,
-    );
-  }
 }
 
 app.on('second-instance', (_event, argv) => {
@@ -924,10 +665,8 @@ let exportsCancelled = false;
 app.on('will-quit', (e) => {
   globalShortcut.unregisterAll();
   failCliJobNow?.('Momotombo Record quit during the export.');
-  if (exportsCancelled || exportsWriter.pending + mfExports.pending === 0) return;
+  if (exportsCancelled || runningExports.count === 0) return;
   e.preventDefault();
   exportsCancelled = true;
-  void Promise.allSettled([exportsWriter.cancelAll(), mfExports.cancelAll()]).finally(() => app.quit());
+  void runningExports.cancelAll().finally(() => app.quit());
 });
-
-export { hudWindow };

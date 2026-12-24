@@ -14,44 +14,44 @@ import { secondsToTicks, ticksToSeconds } from '@momotombo/timing';
 import { safeJoin } from '../main/fsutil';
 import type { Op } from './ops';
 
-export const SILENCE_BELOW_LOUDNESS_DB = 18;
-export const SILENCE_ABOVE_NOISE_DB = 10;
-export const SILENCE_THRESHOLD_MAX_DB = -35;
+const SILENCE_BELOW_LOUDNESS_DB = 18;
+const SILENCE_ABOVE_NOISE_DB = 10;
+const SILENCE_THRESHOLD_MAX_DB = -35;
 export const SILENCE_MIN_SECONDS = 0.6;
-export const SILENCE_MERGE_GAP_SECONDS = 0.2;
-export const BLACK_MIN_SECONDS = 0.5;
-export const BLACK_PIXEL_THRESHOLD = 0.1;
-export const FREEZE_NOISE_DB = -60;
-export const FREEZE_MIN_SECONDS = 2;
-export const BRIGHTNESS_SAMPLE_FPS = 1;
-export const ANALYSIS_WIDTH = 960;
-export const CURSOR_IDLE_SECONDS = 3;
-export const DEAD_TIME_CUT_SECONDS = 2;
-export const CUT_PADDING_SECONDS = 0.25;
-export const DEAD_TIME_WARNING_SECONDS = 8;
-export const DEAD_TIME_WARNING_SHARE = 0.15;
-export const TARGET_LUFS = -16;
-export const MAX_TRUE_PEAK_DBTP = -1;
-export const VOICE_HIGHPASS_HZ = 80;
-export const LEVEL_CHANGE_MIN_DB = 1;
-export const EBUR128_SILENT_LUFS = -70;
-export const MIC_SILENT_SHARE = 0.95;
-export const MIC_QUIET_LUFS = -30;
-export const MIC_NO_VOICE_MARGIN_DB = 6;
-export const MIC_MIN_SNR_DB = 20;
-export const MIC_NOISY_SNR_DB = 30;
-export const CLIP_SAMPLE_PEAK_DBFS = -0.1;
-export const CLIP_HOT_LUFS = -14;
-export const CAMERA_DARK_YAVG = 60;
-export const MIN_SCREEN_HEIGHT = 1080;
-export const MIN_FPS = 24;
-export const DURATION_MISMATCH_SECONDS = 0.5;
-export const SCREEN_STATIC_SECONDS = 10;
-export const MAX_PARALLEL_PASSES = 4;
-export const PROBE_TIMEOUT_SECONDS = 30;
-export const PASS_TIMEOUT_BASE_SECONDS = 60;
-export const PASS_TIMEOUT_PER_MEDIA_SECOND = 1;
-export const MAX_TOOL_STDOUT_BYTES = 4 * 1024 * 1024;
+const SILENCE_MERGE_GAP_SECONDS = 0.2;
+const BLACK_MIN_SECONDS = 0.5;
+const BLACK_PIXEL_THRESHOLD = 0.1;
+const FREEZE_NOISE_DB = -60;
+const FREEZE_MIN_SECONDS = 2;
+const BRIGHTNESS_SAMPLE_FPS = 1;
+const ANALYSIS_WIDTH = 960;
+const CURSOR_IDLE_SECONDS = 3;
+const DEAD_TIME_CUT_SECONDS = 2;
+const CUT_PADDING_SECONDS = 0.25;
+const DEAD_TIME_WARNING_SECONDS = 8;
+const DEAD_TIME_WARNING_SHARE = 0.15;
+const TARGET_LUFS = -16;
+const MAX_TRUE_PEAK_DBTP = -1;
+const VOICE_HIGHPASS_HZ = 80;
+const LEVEL_CHANGE_MIN_DB = 1;
+const EBUR128_SILENT_LUFS = -70;
+const MIC_SILENT_SHARE = 0.95;
+const MIC_QUIET_LUFS = -30;
+const MIC_NO_VOICE_MARGIN_DB = 6;
+const MIC_MIN_SNR_DB = 20;
+const MIC_NOISY_SNR_DB = 30;
+const CLIP_SAMPLE_PEAK_DBFS = -0.1;
+const CLIP_HOT_LUFS = -14;
+const CAMERA_DARK_YAVG = 60;
+const MIN_SCREEN_HEIGHT = 1080;
+const MIN_FPS = 24;
+const DURATION_MISMATCH_SECONDS = 0.5;
+const SCREEN_STATIC_SECONDS = 10;
+const MAX_PARALLEL_PASSES = 4;
+const PROBE_TIMEOUT_SECONDS = 30;
+const PASS_TIMEOUT_BASE_SECONDS = 60;
+const PASS_TIMEOUT_PER_MEDIA_SECOND = 1;
+const MAX_TOOL_STDOUT_BYTES = 4 * 1024 * 1024;
 
 const THRESHOLDS = {
   silenceBelowLoudnessDb: SILENCE_BELOW_LOUDNESS_DB,
@@ -174,13 +174,13 @@ export interface CursorStats {
   idle: Range[];
   idleSeconds: number;
 }
-export interface DeadTime {
+interface DeadTime {
   ranges: (Range & { timeline: Range[] })[];
   totalSeconds: number;
 }
 
 export type Track = SourceKind | 'cursor';
-export interface Problem {
+interface Problem {
   track: Track;
   problem: 'missing' | 'outside' | 'unreadable' | 'analysis-failed';
   file: string;
@@ -302,11 +302,6 @@ export function audioStats(level: Loudness, thresholdDb: number, silences: Range
     silenceShare: durationSeconds > 0 ? round(Math.min(1, total(silences) / durationSeconds)) : 0,
     silences,
   };
-}
-
-export function parseAudioLog(stderr: string, durationSeconds: number): AudioStats {
-  const level = parseLoudnessLog(stderr);
-  return audioStats(level, SILENCE_THRESHOLD_MAX_DB, parseSilenceLog(stderr, durationSeconds), durationSeconds);
 }
 
 export function parseVideoLog(stderr: string, durationSeconds: number): VideoStats {

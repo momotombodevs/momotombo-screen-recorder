@@ -183,8 +183,6 @@ export function addRecording(project: Project, recording: Recording): Project {
   };
 }
 
-export const DEFAULT_PRIVACY_DURATION = secondsToTicks(3);
-
 export function defaultPrivacyLook(): Pick<PrivacyItem, 'keyframes' | 'effect' | 'cornerRadius' | 'padFrames'> {
   return { keyframes: [], effect: { kind: 'frosted' }, cornerRadius: 0.12, padFrames: 2 };
 }

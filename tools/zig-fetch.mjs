@@ -19,7 +19,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const ZIG_VERSION = '0.17.0';
+const ZIG_VERSION = '0.17.0';
 /** From https://ziglang.org/download/index.json, "0.17.0" (date 2026-10-01). */
 const RELEASES = {
   'win32-x64': { file: 'zig-x86_64-windows-0.17.0.zip', sha256: 'b5663f69581dcf391293fbf16c06cb80d81d806545ce618b4d0bab7f0eb8c428', size: 100268137 },

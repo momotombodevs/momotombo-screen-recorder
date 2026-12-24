@@ -86,7 +86,7 @@ export function shippedPackages(root = ROOT) {
  * `distDir` points at another platform's unpacked Electron (its LICENSE and
  * LICENSES.chromium.html differ per platform); by default the installed one is used.
  */
-export function electronRuntime(root = ROOT, distDir = null) {
+function electronRuntime(root = ROOT, distDir = null) {
   const dir = resolvePackage(join(root, 'apps', 'desktop'), 'electron');
   if (!dir) throw new Error('electron package not found');
   const pj = readJson(join(dir, 'package.json'));
@@ -134,7 +134,7 @@ export function supplementNotices(root = ROOT, platform = null) {
     }));
 }
 
-export function codecNotes(root = ROOT) {
+function codecNotes(root = ROOT) {
   return readJson(join(root, 'tools', 'codec-notes.json')).rows;
 }
 

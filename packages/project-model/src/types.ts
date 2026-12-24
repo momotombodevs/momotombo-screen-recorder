@@ -36,7 +36,7 @@ export interface MediaSource {
 }
 
 /** 'import': a video added from the computer rather than recorded in the app. */
-export type CaptureBackendId = 'native-macos' | 'native-windows' | 'web' | 'import';
+type CaptureBackendId = 'native-macos' | 'native-windows' | 'web' | 'import';
 
 export interface CaptureInfo {
   backend: CaptureBackendId;
@@ -132,19 +132,19 @@ export interface CameraLayout {
 
 export interface CameraLayoutItem extends ItemBase {
   type: 'camera';
-  /** 1. konum: the camera's look in the first part of the range. */
+  /** first position: the camera's look in the first part of the range. */
   layout: CameraLayout;
-  /** How the camera eases into the 1. konum, and later into the 2. konum. */
+  /** How the camera eases into the first position, and later into the second position. */
   enter: Transition;
-  /** 2. konum: where the camera moves at `split` (shape and style stay those of the 1. konum). Unset until picked. */
+  /** second position: where the camera moves at `split` (shape and style stay those of the first position). Unset until picked. */
   second?: { position: Vec2; size: number };
-  /** When the camera heads for the 2. konum, as a fraction of the range (default 0.5). */
+  /** When the camera heads for the second position, as a fraction of the range (default 0.5). */
   split?: number;
 }
 
 export type PrivacyEffect = { kind: 'solid'; color: Hex } | { kind: 'frosted' } | { kind: 'blur'; strength: number } | { kind: 'pixelate'; block: number };
 
-export interface PrivacyKeyframe {
+interface PrivacyKeyframe {
   t: Ticks;
   region: Rect;
 }
@@ -347,7 +347,7 @@ export interface ClickEvent {
   kind: 'down' | 'up';
 }
 
-export interface ScrollEvent {
+interface ScrollEvent {
   t: Ticks;
   x: number;
   y: number;

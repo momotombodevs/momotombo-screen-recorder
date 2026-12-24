@@ -38,7 +38,7 @@ export interface ScreenLayer {
   zoom: number;
 }
 
-export interface CameraLayer {
+interface CameraLayer {
   mediaTime: Ticks;
   rect: Rect;
   radius: number;
@@ -52,7 +52,7 @@ export interface CameraLayer {
   opacity: number;
 }
 
-export interface CursorLayer {
+interface CursorLayer {
   /** Normalized source position. */
   position: Vec2;
   scale: number;
@@ -177,7 +177,7 @@ export interface ViewState {
 const FULL: ViewState = { cx: 0.5, cy: 0.5, z: 1 };
 const ADJACENT = TICKS_PER_SECOND / 20; // items closer than 50 ms are chained (pan, no zoom-out)
 
-export function clampView(v: ViewState, baseW: number, baseH: number): ViewState {
+function clampView(v: ViewState, baseW: number, baseH: number): ViewState {
   const z = Math.max(1, v.z);
   const hw = baseW / (2 * z);
   const hh = baseH / (2 * z);
@@ -386,16 +386,16 @@ function mixCamera(a: ResolvedCamera, b: ResolvedCamera, u: number): ResolvedCam
   };
 }
 
-/** Default moment of the move to the 2. konum: the middle of the range. */
+/** Default moment of the move to the second position: the middle of the range. */
 export const DEFAULT_CAMERA_SPLIT = 0.5;
 
-/** Source time at which a camera move heads for its 2. konum. */
+/** Source time at which a camera move heads for its second position. */
 export function cameraSplitTime(item: Pick<CameraLayoutItem, 'start' | 'end' | 'split'>): Ticks {
   const f = Math.min(0.9, Math.max(0.1, item.split ?? DEFAULT_CAMERA_SPLIT));
   return Math.round(item.start + (item.end - item.start) * f);
 }
 
-/** Full layout of a move's 2. konum, or null while it has not been picked. */
+/** Full layout of a move's second position, or null while it has not been picked. */
 export function cameraSecondLayout(item: CameraLayoutItem): CameraLayout | null {
   return item.second ? { ...item.layout, position: item.second.position, size: item.second.size } : null;
 }
@@ -450,7 +450,7 @@ export function cameraAt(items: CameraLayoutItem[], s: Ticks, base: CameraLayout
   const prev = k > 0 && item.start <= items[k - 1]!.end + ADJACENT ? items[k - 1]! : null;
   const from = resolve(prev ? cameraEndLayout(prev) : base);
   const to = resolve(item.layout);
-  // Second part: from the 1. konum to the 2. konum, starting at the split.
+  // Second part: from the first position to the second position, starting at the split.
   const second = cameraSecondLayout(item);
   const split = second ? cameraSplitTime(item) : item.end;
   if (second && s >= split) {

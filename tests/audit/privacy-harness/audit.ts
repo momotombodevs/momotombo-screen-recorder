@@ -223,7 +223,7 @@ function privacyTests() {
   {
     let p = base({ kind: 'solid', color: '#000000' }, 0);
     const base0 = p.style.camera;
-    // The camera's path crosses the area (1 → centre → top-left); its 2. konum is away from the secret.
+    // The camera's path crosses the area (1 → centre → top-left); its second position is away from the secret.
     p = addCameraLayout(p, {
       recordingId: 'rec_a',
       start: sec(1.5),

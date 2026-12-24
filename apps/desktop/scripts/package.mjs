@@ -43,7 +43,7 @@ const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 ? process.argv[i + 1] : fallback;
 };
-// The released distribution is A (since 2026-11-13, docs/denetim/2026-11-13-mp4-h264-karari.md):
+// The released distribution is A (since 2026-11-13):
 // MP4 (H.264 + AAC) and WebM (VP9 + Opus) export, and the macOS recorder (ScreenCaptureKit; it writes
 // H.264 with VideoToolbox). The released profile carries the plain identifier dev.momotombo.recorder, which
 // users' macOS permissions belong to; the other profiles get a suffix (bundleIdFor).
@@ -68,7 +68,11 @@ const pkg = JSON.parse(readFileSync(join(appDir, 'package.json'), 'utf8'));
 const COPYRIGHT = `Copyright © 2026 ${pkg.author}`;
 const out = join(appDir, 'out', profile, `${platform}-${arch}`);
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...opts });
-/** Copies native/<dir>/bin/<name> into the package's resources/bin, building it first if missing. */
+/**
+ * Copies native/<dir>/bin/<name> into the package's resources/bin, building it first if missing.
+ * The macOS helpers are universal binaries (one build serves both architectures); a package gets only
+ * its own architecture's half, which keeps its signature.
+ */
 function shipHelper(dir, name) {
   const built = join(root, 'native', dir, 'bin', name);
   if (!existsSync(built)) {
@@ -76,7 +80,13 @@ function shipHelper(dir, name) {
     else sh('bash', [join(root, 'native', dir, 'build.sh')]);
   }
   mkdirSync(join(resources, 'bin'), { recursive: true });
-  cpSync(built, join(resources, 'bin', name));
+  const shipped = join(resources, 'bin', name);
+  if (platform !== 'darwin') return cpSync(built, shipped);
+  const slice = arch === 'x64' ? 'x86_64' : arch;
+  const archs = execFileSync('lipo', ['-archs', built], { encoding: 'utf8' }).trim().split(/\s+/);
+  if (!archs.includes(slice)) throw new Error(`${name} has no ${arch} slice (${archs.join(', ')}): native/${dir}/build.sh`);
+  if (archs.length > 1) sh('lipo', [built, '-thin', slice, '-output', shipped]);
+  else cpSync(built, shipped);
 }
 
 // 1) Build the app for this profile (renderer, main, dist/licenses).
@@ -175,22 +185,14 @@ if (platform === 'darwin') {
   }
   set('NSCameraUseContinuityCameraDeviceType', 'bool', 'true');
   // The macOS recorder (H.264 with VideoToolbox) ships only in A; B and VP8 record through Chromium.
-  // It is a universal binary (arm64 + x86_64, native/recorder-macos/build.sh), so one build serves
-  // both package architectures; the check below refuses a binary without this package's.
-  if (profile === 'mp4') {
-    shipHelper('recorder-macos', 'momotombo-recorder');
-    const archs = execFileSync('lipo', ['-archs', join(resources, 'bin', 'momotombo-recorder')], { encoding: 'utf8' })
-      .trim()
-      .split(/\s+/);
-    if (!archs.includes(arch === 'x64' ? 'x86_64' : arch))
-      throw new Error(`The recorder helper has no ${arch} slice (${archs.join(', ')}): native/recorder-macos/build.sh`);
-  }
+  if (profile === 'mp4') shipHelper('recorder-macos', 'momotombo-recorder');
   // The pointer helper (mouse buttons and scrolling only; AppKit, no codecs) ships in every
   // macOS profile: the Chromium recording path cannot see clicks on its own.
   // The sound helper (AVFoundation decode → Opus; no video codecs) gives imported MP4/MOV videos
   // their AAC sound, which the codec-free libffmpeg cannot decode.
   shipHelper('input-macos', 'momotombo-input');
   shipHelper('audio-macos', 'momotombo-audio');
+  keepLanguages([resources, join(bundle, 'Contents', 'Frameworks', 'Electron Framework.framework', 'Versions', 'A', 'Resources')]);
 } else {
   renameSync(join(out, 'electron.exe'), join(out, 'Momotombo Record.exe'));
   // Properties › Details of the executable: Momotombo and its developer instead of Electron's details.
@@ -250,8 +252,9 @@ const electronDist = out; // the zip's root: LICENSE, LICENSES.chromium.html, ve
 const versionFile = join(electronDist, 'version');
 if (!existsSync(versionFile) || readFileSync(versionFile, 'utf8').trim() !== ELECTRON_VERSION) throw new Error('The Electron zip is not the expected version');
 const { problems } = writeDist(join(app, 'dist'), root, { electronDist, profile, platform });
-// The same files inside the bundle's resources, so a copy of the app alone still carries them.
-cpSync(join(app, 'dist', 'licenses'), join(resources, 'licenses'), { recursive: true });
+// One copy, in the bundle's resources (the Chromium notices alone are 20 MB): the Licenses screen
+// (src/main/main.ts), the audit and release-assets.mjs all read it there.
+renameSync(join(app, 'dist', 'licenses'), join(resources, 'licenses'));
 // Windows: the user terms for Microsoft's d3dcompiler_47.dll, shown on first start (windows-terms.ts).
 if (platform === 'win32')
   cpSync(join(root, 'tools', 'notices-supplement', 'MICROSOFT-D3DCOMPILER-TERMS.txt'), join(resources, 'licenses', 'MICROSOFT-D3DCOMPILER-TERMS.txt'));
@@ -334,6 +337,18 @@ function findZig() {
     if (existsSync(p)) return p;
   }
   return 'zig';
+}
+
+/**
+ * Removes Chromium's translations for languages the app does not have (about 48 MB). They are only
+ * Chromium's own texts, such as form validation messages; the app's texts are in src/shared/i18n.ts.
+ * Both folders must keep the same languages: macOS picks the app's language from the empty .lproj
+ * folders in Contents/Resources, and Chromium then loads that language's file from the framework.
+ */
+function keepLanguages(folders) {
+  const kept = /^(en|en_GB|es|es_419)(_(FEMININE|MASCULINE|NEUTER))?\.lproj$/;
+  for (const folder of folders)
+    for (const name of readdirSync(folder)) if (name.endsWith('.lproj') && !kept.test(name)) rmSync(join(folder, name), { recursive: true });
 }
 
 function bundleIdFor(p) {

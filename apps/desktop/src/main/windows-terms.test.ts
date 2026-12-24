@@ -7,19 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('electron', () => ({ app: {}, dialog: {}, shell: {} }));
 vi.mock('./settings', () => ({ tm: (s: string) => s }));
 
-const {
-  DLL_NAME,
-  DLL_PENDING,
-  TERMS_ID,
-  TERMS_VERSION,
-  activateDll,
-  dllFiles,
-  microsoftDllPresent,
-  recordAcceptance,
-  startupAction,
-  termsAccepted,
-  termsNeeded,
-} = await import('./windows-terms');
+const { DLL_NAME, DLL_PENDING, TERMS_ID, TERMS_VERSION, activateDll, dllFiles, recordAcceptance, startupAction, termsAccepted } =
+  await import('./windows-terms');
 
 const dirs: string[] = [];
 const temp = () => {
@@ -32,13 +21,6 @@ afterEach(() => {
 });
 
 describe('Windows Microsoft terms', () => {
-  it('asks only on Windows, only while the DLL ships, only until accepted', () => {
-    expect(termsNeeded('win32', true, false)).toBe(true);
-    expect(termsNeeded('win32', true, true)).toBe(false);
-    expect(termsNeeded('win32', false, false)).toBe(false);
-    expect(termsNeeded('darwin', true, false)).toBe(false);
-  });
-
   it('remembers acceptance of this version and asks again for a new one', () => {
     const d = temp();
     expect(termsAccepted(d)).toBe(false);
@@ -51,7 +33,7 @@ describe('Windows Microsoft terms', () => {
 
   it('treats a damaged state file as not accepted', () => {
     const d = temp();
-    writeFileSync(join(d, 'third-party-terms.json'), '{bozuk');
+    writeFileSync(join(d, 'third-party-terms.json'), '{broken');
     expect(termsAccepted(d)).toBe(false);
     recordAcceptance(d);
     expect(termsAccepted(d)).toBe(true);
@@ -62,7 +44,6 @@ describe('Windows Microsoft terms', () => {
     const d = temp();
     writeFileSync(join(d, DLL_PENDING), 'dll');
     expect(dllFiles(d)).toEqual({ active: false, pending: true });
-    expect(microsoftDllPresent(d)).toBe(true);
     expect(startupAction('win32', dllFiles(d), false)).toBe('ask');
     expect(startupAction('darwin', dllFiles(d), false)).toBe('none');
     expect(startupAction('win32', { active: false, pending: false }, false)).toBe('none');

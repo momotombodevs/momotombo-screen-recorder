@@ -1,10 +1,10 @@
 import { graphemes, type Rect, type TextAnchor, type TextLayer } from '@momotombo/project-model';
 
-export const TEXT_FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
-export const TEXT_LINE_HEIGHT = 1.2;
+const TEXT_FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
+const TEXT_LINE_HEIGHT = 1.2;
 const LAYOUT_FONT_PX = 100;
 
-export const fontFor = (weight: number, px: number) => `${weight} ${px}px ${TEXT_FONT_STACK}`;
+const fontFor = (weight: number, px: number) => `${weight} ${px}px ${TEXT_FONT_STACK}`;
 
 export interface LineSpan {
   start: number;
@@ -54,7 +54,7 @@ export function revealedLines(text: string, lines: LineSpan[], visibleGraphemes:
   return lines.map((l) => text.slice(l.start, Math.max(l.start, Math.min(l.end, revealed))));
 }
 
-export const MAX_TEXT_PIXELS = 16_000_000;
+const MAX_TEXT_PIXELS = 16_000_000;
 
 export function rasterFit(w: number, h: number, maxSide: number, maxPixels: number): number {
   return Math.min(1, maxSide / w, maxSide / h, Math.sqrt(maxPixels / (w * h)));

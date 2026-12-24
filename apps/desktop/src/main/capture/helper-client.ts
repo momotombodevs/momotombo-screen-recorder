@@ -15,7 +15,7 @@ import type { BackendResult, BackendStartArgs } from './types';
  * While recording, the helper also keeps session.jsonl in the recording folder (see
  * recovery.ts); `<helper> --probe-files <dir>` reports what of each file can be played.
  */
-export interface HelperFile {
+interface HelperFile {
   kind: SourceKind;
   name: string;
   mime: string;

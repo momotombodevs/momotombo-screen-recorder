@@ -22,9 +22,9 @@ const KINDS: readonly SourceKind[] = ['screen', 'camera', 'mic', 'system'];
 const TARGET_KINDS = ['display', 'window', 'region'] as const;
 /** Plain file names only: the log must not point outside its own folder. */
 const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
-export const RECORDING_DIR = /^rec_[A-Za-z0-9-]{8,64}$/;
+const RECORDING_DIR = /^rec_[A-Za-z0-9-]{8,64}$/;
 
-export interface SessionTrack {
+interface SessionTrack {
   kind: SourceKind;
   name: string;
   mime: string;
@@ -260,7 +260,7 @@ export type FolderResult =
 /** A file this recent means a live helper may still be writing (fragments land every 2 s). */
 const ACTIVE_WITHIN_MS = 15_000;
 
-export function pidAlive(pid: number): boolean {
+function pidAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
