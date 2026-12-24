@@ -462,7 +462,8 @@ export async function audit(dir, profile, { probe = false, release = false } = {
   const missing = need.filter((f) => !existsSync(join(lic, f)));
   for (const f of ['LICENSE', 'LICENSES.chromium.html']) if (!existsSync(join(dir, f))) missing.push(`(package root) ${f}`);
   if (missing.length) fails.push(`missing license files: ${missing.join(', ')}`);
-  if (existsSync(join(L.resources, 'app', 'dist', 'licenses'))) fails.push('the license files ship twice (app/dist/licenses): package.mjs keeps them in licenses/');
+  if (existsSync(join(L.resources, 'app', 'dist', 'licenses')))
+    fails.push('the license files ship twice (app/dist/licenses): package.mjs keeps them in licenses/');
   const notices = { missing };
   const chromium = join(lic, 'LICENSES.chromium.html');
   if (existsSync(chromium)) {
