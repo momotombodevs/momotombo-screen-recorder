@@ -3,6 +3,7 @@ import type { RenderPlan, Project } from '@momotombo/project-model';
 import { TICKS_PER_SECOND } from '@momotombo/timing';
 import { t } from '../i18n';
 import { probe } from '../perf-probe';
+import { PICTURE_SLACK } from '../playback/picture-time';
 import { DecodedVideo } from './decoded-video';
 
 const MEDIA_WAIT_MS = 8000;
@@ -50,7 +51,7 @@ export class ExportMedia {
     // The app's own recorder films screens and cameras; an imported video may be see-through.
     const opaque = !!rec && rec.capture.backend !== 'import';
     const read = async (file: string | undefined, at: { mediaTime: number } | null | undefined) =>
-      file && at ? this.frameAt(file, at.mediaTime / TICKS_PER_SECOND, opaque) : null;
+      file && at ? this.frameAt(file, at.mediaTime / TICKS_PER_SECOND + PICTURE_SLACK, opaque) : null;
     const [screen, camera] = await Promise.all([read(rec?.sources.screen?.file, plan.screen), read(rec?.sources.camera?.file, plan.camera)]);
     return { screen: screen?.image, screenSize: screen ?? undefined, camera: camera?.image, cameraSize: camera ?? undefined };
   }

@@ -1,3 +1,4 @@
+import { encoderDelay } from './encoder-delay';
 import { Compositor } from '@momotombo/compositor';
 import { Mp4Writer, WebmWriter, type Mp4VideoConfig, type Sink } from '@momotombo/media-web';
 import { activeVariant, evaluate, sequenceDuration, type ID, type PreparedCursor, type Project } from '@momotombo/project-model';
@@ -680,6 +681,7 @@ export async function runExport(
         sampleRate: SAMPLE_RATE,
         channels: 2,
         description: undefined as Uint8Array | undefined,
+        delay: aConfig.codec === 'opus' ? 0 : await encoderDelay(aConfig),
       }
     : undefined;
   const mp4 =

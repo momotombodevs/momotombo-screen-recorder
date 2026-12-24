@@ -53,6 +53,22 @@ function child(b: Uint8Array, parent: Box, type: string, skip = 0): Box {
 }
 
 describe('MP4 writer', () => {
+  it('tells players to skip the silence an encoder puts before the sound', async () => {
+    const m = memorySink();
+    const w = new Mp4Writer({ audio: { codec: 'mp4a', sampleRate: 48000, channels: 2, delay: 2112 }, sink: m.sink });
+    for (let i = 0; i < 10; i++) await w.addAudio(new Uint8Array(20), (i * 1024 * 1e6) / 48000, (1024 * 1e6) / 48000);
+    await w.finish();
+    const b = m.bytes();
+    const trak = child(
+      b,
+      boxes(b).find((x) => x.type === 'moov')!,
+      'trak',
+    );
+    const elst = child(b, child(b, trak, 'edts'), 'elst');
+    const v = new DataView(b.buffer);
+    expect([v.getUint32(elst.start + 16), v.getInt32(elst.start + 20)]).toEqual([Math.round(((10240 - 2112) * 1000) / 48000), 2112]);
+  });
+
   it('produces a consistent box tree with correct sample offsets', async () => {
     const m = memorySink();
     const w = new Mp4Writer({

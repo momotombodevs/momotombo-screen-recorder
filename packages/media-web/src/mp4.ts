@@ -22,6 +22,8 @@ export interface Mp4AudioConfig {
   channels: number;
   /** AAC: AudioSpecificConfig. Opus: OpusHead (optional). */
   description?: Uint8Array;
+  /** AAC: samples the encoder put before the sound, for players to skip. */
+  delay?: number;
 }
 
 interface Sample {
@@ -128,7 +130,7 @@ export class Mp4Writer {
     const durMs = (t: Track) => {
       const end = t.samples.reduce((m, s) => Math.max(m, s.pts + s.duration), 0);
       const start = t.samples.reduce((m, s) => Math.min(m, s.pts), Infinity);
-      return Math.round(((end - (Number.isFinite(start) ? start : 0)) * 1000) / t.timescale);
+      return Math.round(((end - (Number.isFinite(start) ? start : 0) - this.delayOf(t)) * 1000) / t.timescale);
     };
     const tracks = [this.video, this.audio].filter((t): t is Track => !!t && t.samples.length > 0);
     const movieDuration = Math.max(0, ...tracks.map(durMs));
@@ -144,6 +146,10 @@ export class Mp4Writer {
     return this.pos;
   }
 
+  private delayOf(t: Track): number {
+    return t === this.audio ? (this.opts.audio?.delay ?? 0) : 0;
+  }
+
   private writeTrak(w: ByteWriter, t: Track, durationMs: number): void {
     const isVideo = t === this.video;
     const samples = t.samples;
@@ -155,7 +161,8 @@ export class Mp4Writer {
     const dts = sortedPts.map((p) => p - firstPts - shift);
     const cto = samples.map((s, i) => s.pts - firstPts - dts[i]!);
     const needCtts = cto.some((c) => c !== 0);
-    const trackDuration = Math.round((durationMs * t.timescale) / 1000);
+    const delay = this.delayOf(t);
+    const trackDuration = Math.round((durationMs * t.timescale) / 1000) + delay;
 
     box(w, 'trak', (tr) => {
       fullBox(tr, 'tkhd', 0, 3, (b) => {
@@ -173,10 +180,14 @@ export class Mp4Writer {
         if (isVideo) b.u32(this.opts.video!.width * 65536).u32(this.opts.video!.height * 65536);
         else b.u32(0).u32(0);
       });
-      if (shift > 0) {
+      if (shift + delay > 0) {
         box(tr, 'edts', (e) =>
           fullBox(e, 'elst', 0, 0, (b) => {
-            b.u32(1).u32(durationMs).u32(shift).u16(1).u16(0);
+            b.u32(1)
+              .u32(durationMs)
+              .u32(shift + delay)
+              .u16(1)
+              .u16(0);
           }),
         );
       }
