@@ -56,15 +56,27 @@ enum Transcript {
             guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: tag)) else { continue }
             if !locales.contains(where: { code($0) == code(locale) }) { locales.append(locale) }
         }
-        var best: (Heard, Locale)?
-        for locale in locales {
-            guard let heard = try await listen(url, locale, false), heard.confidence > (best?.0.confidence ?? -1) else { continue }
-            best = (heard, locale)
+        var best: (heard: Heard, locale: Locale)?
+        var missing: [Locale] = []
+        func consider(_ locale: Locale, _ download: Bool) async throws {
+            guard let heard = try await listen(url, locale, download) else { missing.append(locale); return }
+            if heard.confidence > (best?.heard.confidence ?? -1) { best = (heard, locale) }
         }
-        if best == nil, let first = locales.first, let heard = try await listen(url, first, download) { best = (heard, first) }
-        guard let (heard, locale) = best else { return ["issue": locales.isEmpty ? "language" : "model"] }
+        for locale in locales { try await consider(locale, false) }
+        // Words understood badly may be in a language whose model is not here yet.
+        if !missing.isEmpty, (best?.heard.confidence ?? 0) < sureConfidence {
+            guard download else { return ["issue": "model"] }
+            let wanted = missing
+            missing = []
+            for locale in wanted { try await consider(locale, true) }
+        }
+        guard let (heard, locale) = best else { return ["issue": "language"] }
         return ["words": heard.words, "language": code(locale)]
     }
+
+    /// Speech heard in its own language came out at 0.83 or more, in another one at 0.72 or less.
+    @available(macOS 26.0, *)
+    private static let sureConfidence = 0.78
 
     private static func code(_ locale: Locale) -> String { String(locale.identifier.prefix { $0 != "_" && $0 != "-" }) }
 
