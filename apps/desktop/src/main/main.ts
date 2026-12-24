@@ -530,8 +530,9 @@ function registerIpc(): void {
   handle('shell:showItem', ({ path }) => shell.showItemInFolder(path));
   handleNoArgs('settings:get', () => settingsInfo());
 
-  // Third-party licenses, written into dist/licenses by the build (scripts/build-licenses.mjs).
-  const LICENSES = join(__dirname, '..', 'licenses');
+  // Third-party licenses, written by the build (scripts/build-licenses.mjs). A package has them once,
+  // in its resources (scripts/package.mjs).
+  const LICENSES = app.isPackaged ? join(process.resourcesPath, 'licenses') : join(__dirname, '..', 'licenses');
   handleNoArgs('licenses:get', async (): Promise<ThirdPartyInfo> => JSON.parse(await readFile(join(LICENSES, 'third-party.json'), 'utf8')) as ThirdPartyInfo);
   handleNoArgs('licenses:openChromium', async () => {
     const error = await shell.openPath(join(LICENSES, 'LICENSES.chromium.html'));
