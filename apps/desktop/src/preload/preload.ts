@@ -75,6 +75,7 @@ const INVOKE = new Set([
   'media:importVideo',
   'media:pickMusic',
   'media:importMusic',
+  'captions:transcribe',
   'media:discardImport',
 ]);
 

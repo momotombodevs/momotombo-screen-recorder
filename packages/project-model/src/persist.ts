@@ -9,6 +9,7 @@ import {
   validateAudio,
   validateCameraLayouts,
   validateMagnifiers,
+  validateCaptions,
   validateMusic,
   validatePrivacy,
   validateRecordings,
@@ -57,6 +58,8 @@ export function parseProject(json: unknown): Project {
   // Settings missing from the file take the values a new song gets.
   const music = isObj(json.music) ? deepMerge({ ...newMusic({ file: '', mime: '', name: '', duration: 0 }) }, json.music as never) : null;
   validateMusic(music);
+  const captions = json.captions ?? null;
+  validateCaptions(captions);
   const zoomEngine = isObj(json.zoomEngine) ? json.zoomEngine : { sensitivity: 'medium' };
   validateZoomEngine(zoomEngine);
 
@@ -82,6 +85,7 @@ export function parseProject(json: unknown): Project {
     activeVariantId,
     audio,
     music,
+    captions,
     zoomEngine,
   };
 }
@@ -94,6 +98,7 @@ export function validateProject(project: Project): void {
   validateStyle(project.style);
   validateAudio(project.audio);
   validateMusic(project.music);
+  validateCaptions(project.captions);
   validateZoomEngine(project.zoomEngine);
   validateZooms(project.zooms);
   validateCameraLayouts(project.cameraLayouts);

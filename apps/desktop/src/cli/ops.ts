@@ -28,6 +28,7 @@ import {
   renameProject,
   resolveCamera,
   sequenceDuration,
+  timelineToSource,
   setActiveVariant,
   setAudio,
   setCameraMovePosition,
@@ -52,7 +53,17 @@ import {
   TEXT_PRESETS,
   TEXT_PRESET_IDS,
   TEXT_WEIGHTS,
+  CAPTION_LIMITS,
   MUSIC_LIMITS,
+  captionLines,
+  captionLook,
+  lineRange,
+  lineText,
+  setCaptionText,
+  setCaptions,
+  updateCaptions,
+  type CaptionWord,
+  type CaptionsPatch,
   setMusic,
   updateMusic,
   type AudioMix,
@@ -195,6 +206,19 @@ export const Op = z.discriminatedUnion('op', [
     duck: z.strictObject({ enabled: z.boolean().optional(), amountDb: between(MUSIC_LIMITS.duckDb).optional() }).optional(),
   }),
   z.strictObject({ op: z.literal('removeMusic') }),
+  z.strictObject({
+    op: z.literal('setCaptions'),
+    words: z
+      .array(z.strictObject({ text: z.string().min(1).max(CAPTION_LIMITS.wordLength), start: Seconds, end: Seconds }))
+      .min(1)
+      .optional(),
+    language: z.string().min(2).max(35).optional(),
+    highlight: Hex.nullable().optional(),
+    wordsPerLine: z.number().int().min(CAPTION_LIMITS.wordsPerLine.min).max(CAPTION_LIMITS.wordsPerLine.max).optional(),
+    look: TextPatch.omit({ text: true, enter: true, exit: true }).optional(),
+  }),
+  z.strictObject({ op: z.literal('setCaptionText'), id: Id, text: z.string().max(TL.length) }),
+  z.strictObject({ op: z.literal('removeCaptions') }),
   z.strictObject({
     op: z.literal('setCamera'),
     corner: z.enum(Object.keys(CORNERS) as [Corner, ...Corner[]]),
@@ -592,6 +616,14 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
         throw new OpError(`start is past the end of the song (${seconds(p.music.duration)} s)`);
       return { project: updateMusic(p, { ...rest, ...times }) };
     }
+    case 'setCaptions':
+      return { project: setCaptionsOp(p, op) };
+    case 'setCaptionText': {
+      if (!p.captions?.lines.some((l) => l.id === op.id)) throw new OpError(`no caption with id ${op.id}`);
+      return { project: setCaptionText(p, op.id, op.text) };
+    }
+    case 'removeCaptions':
+      return { project: p.captions ? setCaptions(p, null) : p };
     case 'removeMusic':
       return { project: p.music ? setMusic(p, null) : p };
     case 'setCamera':
@@ -619,6 +651,49 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
 }
 
 const seconds = (t: Ticks) => Math.round(ticksToSeconds(t) * 1000) / 1000;
+
+/** Words come in timeline seconds and are kept in the recording that is there. */
+function setCaptionsOp(p: Project, { words, language, look, highlight, wordsPerLine }: Extract<Op, { op: 'setCaptions' }>): Project {
+  let next = p;
+  if (words) {
+    const base = p.captions ?? { ...captionLook(activeVariant(p)), language: 'es' };
+    const heard = new Map<string, CaptionWord[]>();
+    for (const w of words) {
+      if (w.end <= w.start) throw new OpError(`the word "${w.text}" ends before it starts`);
+      const at = secondsToTicks(w.start) < sequenceDuration(p) ? timelineToSource(p, secondsToTicks(w.start)) : null;
+      if (!at) throw new OpError(`the word "${w.text}" is past the end of the video`);
+      heard.set(at.recordingId, [
+        ...(heard.get(at.recordingId) ?? []),
+        { text: w.text, start: at.sourceTime, end: at.sourceTime + secondsToTicks(w.end) - secondsToTicks(w.start) },
+      ]);
+    }
+    const lines = [...heard].flatMap(([id, list]) => captionLines(id, list, wordsPerLine ?? base.wordsPerLine));
+    if (lines.length === 0) throw new OpError('no words to show');
+    next = setCaptions(p, { ...base, lines, ...(language ? { language } : {}) });
+  }
+  if (!next.captions) throw new OpError('the project has no captions; create them first: momotombo-edit captions <project>, or give the words');
+  for (const key of Object.keys(OPTIONAL_LOOK) as (keyof typeof OPTIONAL_LOOK)[])
+    if (look?.[key] && !next.captions.look[key] && !OPTIONAL_LOOK[key].safeParse(look[key]).success)
+      throw new OpError(`look.${key} is not set yet; give all of ${Object.keys(OPTIONAL_LOOK[key].shape).join(', ')}`);
+  return updateCaptions(next, { look: look as CaptionsPatch['look'], highlight, wordsPerLine });
+}
+
+export function describeCaptions(p: Project) {
+  if (!p.captions) return null;
+  const { lines, ...rest } = p.captions;
+  const placements = layoutSegments(p);
+  return {
+    ...rest,
+    lines: lines.map((l) => ({
+      id: l.id,
+      text: lineText(l),
+      shown: itemTimelineRanges(p, { recordingId: l.recordingId, ...lineRange(lines, l) }, placements).map((r) => ({
+        start: seconds(r.start),
+        end: seconds(r.end),
+      })),
+    })),
+  };
+}
 
 export const describeMusic = (m: MusicTrack | null) =>
   m && { ...m, duration: seconds(m.duration), start: seconds(m.start), fadeIn: seconds(m.fadeIn), fadeOut: seconds(m.fadeOut) };
@@ -788,6 +863,7 @@ export function describeProject(project: Project) {
     style: project.style,
     audio: project.audio,
     music: describeMusic(project.music),
+    captions: describeCaptions(project),
     zoomEngine: project.zoomEngine,
   };
 }

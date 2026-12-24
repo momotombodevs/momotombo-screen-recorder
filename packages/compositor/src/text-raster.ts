@@ -199,6 +199,21 @@ export function rasterizeText(layer: TextLayer, maxSide: number): TextRaster {
     applyShadow(!bg && !layer.stroke);
     ctx.fillStyle = layer.color;
     ctx.fillText(shown, x, y);
+    const mark = layer.highlight;
+    const from = mark ? Math.max(mark.start, spans[i]!.start) : 0;
+    const to = mark ? Math.min(mark.end, spans[i]!.start + shown.length) : 0;
+    if (!mark || to <= from) return;
+    // The same line again, seen only where the word is: its letters fall exactly on the ones below.
+    const before = m.measureText(layer.text.slice(spans[i]!.start, from)).width;
+    const through = m.measureText(layer.text.slice(spans[i]!.start, to)).width;
+    ctx.save();
+    applyShadow(false);
+    ctx.beginPath();
+    ctx.rect(x + before - em * 0.06, y - lineH, through - before + em * 0.12, lineH * 2);
+    ctx.clip();
+    ctx.fillStyle = mark.color;
+    ctx.fillText(shown, x, y);
+    ctx.restore();
   });
   return { image, boxInImage: { x: margin * fit, y: margin * fit, w: boxW * fit, h: boxH * fit }, pixelScale: fit };
 }
@@ -215,6 +230,7 @@ export function rasterKey(l: TextLayer): string {
   return [
     l.text,
     l.visibleGraphemes,
+    l.highlight ? `${l.highlight.start}-${l.highlight.end}/${l.highlight.color}` : '',
     l.align,
     l.fontSize,
     l.fontWeight,

@@ -49,6 +49,9 @@
 .tl-seg-system {
   --c: var(--track-audio-rgb);
 }
+.tl-caption {
+  --c: var(--track-caption-rgb);
+}
 .tl-seg-music {
   --c: var(--track-music-rgb);
   cursor: pointer;
@@ -333,7 +336,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tl-add-music {
+.tl-add-lane {
   position: absolute;
   inset: 2px auto 2px 0;
   display: inline-flex;
@@ -346,7 +349,7 @@
   color: var(--text-2);
   font-size: var(--fs-11);
 }
-.tl-add-music:hover:not(:disabled) {
+.tl-add-lane:hover:not(:disabled) {
   background: var(--surface-3);
 }
 

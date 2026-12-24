@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds the Momotombo audio helper as a universal binary (arm64 + x86_64). Foundation, AVFoundation
-# and CoreMedia only; the AAC → Opus extraction code is shared with the recording helper.
+# Builds the Momotombo audio helper as a universal binary (arm64 + x86_64). Foundation, AVFoundation,
+# CoreMedia and Speech only; the AAC → Opus extraction code is shared with the recording helper.
 # Output: bin/momotombo-audio (ad-hoc signed).
 set -eu
 cd "$(dirname "$0")"
@@ -9,13 +9,13 @@ OUT=bin
 WORK=.build/swiftc
 mkdir -p "$OUT" "$WORK"
 SDK=$(xcrun --show-sdk-path)
-SOURCES="Sources/main.swift Sources/Support.swift ../recorder-macos/Sources/MomotomboRecorder/AudioExtract.swift"
+SOURCES="Sources/main.swift Sources/Support.swift Sources/Transcript.swift ../recorder-macos/Sources/MomotomboRecorder/AudioExtract.swift"
 for ARCH in arm64 x86_64; do
   # shellcheck disable=SC2086
   xcrun swiftc -O -whole-module-optimization -swift-version 5 \
     -sdk "$SDK" -target "$ARCH-apple-macos$MIN" \
     -module-name MomotomboAudio \
-    -framework AVFoundation -framework CoreMedia \
+    -framework AVFoundation -framework CoreMedia -framework Speech \
     -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker Info.plist \
     $SOURCES -o "$WORK/momotombo-audio-$ARCH"
 done

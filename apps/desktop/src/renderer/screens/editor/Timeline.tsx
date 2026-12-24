@@ -4,9 +4,11 @@ import {
   cameraSplitTime,
   clampDrag,
   freeWindow,
-  itemTimelineRanges,
   laneRange,
+  itemTimelineRanges,
   layoutSegments,
+  lineRange,
+  lineText,
   sequenceDuration,
   sourceToTimeline,
   splitAt,
@@ -27,6 +29,7 @@ import { Icon, type IconName } from '../../ui/icons';
 import { useEditor, type EditorStore, type SelectionKind } from '../../state/editor-store';
 import { DEFAULT_PRIVACY_REGION, placeRange } from './placement';
 import { placeName } from './camera-names';
+import { createCaptions, spokenRecordings } from './captions';
 import { importMusic, importVideo } from './import-media';
 import { activityBins, niceStep, tickLabel } from './timeline-scale';
 import { t } from '../../i18n';
@@ -39,7 +42,7 @@ import { probe } from '../../perf-probe';
 const LABEL_W = 140;
 /** Height of a lane with nothing in it. It grows when it gets an item or its tool is on. */
 const THIN = 18;
-const ADD_MUSIC_H = 28;
+const ADD_LANE_H = 28;
 /** The button that adds a video after the last clip (.tl-add-clip), and the room on both sides of it. */
 const ADD_W = 124;
 const ADD_GAP = 8;
@@ -124,6 +127,17 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
       setImporting(false);
     }
   };
+  const { captions } = project;
+  const [listening, setListening] = useState(false);
+  const addCaptions = async () => {
+    if (listening) return;
+    setListening(true);
+    try {
+      await createCaptions(store);
+    } finally {
+      setListening(false);
+    }
+  };
   const addMusic = async () => {
     if (importing) return;
     setImporting(true);
@@ -143,6 +157,14 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   // placements, and with them the activity strip, which is costly to rebuild on long recordings.
   const segments = project.sequence.segments;
   const placements = useMemo(() => layoutSegments(project), [segments]); // eslint-disable-line react-hooks/exhaustive-deps
+  const captionBlocks = useMemo(
+    () =>
+      project.captions?.lines.flatMap((line) =>
+        itemTimelineRanges(project, { recordingId: line.recordingId, ...lineRange(project.captions!.lines, line) }, placements).map((r, i) => ({ line, r, i })),
+      ) ?? [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the clips come in through placements
+    [project.captions, placements],
+  );
   const x = (t: Ticks) => (t / TICKS_PER_SECOND) * pps;
 
   useEffect(() => () => cleanupRef.current?.(), []);
@@ -742,6 +764,59 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
             empty: textLayout.flat.length === 0,
             hint: t('Arrastra aquí para añadir un texto'),
           })}
+          {captions
+            ? row(
+                t('Subtítulos'),
+                'text',
+                'tr-caption',
+                TL,
+                <>
+                  {captionBlocks.map(({ line, r, i }) => {
+                    const on = selection?.kind === 'caption' && selection.id === line.id;
+                    return (
+                      <div
+                        key={`${line.id}-${i}`}
+                        className={`tl-item tl-caption${on ? ' is-selected' : ''}`}
+                        style={{ left: x(r.start), width: Math.max(2, x(r.end) - x(r.start)) }}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={t('Subtítulo: {text}', { text: lineText(line) })}
+                        onPointerDown={(e) =>
+                          trackPress(e, undefined, () => {
+                            e.stopPropagation();
+                            store.select({ kind: 'caption', id: line.id });
+                          })
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter' && e.key !== ' ') return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          store.select({ kind: 'caption', id: line.id });
+                        }}
+                      >
+                        <span className="tl-label">{lineText(line)}</span>
+                      </div>
+                    );
+                  })}
+                </>,
+              )
+            : spokenRecordings(project).length > 0 &&
+              row(
+                t('Subtítulos'),
+                'text',
+                'tr-caption',
+                ADD_LANE_H,
+                <button
+                  type="button"
+                  className="tl-add-lane"
+                  disabled={listening}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => void addCaptions()}
+                >
+                  <Icon name="plus" size={12} />
+                  {listening ? t('Escuchando…') : t('Crear subtítulos')}
+                </button>,
+              )}
           {row(t('Zoom'), 'zoom', 'tr-zoom', ZL * zoomLayout.count, itemBlocks('zoom', zoomLayout, ZL), {
             lane: 'zoom',
             empty: zoomLayout.flat.length === 0,
@@ -845,8 +920,8 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
                 t('Música'),
                 'music',
                 'tr-music',
-                ADD_MUSIC_H,
-                <button type="button" className="tl-add-music" disabled={importing} onPointerDown={(e) => e.stopPropagation()} onClick={() => void addMusic()}>
+                ADD_LANE_H,
+                <button type="button" className="tl-add-lane" disabled={importing} onPointerDown={(e) => e.stopPropagation()} onClick={() => void addMusic()}>
                   <Icon name="plus" size={12} />
                   {t('Añadir música')}
                 </button>,

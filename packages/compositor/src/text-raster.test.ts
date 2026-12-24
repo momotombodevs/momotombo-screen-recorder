@@ -73,6 +73,7 @@ describe('rasterFit', () => {
 const layer = (patch: Partial<TextLayer> = {}): TextLayer => ({
   id: 't1',
   text: 'Hola',
+  highlight: null,
   visibleGraphemes: 4,
   position: { x: 10, y: 10 },
   anchor: 'center',

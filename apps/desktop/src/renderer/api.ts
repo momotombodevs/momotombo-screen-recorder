@@ -9,6 +9,7 @@ import type {
   ProjectSummary,
   RecoveryNotice,
   SourceInfo,
+  HeardWord,
   ImportedMusic,
   ImportedVideo,
   PickedFile,
@@ -118,6 +119,7 @@ export const api = {
   importVideo: (id: string, token: string) => call<ImportedVideo>('media:importVideo', { id, token }),
   pickMusic: () => call<PickedFile | null>('media:pickMusic'),
   importMusic: (id: string, token: string) => call<ImportedMusic>('media:importMusic', { id, token }),
+  transcribe: (wav: Uint8Array, language: string) => call<{ words: HeardWord[] } | { issue: string }>('captions:transcribe', { wav, language }),
   discardImport: (id: string, recordingId: string) => call<void>('media:discardImport', { id, recordingId }),
 
   smokeReport: (report: unknown) => call<void>('smoke:report', report),

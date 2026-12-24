@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import {
@@ -14,6 +14,7 @@ import {
   shell,
   Tray,
   type IpcMainInvokeEvent,
+  type MessageBoxOptions,
   type OpenDialogOptions,
   type SaveDialogOptions,
 } from 'electron';
@@ -40,7 +41,7 @@ import { migrateLegacySettings } from './legacy-name';
 import { CaptureManager } from './capture/manager';
 import { runCodecProbe } from './codec-probe';
 import { withImportedSound } from './import-video';
-import { exists } from './fsutil';
+import { exists, removeQuiet } from './fsutil';
 import { allows, authorize, roleOf, type WindowRole } from './ipc-guard';
 import { MfExports } from './mf-export';
 import { displayFolder, ExportTargets, ExportWriter, safeBaseName, uniquePath, writableFolder, writeErrorMessage } from './export-writer';
@@ -62,6 +63,7 @@ import {
 } from './settings';
 import { ProjectStore } from './projects';
 import { helperPath } from './native-helper';
+import { transcribe } from './transcribe';
 import { RunningExports } from './running-exports';
 import { registerSmokeChannels } from './smoke-channels';
 import { createCaptureWindow, createMainWindow, hideHud, hudWindow, showHud } from './windows';
@@ -502,6 +504,26 @@ function registerIpc(): void {
   handleNoArgs('media:pickMusic', (e) => pickFile(e, tm('Añadir música'), tm('Audio'), IMPORT_MUSIC_TYPES));
   handle('media:importVideo', async ({ id, token }) => withImportedSound(store.dirOf(id), await store.importVideo(id, takePicked(token)), helperPath));
   handle('media:importMusic', ({ id, token }) => store.importMusic(id, takePicked(token), helperPath));
+  handle('captions:transcribe', async ({ wav, language }, e) => {
+    const dir = await mkdtemp(join(app.getPath('temp'), 'momotombo-voice-'));
+    try {
+      const file = join(dir, 'voice.wav');
+      await writeFile(file, wav);
+      const heard = await transcribe(file, language, helperPath);
+      if (!('issue' in heard) || heard.issue !== 'model') return heard;
+      const ask: MessageBoxOptions = {
+        message: tm('macOS necesita descargar este idioma para escribir los subtítulos.'),
+        buttons: [tm('Descargar'), tm('Cancelar')],
+        defaultId: 0,
+        cancelId: 1,
+      };
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const { response } = win ? await dialog.showMessageBox(win, ask) : await dialog.showMessageBox(ask);
+      return response === 0 ? await transcribe(file, language, helperPath, true) : heard;
+    } finally {
+      await removeQuiet(dir);
+    }
+  });
   handle('media:discardImport', ({ id, recordingId }) => store.discardImport(id, recordingId));
 }
 

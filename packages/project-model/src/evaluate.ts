@@ -5,6 +5,7 @@ import { MAGNIFIER_LIMITS } from './factory';
 import { clamp01, fitAspect, lerp, lerpRect, logLerp, sourceAspect, type Rect, type Vec2 } from './geometry';
 import { layoutSegments, timelineToSource, type SegmentPlacement } from './mapping';
 import { sortedByStart, sortedByTime } from './sorting';
+import { captionLayer } from './captions';
 import { textLayers, type TextLayer } from './text';
 import type {
   Background,
@@ -632,7 +633,8 @@ export function evaluate(project: Project, t: Ticks, opts: EvaluateOptions = {})
     privacy: [],
     texts: [],
   };
-  const pos = timelineToSource(project, t, opts.placements ?? layoutSegments(project));
+  const placements = opts.placements ?? layoutSegments(project);
+  const pos = timelineToSource(project, t, placements);
   if (!pos) return plan;
   const rec = project.recordings[pos.recordingId];
   if (!rec) return plan;
@@ -640,6 +642,8 @@ export function evaluate(project: Project, t: Ticks, opts: EvaluateOptions = {})
   plan.recordingId = rec.id;
   plan.sourceTime = s;
   plan.texts = textLayers(project, rec.id, s, width, height);
+  const caption = captionLayer(project, rec.id, s, width, height, placements);
+  if (caption) plan.texts.push(caption);
   const cursor = opts.cursors?.[rec.id];
   const styled = resolvedFrameStyle(project, variant);
   // Zero padding means edge to edge: fill the area (cropping a little if the aspect

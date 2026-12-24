@@ -246,3 +246,34 @@ describe('music', () => {
     expect(await readdir(join(dir, 'media'))).toEqual([]);
   });
 });
+
+describe('captions', () => {
+  it('takes words in timeline seconds, corrects, restyles and removes them', async () => {
+    const { json } = await cli(['import', video]);
+    const { id } = json();
+    const apply = async (...list: unknown[]) => {
+      const file = join(home, 'ops.json');
+      await writeFile(file, JSON.stringify(list));
+      return cli(['apply', id, file]);
+    };
+    const captions = async () => (await cli(['describe', id])).json().captions;
+    expect((await apply({ op: 'setCaptions', highlight: null })).err).toContain('no captions');
+    const words = [
+      { text: 'Hola,', start: 1, end: 1.4 },
+      { text: 'mundo.', start: 1.4, end: 2 },
+      { text: 'Adiós', start: 3, end: 3.5 },
+    ];
+    expect((await apply({ op: 'setCaptions', words, look: { fontSize: 0.1 } })).code).toBe(EXIT.ok);
+    const made = await captions();
+    expect(made).toMatchObject({
+      language: 'es',
+      look: { fontSize: 0.1 },
+      lines: [{ text: 'Hola, mundo.', shown: [{ start: 1, end: 2.4 }] }, { text: 'Adiós' }],
+    });
+    expect((await apply({ op: 'setCaptionText', id: made.lines[1].id, text: 'Chao' }, { op: 'setCaptions', highlight: null })).code).toBe(EXIT.ok);
+    expect(await captions()).toMatchObject({ highlight: null, lines: [{}, { text: 'Chao', shown: [{ start: 3 }] }] });
+    expect((await apply({ op: 'setCaptions', words: [{ text: 'tarde', start: 99, end: 100 }] })).code).toBe(EXIT.invalid);
+    expect((await apply({ op: 'removeCaptions' })).code).toBe(EXIT.ok);
+    expect(await captions()).toBeNull();
+  });
+});

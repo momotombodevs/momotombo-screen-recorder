@@ -76,6 +76,8 @@ export const AUDIO_LIMITS = {
   normalize: { targetLufs: { min: -40, max: -5 }, maxBoostDb: 20 },
 } as const;
 
+export const CAPTION_LIMITS = { wordsPerLine: { min: 1, max: 12 }, wordLength: 200 } as const;
+
 /** Allowed ranges of the music settings; validation, the CLI and the sliders share them. */
 export const MUSIC_LIMITS = {
   gain: { min: 0, max: 1.5 },
@@ -182,6 +184,7 @@ export function createProject(name: string, now = new Date()): Project {
     activeVariantId: 'v_16x9',
     audio: defaultAudio(),
     music: null,
+    captions: null,
     zoomEngine: { sensitivity: 'medium' },
   };
 }

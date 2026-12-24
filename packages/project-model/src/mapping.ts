@@ -62,7 +62,7 @@ export function sourceToTimeline(project: Project, recordingId: ID, sourceTime: 
 }
 
 /** Timeline ranges where a source-anchored item is visible (an item can be split by cuts). */
-export function itemTimelineRanges(project: Project, item: ItemBase, placements = layoutSegments(project)): TimeRange[] {
+export function itemTimelineRanges(project: Project, item: Pick<ItemBase, 'recordingId' | 'start' | 'end'>, placements = layoutSegments(project)): TimeRange[] {
   const out: TimeRange[] = [];
   for (const p of placements) {
     const s = p.segment;

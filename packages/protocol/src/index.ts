@@ -218,6 +218,13 @@ export interface ImportedMusic {
   name: string;
 }
 
+/** A word and when it is said, in seconds of the sound it was heard in. */
+export interface HeardWord {
+  text: string;
+  start: number;
+  end: number;
+}
+
 /** Audio files that can be added as music. AAC is converted on the way in (Chromium here does not decode it). */
 export const IMPORT_MUSIC_TYPES: Record<string, string> = {
   '.mp3': 'audio/mpeg',
@@ -379,6 +386,10 @@ export const Schemas = {
   'settings:set': z.object({ language: z.enum(['auto', 'es', 'en']) }),
   'media:importVideo': z.object({ id: ProjectId, token: z.string().regex(/^pick_[a-f0-9]{16}$/) }),
   'media:importMusic': z.object({ id: ProjectId, token: z.string().regex(/^pick_[a-f0-9]{16}$/) }),
+  'captions:transcribe': z.object({
+    wav: z.instanceof(Uint8Array).refine((d) => d.byteLength <= 1024 * 1024 * 1024),
+    language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/),
+  }),
   'media:discardImport': z.object({ id: ProjectId, recordingId: z.string().regex(/^(imp|mus)_[a-f0-9]{12}$/) }),
   'capture:dismissRecovery': z.object({ recordingId: z.string().regex(/^rec_[A-Za-z0-9-]{8,64}$/) }),
 } as const;

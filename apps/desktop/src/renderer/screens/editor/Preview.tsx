@@ -18,6 +18,8 @@ import {
   timelineToSource,
   updateCameraLayout,
   updatePrivacy,
+  lineText,
+  updateCaptions,
   updateText,
   updateVariant,
   updateZoom,
@@ -26,6 +28,7 @@ import {
   type Rect,
   type RenderPlan,
   type Vec2,
+  type Project,
 } from '@momotombo/project-model';
 import { secondsToTicks } from '@momotombo/timing';
 import type { Player } from '../../playback/player';
@@ -49,6 +52,8 @@ type Drag =
   | { kind: 'pos'; id: string; which: 1 | 2; offset: Vec2 }
   | { kind: 'possize'; id: string; which: 1 | 2; center: Vec2; dist0: number; size0: number }
   | { kind: 'text'; id: string; origin: Vec2; position: Vec2 };
+
+const isCaption = (p: Project, id: ID) => !!p.captions?.lines.some((l) => l.id === id);
 
 interface CamShape {
   rect: Rect;
@@ -418,7 +423,9 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
         x: Math.min(1, Math.max(0, drag.position.x + (p.x - drag.origin.x) / box.w)),
         y: Math.min(1, Math.max(0, drag.position.y + (p.y - drag.origin.y) / box.h)),
       };
-      store.apply((pr) => updateText(pr, drag.id, { position }), { coalesce: `txt-drag-${drag.id}` });
+      store.apply((pr) => (isCaption(pr, drag.id) ? updateCaptions(pr, { look: { position } }) : updateText(pr, drag.id, { position })), {
+        coalesce: `txt-drag-${drag.id}`,
+      });
       return;
     }
     if (drag.kind === 'camera') {
@@ -519,25 +526,23 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
 
   const startTextDrag = (e: RPointerEvent, id: string) => {
     if (e.button !== 0) return;
-    const item = store.project.texts.find((x) => x.id === id);
-    if (!item) return;
+    const caption = isCaption(store.project, id);
+    const position = caption ? store.project.captions!.look.position : store.project.texts.find((x) => x.id === id)?.position;
+    if (!position) return;
     e.stopPropagation();
-    store.select({ kind: 'text', id });
+    store.select({ kind: caption ? 'caption' : 'text', id });
     const overlay = (e.currentTarget as HTMLElement).closest('.preview-overlay') as HTMLElement;
     overlay.setPointerCapture(e.pointerId);
     const r = overlay.getBoundingClientRect();
-    setDrag({ kind: 'text', id, origin: { x: e.clientX - r.left, y: e.clientY - r.top }, position: item.position });
+    setDrag({ kind: 'text', id, origin: { x: e.clientX - r.left, y: e.clientY - r.top }, position });
   };
   const textBoxes =
     tool === 'select' || tool === 'text'
       ? [...textBoxesRef.current].map(([id, r]) => {
           const a = toCss({ x: r.x, y: r.y });
           const b = toCss({ x: r.x + r.w, y: r.y + r.h });
-          const text =
-            project.texts
-              .find((x) => x.id === id)
-              ?.text.replace(/\s+/g, ' ')
-              .trim() ?? '';
+          const line = project.captions?.lines.find((l) => l.id === id);
+          const text = (line ? lineText(line) : project.texts.find((x) => x.id === id)?.text)?.replace(/\s+/g, ' ').trim() ?? '';
           return { id, label: text.length > 60 ? `${text.slice(0, 59)}…` : text, left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y };
         })
       : [];
@@ -631,7 +636,7 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
           {textBoxes.map((b) => (
             <div
               key={b.id}
-              className={`text-box${selection?.kind === 'text' && selection.id === b.id ? ' is-selected' : ''}`}
+              className={`text-box${(selection?.kind === 'text' || selection?.kind === 'caption') && selection.id === b.id ? ' is-selected' : ''}`}
               style={{ left: b.left, top: b.top, width: b.width, height: b.height }}
               role="button"
               tabIndex={0}
@@ -641,7 +646,7 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
                 if (e.key !== 'Enter' && e.key !== ' ') return;
                 e.preventDefault();
                 e.stopPropagation();
-                store.select({ kind: 'text', id: b.id });
+                store.select({ kind: isCaption(store.project, b.id) ? 'caption' : 'text', id: b.id });
               }}
               onPointerDown={(e) => startTextDrag(e, b.id)}
             />

@@ -358,7 +358,7 @@ export async function audit(dir, profile, { probe = false, release = false } = {
     report.checks.audioHelper = machoHelper(
       join(L.resources, 'bin', 'momotombo-audio'),
       'audio helper',
-      ['AVFoundation', 'AVFAudio', 'CoreMedia', 'Foundation'],
+      ['AVFoundation', 'AVFAudio', 'CoreMedia', 'Foundation', 'Speech'],
       ['VideoToolbox', 'ScreenCaptureKit', 'AVVideoCodec', 'avc1', 'hvc1', 'AppKit'],
       fails,
     );

@@ -4,7 +4,7 @@ import { t } from '../../i18n';
 
 /** Top of the panel of a selected item: its lane colour, what it is and when it happens in its recording. */
 export function SelectedHeader(props: {
-  lane: 'zoom' | 'magnifier' | 'text' | 'camera' | 'privacy' | 'screen' | 'music';
+  lane: 'zoom' | 'magnifier' | 'text' | 'camera' | 'privacy' | 'screen' | 'music' | 'caption';
   title: string;
   start: Ticks;
   end: Ticks;

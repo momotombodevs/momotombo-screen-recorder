@@ -1,7 +1,22 @@
 import { frameDuration, type Ticks } from '@momotombo/timing';
 import { TEXT_PRESETS, newId, type TextPresetId } from './factory';
 import { layoutSegments, timelineToSource } from './mapping';
-import type { AudioMix, CameraLayoutItem, ID, MagnifierItem, MusicTrack, PrivacyItem, Project, SourceKind, Style, TextItem, Variant, ZoomItem } from './types';
+import { regroupCaptions, rewriteLine } from './captions';
+import type {
+  AudioMix,
+  CameraLayoutItem,
+  Captions,
+  ID,
+  MagnifierItem,
+  MusicTrack,
+  PrivacyItem,
+  Project,
+  SourceKind,
+  Style,
+  TextItem,
+  Variant,
+  ZoomItem,
+} from './types';
 
 /**
  * Pure document commands. Each returns a new Project (structural sharing) and never
@@ -164,19 +179,43 @@ export function updateTextLook(p: Project, id: ID, patch: TextLookPatch): Projec
   const { background, stroke, shadow, ...rest } = patch;
   const optional = { background, stroke, shadow };
   const next = updateText(p, id, rest as DeepPartial<TextItem>);
-  return {
-    ...next,
-    texts: next.texts.map((item) => {
-      if (item.id !== id) return item;
-      const out: TextItem = { ...item };
-      for (const key of OPTIONAL_TEXT_LOOK) {
-        const value = optional[key];
-        if (value === null) delete out[key];
-        else if (value) Object.assign(out, { [key]: { ...item[key], ...value } });
-      }
-      return out;
-    }),
-  };
+  return { ...next, texts: next.texts.map((item) => (item.id === id ? withOptionalLook(item, optional) : item)) };
+}
+
+function withOptionalLook<T extends Pick<TextItem, OptionalTextLook>>(look: T, patch: Pick<TextLookPatch, OptionalTextLook>): T {
+  const out = { ...look };
+  for (const key of OPTIONAL_TEXT_LOOK) {
+    const value = patch[key];
+    if (value === null) delete out[key];
+    else if (value) Object.assign(out, { [key]: { ...look[key], ...value } });
+  }
+  return out;
+}
+
+export const setCaptions = (project: Project, captions: Captions | null): Project => ({ ...project, captions });
+
+export type CaptionsPatch = Partial<Pick<Captions, 'highlight' | 'wordsPerLine'>> & { look?: Omit<TextLookPatch, 'text' | 'enter' | 'exit'> };
+
+export function updateCaptions(project: Project, { look, highlight, wordsPerLine }: CaptionsPatch): Project {
+  let captions = project.captions;
+  if (!captions) return project;
+  if (highlight !== undefined) captions = { ...captions, highlight };
+  if (wordsPerLine !== undefined && wordsPerLine !== captions.wordsPerLine) captions = regroupCaptions(captions, wordsPerLine);
+  if (look) {
+    const { background, stroke, shadow, ...rest } = look;
+    captions = {
+      ...captions,
+      look: withOptionalLook(deepMerge<Captions['look']>(captions.look, rest as DeepPartial<Captions['look']>), { background, stroke, shadow }),
+    };
+  }
+  return { ...project, captions };
+}
+
+/** Corrects a caption line; without text the line goes away. */
+export function setCaptionText(project: Project, id: ID, text: string): Project {
+  if (!project.captions?.lines.some((l) => l.id === id)) return project;
+  const lines = project.captions.lines.flatMap((l) => (l.id === id ? (rewriteLine(l, text) ?? []) : l));
+  return { ...project, captions: lines.length ? { ...project.captions, lines } : null };
 }
 
 /** Gives a text a preset's look; its words, timing and place on the canvas stay. */

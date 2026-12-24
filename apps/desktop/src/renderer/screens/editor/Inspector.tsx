@@ -53,6 +53,7 @@ import { useEditor, type EditorStore, type InspectorTab } from '../../state/edit
 import { Badge, Button, ColorInput, Field, Section, Segmented, Select, Slider, Swatch, Toggle } from '../../ui/controls';
 import { Icon } from '../../ui/icons';
 import { place } from './placement';
+import { CaptionPanel } from './CaptionPanel';
 import { TextPanel } from './TextPanel';
 import { PLACE_GRID, placeName } from './camera-names';
 import { SelectedHeader } from './SelectedHeader';
@@ -489,6 +490,11 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
         </Button>
       </div>
     );
+  }
+
+  if (selection.kind === 'caption') {
+    const line = project.captions?.lines.find((l) => l.id === selection.id);
+    return line && project.captions ? <CaptionPanel key={line.id} store={store} captions={project.captions} line={line} /> : null;
   }
 
   if (selection.kind === 'music') return project.music && <MusicPanel store={store} music={project.music} end={sequenceDuration(project)} />;
@@ -1170,6 +1176,7 @@ export function Inspector({ store, player }: { store: EditorStore; player: Playe
   const showsItem = useEditor(store, ({ selection: sel, project: p }) => {
     if (!sel) return false;
     if (sel.kind === 'music') return p.music !== null;
+    if (sel.kind === 'caption') return !!p.captions?.lines.some((l) => l.id === sel.id);
     const list: readonly { id: string }[] = sel.kind === 'segment' ? p.sequence.segments : p[ITEMS[sel.kind]];
     return list.some((i) => i.id === sel.id);
   });

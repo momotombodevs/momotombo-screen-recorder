@@ -87,7 +87,6 @@ Not built yet. This keeps their place clear.
 
 | Feature     | Place                                                                |
 | ----------- | -------------------------------------------------------------------- |
-| Captions    | A lane next to Text; their look in the panel of the selected caption |
 | Clip speed  | The panel of the selected clip                                       |
 | Transitions | The join between two clips, edited in the panel of the selected clip |
 | Colour      | The Style tab                                                        |

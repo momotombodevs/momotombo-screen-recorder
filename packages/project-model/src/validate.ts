@@ -1,5 +1,5 @@
 import type { Transition } from './easing';
-import { AUDIO_LIMITS, MAGNIFIER_LIMITS, MUSIC_LIMITS, TEXT_LIMITS } from './factory';
+import { AUDIO_LIMITS, CAPTION_LIMITS, MAGNIFIER_LIMITS, MUSIC_LIMITS, TEXT_LIMITS } from './factory';
 import { sortedByStart, sortedByTime } from './sorting';
 import type {
   Background,
@@ -9,6 +9,7 @@ import type {
   FrameStyle,
   MagnifierItem,
   MagnifierStyle,
+  Captions,
   MusicTrack,
   PrivacyItem,
   Project,
@@ -428,12 +429,8 @@ const textAnimation: Check = (v, p) =>
     p,
   );
 
-function textItem(v: unknown, path: string): TextItem {
-  const o = itemBase(v, path, 'text');
+function textLook(o: Record<string, unknown>, path: string): void {
   const L = TEXT_LIMITS;
-  const text = str(o.text, `${path}.text`);
-  if (text.trim() === '') fail(`${path}.text`, { kind: 'empty' });
-  if (text.length > L.length) fail(`${path}.text`, { kind: 'tooLong', limit: L.length });
   fields(
     {
       position: (x, q) => fields({ x: within({ min: 0, max: 1 }), y: within({ min: 0, max: 1 }) }, x, q),
@@ -445,8 +442,6 @@ function textItem(v: unknown, path: string): TextItem {
       },
       color: hex,
       maxWidth: within(L.maxWidth),
-      enter: textAnimation,
-      exit: textAnimation,
     },
     o,
     path,
@@ -456,6 +451,16 @@ function textItem(v: unknown, path: string): TextItem {
   );
   optional(o, 'stroke', path, (x, q) => fields({ color: hex, width: within(L.stroke) }, x, q));
   optional(o, 'shadow', path, (x, q) => fields({ color: hex, opacity: within({ min: 0, max: 1 }), blur: within(L.blur), offsetY: within(L.offsetY) }, x, q));
+}
+
+function textItem(v: unknown, path: string): TextItem {
+  const o = itemBase(v, path, 'text');
+  const L = TEXT_LIMITS;
+  const text = str(o.text, `${path}.text`);
+  if (text.trim() === '') fail(`${path}.text`, { kind: 'empty' });
+  if (text.length > L.length) fail(`${path}.text`, { kind: 'tooLong', limit: L.length });
+  textLook(o, path);
+  fields({ enter: textAnimation, exit: textAnimation }, o, path);
   return o as unknown as TextItem;
 }
 
@@ -505,6 +510,35 @@ const channel: Check = (v, p) =>
 
 export function validateAudio(v: unknown): asserts v is Project['audio'] {
   fields({ mic: channel, system: channel }, v, 'audio');
+}
+
+export function validateCaptions(v: unknown): asserts v is Captions | null {
+  if (v === null) return;
+  const path = 'captions';
+  const o = obj(v, path);
+  str(o.language, `${path}.language`);
+  textLook(obj(o.look, `${path}.look`), `${path}.look`);
+  if (o.highlight !== null) hex(o.highlight, `${path}.highlight`);
+  num(o.wordsPerLine, `${path}.wordsPerLine`, CAPTION_LIMITS.wordsPerLine);
+  arr(o.lines, `${path}.lines`).forEach((x, i) => {
+    const at = `${path}.lines[${i}]`;
+    const line = obj(x, at);
+    str(line.id, `${at}.id`);
+    str(line.recordingId, `${at}.recordingId`);
+    const words = arr(line.words, `${at}.words`);
+    if (words.length === 0) fail(`${at}.words`, { kind: 'empty' });
+    let last = -Infinity;
+    words.forEach((y, n) => {
+      const q = `${at}.words[${n}]`;
+      const word = obj(y, q);
+      const text = str(word.text, `${q}.text`);
+      if (text.trim() === '') fail(`${q}.text`, { kind: 'empty' });
+      if (text.length > CAPTION_LIMITS.wordLength) fail(`${q}.text`, { kind: 'tooLong', limit: CAPTION_LIMITS.wordLength });
+      const start = num(word.start, `${q}.start`, { min: last });
+      num(word.end, `${q}.end`, { min: start });
+      last = start;
+    });
+  });
 }
 
 export function validateMusic(v: unknown): asserts v is MusicTrack | null {

@@ -311,6 +311,31 @@ export interface AudioMix {
  * A song under the whole timeline. It belongs to the timeline, not to a recording: cuts do not
  * touch it, it starts over when it is shorter than the video, and it ends with the video.
  */
+export interface CaptionWord {
+  text: string;
+  /** Times in the recording, so captions follow cuts and moves. */
+  start: Ticks;
+  end: Ticks;
+}
+
+/** Words shown together. */
+export interface CaptionLine {
+  id: ID;
+  recordingId: ID;
+  words: CaptionWord[];
+}
+
+/** What is said, word by word, all in one look. */
+export interface Captions {
+  /** Language that was heard, as a BCP 47 tag. */
+  language: string;
+  look: Omit<TextItem, keyof ItemBase | 'type' | 'text' | 'enter' | 'exit'>;
+  /** Colour of the word being said; null leaves it like the others. */
+  highlight: Hex | null;
+  wordsPerLine: number;
+  lines: CaptionLine[];
+}
+
 export interface MusicTrack {
   /** Path relative to the project folder. */
   file: string;
@@ -349,6 +374,7 @@ export interface Project {
   activeVariantId: ID;
   audio: AudioMix;
   music: MusicTrack | null;
+  captions: Captions | null;
   zoomEngine: { sensitivity: ZoomSensitivity; engineVersion?: string };
 }
 
