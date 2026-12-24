@@ -10,9 +10,9 @@ import {
 } from '@momotombo/protocol';
 import type { DiskEstimate } from '../../shared/recording-budget';
 import { api } from '../api';
-import { inputProblem, micConstraints, resolveDeviceId, type InputProblem } from '../recorder-inputs';
+import { inputProblem, micConstraints, resolveDeviceId, startBlocker, type InputProblem, type StartBlocker } from '../recorder-inputs';
 import { streamReadings, useMicMeter } from '../use-mic-meter';
-import { Badge, Button, IconButton, Segmented, Select, Toggle } from '../ui/controls';
+import { Badge, Button, IconButton, Kbd, Section, Segmented, Select, Toggle } from '../ui/controls';
 import { Icon } from '../ui/icons';
 import { keyLabel, RECORDING_KEYS } from '../ui/keys';
 import { t } from '../i18n';
@@ -46,7 +46,7 @@ function useDevices(kind: 'videoinput' | 'audioinput', enabled: boolean) {
   return { devices, refresh };
 }
 
-export function NewRecording(props: { initialKind?: Kind; onBack: () => void; onStarted: () => void }) {
+export function NewRecording(props: { initialKind?: Kind; onBack: () => void }) {
   const [kind, setKind] = useState<Kind>(props.initialKind ?? 'display');
   const [sources, setSources] = useState<SourceInfo[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -192,6 +192,11 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
     };
   }, [prefsLoaded, micOn, micId, mics.refresh]);
 
+  // Electron names displays in English ("Entire screen"), so they get a translated name here. The stored label stays as it is.
+  const displays = (sources ?? []).filter((s) => s.kind === 'display');
+  const nameOf = (s: SourceInfo) =>
+    s.kind === 'window' ? s.name : displays.length > 1 ? t('Pantalla {n}', { n: displays.indexOf(s) + 1 }) : t('Pantalla completa');
+
   const native = backends.find((b) => b.id === 'native-macos' || b.id === 'native-windows');
   const effective = backend === 'web' || (backend === 'auto' && !native?.available) ? backends.find((b) => b.id === 'web') : native;
   const systemAudioSupported = !!effective?.capabilities.systemAudio;
@@ -251,17 +256,40 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
     };
   }, [estimateKey]);
 
+  const blocker = startBlocker({
+    starting,
+    sourcesLoaded: sources !== null,
+    hasSource: !!config,
+    needsRegion: kind === 'region' && !region,
+    cameraProblem: camProblem,
+    micProblem,
+    devicesPending,
+    diskFull: disk?.level === 'insufficient',
+  });
+
   const start = async () => {
     if (!config) return;
     setError(null);
     setStarting(true);
     try {
-      props.onStarted();
       await api.startCapture(config);
     } catch (e) {
       setError((e as Error).message);
       setStarting(false);
     }
+  };
+
+  const qualityNames = { standard: t('Estándar'), high: t('Alta'), max: t('Máxima') };
+  const countdownNames = { 0: t('sin cuenta regresiva'), 3: t('3 s'), 5: t('5 s') };
+  const waiting: StartBlocker[] = ['loading-sources', 'opening-devices'];
+  const blockerText: Record<Exclude<StartBlocker, 'starting'>, string> = {
+    'loading-sources': t('Buscando pantallas y ventanas…'),
+    'no-source': kind === 'window' ? t('Falta elegir una ventana.') : t('No hay ninguna pantalla para grabar. Revisa el aviso de arriba.'),
+    'no-region': t('Falta el área: arrastra sobre la pantalla para elegirla.'),
+    camera: t('La cámara no está lista. Revisa su aviso o apágala.'),
+    microphone: t('El micrófono no está listo. Revisa su aviso o apágalo.'),
+    'opening-devices': t('Abriendo la cámara y el micrófono…'),
+    disk: t('No hay espacio suficiente en disco para grabar con esta calidad. Libera espacio o baja la calidad.'),
   };
 
   const inputNote = (device: 'camera' | 'microphone', problem: InputProblem, turnOff: () => void) => {
@@ -282,7 +310,7 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
         <Icon name="warning" size={14} />
         <div className="note-body">
           <span>{text}</span>
-          <div className="note-actions">
+          <div className="row-actions">
             {problem === 'permission' && (
               <button type="button" className="link" onClick={() => api.openPermissionSettings(device)}>
                 {t('Abrir ajustes')}
@@ -302,11 +330,8 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
     const ok = st === 'granted';
     return (
       <div className="perm-row">
-        <span className={`perm-dot is-${ok ? 'ok' : st === 'denied' ? 'bad' : 'unknown'}`} />
         <span>{label}</span>
-        <small className="muted">
-          {ok ? t('Permitido') : st === 'denied' ? t('Denegado') : st === 'not-determined' ? t('Sin preguntar') : t('Desconocido')}
-        </small>
+        <span className="muted">{ok ? t('Permitido') : st === 'denied' ? t('Denegado') : st === 'not-determined' ? t('Sin preguntar') : t('Desconocido')}</span>
         {!ok && (
           <button type="button" className="link" onClick={() => api.openPermissionSettings(pane)}>
             {t('Abrir ajustes')}
@@ -335,6 +360,7 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
             <Segmented<Kind>
               value={kind}
               onChange={setKind}
+              hideLabel
               label={t('Tipo de grabación')}
               options={[
                 { value: 'display', label: t('Pantalla'), icon: 'screen' },
@@ -344,39 +370,57 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
             />
             <IconButton icon="refresh" label={t('Actualizar fuentes')} onClick={() => void loadSources()} />
           </div>
-          {sources === null && <div className="loading-line" />}
+          {sources === null && (
+            <p className="muted" role="status">
+              {t('Buscando pantallas y ventanas…')}
+            </p>
+          )}
           {sources && visible.length === 0 && (
-            <div className="note is-warning">
+            <div className="note is-warning" role="alert">
               <Icon name="warning" size={14} />
-              {perms?.screen === 'denied'
-                ? t(
-                    'No hay permiso de grabación de pantalla. Activa Momotombo Record en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema y luego reinicia Momotombo Record. Si Momotombo Record ya aparece activado ahí (por ejemplo, después de una actualización), quítalo de la lista con "–" y vuelve a darle permiso.',
-                  )
-                : t(
-                    'No se encontraron fuentes. En macOS quizá debas dar acceso en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema.',
+              <div className="note-body">
+                <span>
+                  {perms?.screen === 'denied'
+                    ? t(
+                        'No hay permiso de grabación de pantalla. Activa Momotombo Record en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema y luego reinicia Momotombo Record. Si Momotombo Record ya aparece activado ahí (por ejemplo, después de una actualización), quítalo de la lista con "–" y vuelve a darle permiso.',
+                      )
+                    : t(
+                        'No se encontraron fuentes. En macOS quizá debas dar acceso en Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema.',
+                      )}
+                </span>
+                <div className="row-actions">
+                  <button type="button" className="link" onClick={() => api.openPermissionSettings('screen')}>
+                    {t('Abrir ajustes')}
+                  </button>
+                  {perms?.screen === 'denied' && (
+                    <button type="button" className="link" onClick={() => void api.relaunch()}>
+                      {t('Reiniciar')}
+                    </button>
                   )}
-              <button type="button" className="link" onClick={() => api.openPermissionSettings('screen')}>
-                {t('Abrir ajustes')}
-              </button>
-              {perms?.screen === 'denied' && (
-                <button type="button" className="link" onClick={() => void api.relaunch()}>
-                  {t('Reiniciar')}
-                </button>
-              )}
+                </div>
+              </div>
             </div>
           )}
           {kind === 'region' && source ? (
-            <RegionPicker source={source} region={region} onChange={setRegion} others={visible} onSelect={setSelected} />
+            <RegionPicker source={source} region={region} onChange={setRegion} others={visible} nameOf={nameOf} onSelect={setSelected} />
           ) : (
             <div className="source-grid">
               {visible.map((s) => (
-                <button key={s.id} type="button" className={`source-card${s.id === selected ? ' is-on' : ''}`} onClick={() => setSelected(s.id)}>
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`source-card${s.id === selected ? ' is-on' : ''}`}
+                  aria-pressed={s.id === selected}
+                  title={nameOf(s)}
+                  onClick={() => setSelected(s.id)}
+                >
                   <span className="source-thumb">
                     {s.thumbnail ? <img src={s.thumbnail} alt="" /> : <Icon name={s.kind === 'window' ? 'window' : 'screen'} size={28} />}
                   </span>
                   <span className="source-name">
                     {s.appIcon && <img src={s.appIcon} alt="" className="app-icon" />}
-                    {s.name}
+                    <span>{nameOf(s)}</span>
+                    {s.id === selected && <Icon name="check" size={16} />}
                   </span>
                 </button>
               ))}
@@ -385,7 +429,7 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
         </section>
 
         <aside className="nr-side">
-          <div className="nr-card">
+          <div className="card">
             <header>
               <Icon name="camera" size={16} />
               <strong>{t('Cámara')}</strong>
@@ -405,11 +449,11 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
                     options={cams.devices.map((d) => ({ value: d.deviceId, label: d.label || t('Cámara') }))}
                   />
                 )}
-                <p className="muted small">{t('La cámara se graba aparte de la pantalla; su posición y forma se pueden cambiar después.')}</p>
+                <p className="muted small">{t('Su posición y su forma se pueden cambiar después.')}</p>
               </>
             )}
           </div>
-          <div className="nr-card">
+          <div className="card">
             <header>
               <Icon name="mic" size={16} />
               <strong>{t('Micrófono')}</strong>
@@ -430,7 +474,7 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
               </>
             )}
           </div>
-          <div className="nr-card">
+          <div className="card">
             <header>
               <Icon name="speaker" size={16} />
               <strong>{t('Audio del sistema')}</strong>
@@ -452,11 +496,7 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
               </p>
             )}
           </div>
-          <div className="nr-card">
-            <header>
-              <Icon name="sliders" size={16} />
-              <strong>{t('Calidad')}</strong>
-            </header>
+          <Section title={t('Opciones avanzadas')} defaultOpen={false} summary={`${fps} fps · ${qualityNames[quality]} · ${countdownNames[countdown]}`}>
             <Segmented<'30' | '60'>
               size="sm"
               label={t('Fotogramas por segundo')}
@@ -472,11 +512,7 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
               label={t('Calidad')}
               value={quality}
               onChange={(v) => remember({ quality: v })}
-              options={[
-                { value: 'standard', label: t('Estándar') },
-                { value: 'high', label: t('Alta') },
-                { value: 'max', label: t('Máxima') },
-              ]}
+              options={(['standard', 'high', 'max'] as const).map((value) => ({ value, label: qualityNames[value] }))}
             />
             <Segmented<'0' | '3' | '5'>
               size="sm"
@@ -489,16 +525,9 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
                 { value: '5', label: t('5 s') },
               ]}
             />
-            <DiskLine disk={disk} />
-          </div>
-          <div className="nr-card">
-            <header>
-              <Icon name="info" size={16} />
-              <strong>{t('Método de grabación')}</strong>
-            </header>
             <Segmented<'auto' | 'native' | 'web'>
               size="sm"
-              label={t('Método')}
+              label={t('Método de grabación')}
               value={backend}
               onChange={setBackend}
               options={[
@@ -507,61 +536,58 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
                 { value: 'web', label: t('Alternativo') },
               ]}
             />
-            <div className="backend-info">
-              {effective && (
-                <>
+            {effective && (
+              <>
+                <span>
                   <Badge tone={effective.id === 'web' ? 'warning' : 'success'}>
                     {effective.id === 'web' ? t('Grabación alternativa del navegador') : t('Grabación nativa')}
                   </Badge>
-                  <ul className="caps">
-                    <li className={effective.capabilities.separateCursor ? 'ok' : ''}>{t('Cursor grabado aparte')}</li>
-                    <li className={effective.capabilities.clicks ? 'ok' : ''}>{t('Datos de clics (zoom automático)')}</li>
-                    <li className={effective.capabilities.systemAudio ? 'ok' : ''}>{t('Audio del sistema')}</li>
-                  </ul>
-                </>
-              )}
-              {native && !native.available && <p className="muted small">{native.reason && t(native.reason)}</p>}
-            </div>
-          </div>
-          {window.momotombo.platform === 'darwin' && (
-            <div className="nr-card perms">
-              <header>
-                <Icon name="shield" size={16} />
-                <strong>{t('Permisos')}</strong>
-              </header>
-              {permRow(t('Grabación de pantalla'), 'screen', 'screen')}
-              {permRow(t('Cámara'), 'camera', 'camera')}
-              {permRow(t('Micrófono'), 'microphone', 'microphone')}
-            </div>
-          )}
-          {/* Stays in view while the options above scroll. */}
-          <div className="nr-start">
-            {error && (
-              <p className="note is-error">
-                <Icon name="warning" size={14} />
-                {error}
-              </p>
+                </span>
+                <ul className="caps">
+                  <li className={effective.capabilities.separateCursor ? 'ok' : ''}>{t('Cursor grabado aparte')}</li>
+                  <li className={effective.capabilities.clicks ? 'ok' : ''}>{t('Datos de clics (zoom automático)')}</li>
+                  <li className={effective.capabilities.systemAudio ? 'ok' : ''}>{t('Audio del sistema')}</li>
+                </ul>
+              </>
             )}
-            <Button
-              variant="record"
-              size="lg"
-              icon="record"
-              wide
-              onClick={start}
-              disabled={
-                !config || starting || (kind === 'region' && !region) || !!camProblem || !!micProblem || devicesPending || disk?.level === 'insufficient'
-              }
-            >
-              {starting ? t('Preparando la cámara y la grabación…') : t('Iniciar grabación')}
-            </Button>
-            <p className="muted small center">
-              {t('Durante la grabación:')} <kbd className="kbd">{keyLabel(RECORDING_KEYS.stop)}</kbd> {t('finalizar ·')}{' '}
-              <kbd className="kbd">{keyLabel(RECORDING_KEYS.pause)}</kbd> {t('pausar ·')} <kbd className="kbd">{keyLabel(RECORDING_KEYS.mark)}</kbd>{' '}
-              {t('marca')}
-            </p>
-          </div>
+            {native && !native.available && <p className="muted small">{native.reason && t(native.reason)}</p>}
+            {window.momotombo.platform === 'darwin' && (
+              <div className="field">
+                <span className="field-label">{t('Permisos')}</span>
+                {permRow(t('Grabación de pantalla'), 'screen', 'screen')}
+                {permRow(t('Cámara'), 'camera', 'camera')}
+                {permRow(t('Micrófono'), 'microphone', 'microphone')}
+              </div>
+            )}
+          </Section>
         </aside>
       </div>
+      <footer className="nr-start">
+        <div className="nr-status">
+          {error && (
+            <p className="nr-reason" role="alert">
+              <Icon name="warning" size={15} />
+              {error}
+            </p>
+          )}
+          <p id="nr-reason" className="nr-reason" role="status">
+            {blocker && blocker !== 'starting' && (
+              <>
+                <Icon name={waiting.includes(blocker) ? 'info' : 'warning'} size={15} />
+                {blockerText[blocker]}
+              </>
+            )}
+          </p>
+          {!blocker && <DiskLine disk={disk} />}
+          <p className="muted small">
+            {t('Durante la grabación:')} <Kbd>{keyLabel(RECORDING_KEYS.stop)}</Kbd> {t('finalizar ·')} <Kbd>{keyLabel(RECORDING_KEYS.pause)}</Kbd>{' '}
+            {t('pausar ·')} <Kbd>{keyLabel(RECORDING_KEYS.mark)}</Kbd> {t('marca')}
+          </p>
+        </div>
+        <Button variant="record" size="lg" icon="record" onClick={start} disabled={!!blocker} describedBy="nr-reason">
+          {starting ? t('Preparando la cámara y la grabación…') : t('Iniciar grabación')}
+        </Button>
+      </footer>
     </div>
   );
 }
@@ -609,18 +635,11 @@ function recordingTime(minutes: number): string {
 
 function DiskLine(props: { disk: DiskEstimate | null }) {
   const d = props.disk;
-  if (!d || d.level === 'unknown' || d.minutesLeft === null) return null;
-  if (d.level === 'insufficient')
-    return (
-      <p className="note is-error" role="alert">
-        <Icon name="warning" size={14} />
-        {t('No hay espacio suficiente en disco para grabar con esta calidad. Libera espacio o baja la calidad.')}
-      </p>
-    );
+  if (!d || d.level === 'unknown' || d.level === 'insufficient' || d.minutesLeft === null) return null;
   if (d.level === 'low')
     return (
-      <p className="note is-warning">
-        <Icon name="warning" size={14} />
+      <p className="nr-reason">
+        <Icon name="warning" size={15} />
         {t('Queda poco espacio en disco: {time} de grabación con esta calidad.', { time: recordingTime(d.minutesLeft) })}
       </p>
     );
@@ -632,6 +651,7 @@ function RegionPicker(props: {
   region: Region | null;
   onChange: (r: Region | null) => void;
   others: SourceInfo[];
+  nameOf: (s: SourceInfo) => string;
   onSelect: (id: string) => void;
 }) {
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
@@ -644,7 +664,7 @@ function RegionPicker(props: {
     const r = ref.current!.getBoundingClientRect();
     return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
   };
-  const update = (a: { x: number; y: number }, c: { x: number; y: number }) => {
+  const update = (a: { x: number; y: number }, c: { x: number; y: number }, centred = false) => {
     let w = Math.abs(c.x - a.x);
     let h = Math.abs(c.y - a.y);
     if (ratio) {
@@ -653,16 +673,38 @@ function RegionPicker(props: {
       if (w / Math.max(h, 1e-6) > want) w = h * want;
       else h = w / want;
     }
+    if (centred) {
+      props.onChange({ x: (1 - w) / 2, y: (1 - h) / 2, w, h });
+      return;
+    }
     const x = c.x >= a.x ? a.x : a.x - w;
     const y = c.y >= a.y ? a.y : a.y - h;
     props.onChange({ x, y, w: Math.min(w, 1 - x), h: Math.min(h, 1 - y) });
   };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = { ArrowLeft: [-0.01, 0], ArrowRight: [0.01, 0], ArrowUp: [0, -0.01], ArrowDown: [0, 0.01] }[e.key];
+    const cur = props.region;
+    if (e.key === 'Enter') {
+      update({ x: 0.2, y: 0.1 }, { x: 0.8, y: 0.9 }, true);
+    } else if (step && cur) {
+      const [dx, dy] = step as [number, number];
+      if (e.shiftKey) update(cur, { x: Math.min(1, cur.x + cur.w + (dx || (ratio ? dy : 0))), y: Math.min(1, cur.y + cur.h + (dy || (ratio ? dx : 0))) });
+      else props.onChange({ ...cur, x: Math.min(1 - cur.w, Math.max(0, cur.x + dx)), y: Math.min(1 - cur.h, Math.max(0, cur.y + dy)) });
+    } else return;
+    e.preventDefault();
+  };
   return (
-    <div className="region-picker">
+    <>
       <div className="nr-toolbar">
-        <Select label={t('Pantalla')} value={props.source.id} onChange={props.onSelect} options={props.others.map((s) => ({ value: s.id, label: s.name }))} />
+        <Select
+          label={t('Pantalla')}
+          value={props.source.id}
+          onChange={props.onSelect}
+          options={props.others.map((s) => ({ value: s.id, label: props.nameOf(s) }))}
+        />
         <Segmented<'free' | '16:9' | '9:16' | '1:1'>
           size="sm"
+          hideLabel
           label={t('Proporción')}
           value={lock}
           onChange={setLock}
@@ -677,6 +719,10 @@ function RegionPicker(props: {
       <div
         ref={ref}
         className="region-canvas"
+        role="application"
+        tabIndex={0}
+        aria-label={t('Área de grabación')}
+        onKeyDown={onKeyDown}
         style={{ aspectRatio: String(displayAspect) }}
         onPointerDown={(e) => {
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -707,6 +753,7 @@ function RegionPicker(props: {
         )}
         {!props.region && <span className="region-hint">{t('Arrastra para elegir el área que quieres grabar')}</span>}
       </div>
-    </div>
+      <p className="muted small">{t('Con el teclado: Enter crea un área centrada, las flechas la mueven y Mayús + flechas cambian su tamaño.')}</p>
+    </>
   );
 }
