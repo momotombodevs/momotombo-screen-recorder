@@ -13,6 +13,17 @@ macOS on Apple silicon only.
 - `momotombo-edit`, the command-line editor: list, describe, edit, analyze, open and export projects. It ships inside the app, so it no longer needs a source checkout.
 - `momotombo-edit import` makes a project from a video that was not recorded with the app (MP4, MOV, M4V or WebM), or adds it to the end of a project with `--into`.
 - Text overlays, voice enhancement and a recording quality analysis.
+- A simpler interface: recording and recent projects come first on the home screen, the editor has one tool bar and one panel for the selected item, and the export window says what is missing before you can export.
+- **Music:** a song under the whole video that gets quieter while somebody speaks. A short song repeats.
+- **Word captions** (macOS 26 or later): macOS writes down what is said, on your Mac, and each word lights up as it is spoken. They follow cuts and speed. macOS may need to download the language first.
+- **Speed:** each section can play from 0.25× to 8×; the voice keeps its pitch.
+- **Transitions** between sections: fade, flash, zoom and slide. They do not change the length of the video.
+- **Color:** light, contrast, saturation and temperature for the recording and the camera, with ready-made looks.
+- Vertical videos you add fill the vertical formats.
+- Faster export: about twice as fast or more in our tests at 1080p on one Mac.
+- `momotombo-edit music` and `momotombo-edit captions` add music and word captions from the command line.
+- The macOS app is about 65 MB smaller.
+- Projects with music, word captions, speed, transitions or color should not be edited in an earlier version: it does not know them, and can drop them when it saves.
 
 ### Security
 
@@ -22,6 +33,8 @@ macOS on Apple silicon only.
 
 - **Start recording** stays in view in the new recording screen; it was below the visible options in the default window.
 - `momotombo-edit analyze` no longer reports that the microphone track could not be analyzed for takes of some lengths.
+- Exported sound is no longer 44 ms late.
+- Exports at 30 fps no longer repeat one of every three frames.
 
 ### Removed
 

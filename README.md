@@ -47,6 +47,7 @@ _Screenshots come from a made-up sample project; no real screen, person or camer
 - **Privacy that holds.** Cover any area with frosted glass, blur, pixelation or an opaque box. Every exported frame goes through these effects, and the export window shows the first and last frame of each covered area so you can check them before saving.
 - **A lens for the details.** The lens (magnifier) follows the pointer in the ranges you choose, with its own size and zoom; it never reveals a covered area.
 - **One recording, many formats.** 16:9, 9:16, 1:1 and 4:5, each with its own framing, from the same project.
+- **Ready for reels.** Add music that gets quieter while you speak, word-by-word captions written on your Mac (macOS 26 or later), faster or slower sections, transitions and color looks.
 - **Standard files.** Export **MP4** (H.264 + AAC, written by the operating system's own encoder; opens in the players built into macOS and Windows) or **WebM** (VP9 + Opus), at 1080p or 4K, 30 or 60 fps.
 - **Your recordings stay yours.** Projects and recordings stay on your computer. Momotombo Record makes no network requests, sends no telemetry and never records keystrokes.
 - **Nothing lost to a crash.** If Momotombo Record or its recorder stops during a recording, the recording is added back to its project the next time Momotombo Record starts.
@@ -66,10 +67,10 @@ Everything Claude changes shows up in the Momotombo Record editor, and one undo 
 It talks to Momotombo Record through the `momotombo-edit` command-line tool (`apps/desktop/src/cli/`), which also ships inside the app at `Contents/Resources/app/dist/cli/momotombo-edit.cjs` and runs with Node.js 22.12+:
 
 ```
-momotombo-edit list | describe | import | apply | open | analyze | export
+momotombo-edit list | describe | import | music | captions | apply | open | analyze | export
 ```
 
-`import` makes a project from a video you already have, or adds it to one with `--into`. `analyze` and `import` need `ffmpeg` and `ffprobe` on your `PATH`; the command-line tool works with or without Claude. The app itself still makes no network requests. Claude Code is a separate program: it sends what you and Claude write to Anthropic, and when Claude reviews an export it looks at still frames from it. Recordings and project files are never uploaded by Momotombo Record.
+`import` makes a project from a video you already have, or adds it to one with `--into`. `music` adds a song and `captions` writes down what is said. `analyze`, `import`, `music` and `captions` need `ffmpeg` and `ffprobe` on your `PATH`; the command-line tool works with or without Claude. The app itself still makes no network requests. Claude Code is a separate program: it sends what you and Claude write to Anthropic, and when Claude reviews an export it looks at still frames from it. Recordings and project files are never uploaded by Momotombo Record.
 
 ## What's in 0.2.0
 
