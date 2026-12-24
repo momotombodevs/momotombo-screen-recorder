@@ -16,6 +16,7 @@ macOS on Apple silicon only.
 - Each window can only call the app functions it needs, and recordings are served to the app with a token that changes on every start.
 
 ### Fixes
+- **Start recording** stays in view in the new recording screen; it was below the visible options in the default window.
 - `momotombo-edit analyze` no longer reports that the microphone track could not be analyzed for takes of some lengths.
 
 ### Removed

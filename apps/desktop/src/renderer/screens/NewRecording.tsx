@@ -348,11 +348,14 @@ export function NewRecording(props: { initialKind?: Kind; onBack: () => void; on
               {permRow(t("Micrófono"), 'microphone', 'microphone')}
             </div>
           )}
-          {error && <p className="note is-error"><Icon name="warning" size={14} />{error}</p>}
-          <Button variant="record" size="lg" icon="record" wide onClick={start} disabled={!config || starting || (kind === 'region' && !region) || !!camProblem || !!micProblem || devicesPending || disk?.level === 'insufficient'}>
-            {starting ? t("Preparando la cámara y la grabación…") : t("Iniciar grabación")}
-          </Button>
-          <p className="muted small center">{t("Durante la grabación:")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.stop)}</kbd> {t("finalizar ·")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.pause)}</kbd> {t("pausar ·")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.mark)}</kbd> {t("marca")}</p>
+          {/* Stays in view while the options above scroll. */}
+          <div className="nr-start">
+            {error && <p className="note is-error"><Icon name="warning" size={14} />{error}</p>}
+            <Button variant="record" size="lg" icon="record" wide onClick={start} disabled={!config || starting || (kind === 'region' && !region) || !!camProblem || !!micProblem || devicesPending || disk?.level === 'insufficient'}>
+              {starting ? t("Preparando la cámara y la grabación…") : t("Iniciar grabación")}
+            </Button>
+            <p className="muted small center">{t("Durante la grabación:")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.stop)}</kbd> {t("finalizar ·")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.pause)}</kbd> {t("pausar ·")} <kbd className="kbd">{keyLabel(RECORDING_KEYS.mark)}</kbd> {t("marca")}</p>
+          </div>
         </aside>
       </div>
     </div>

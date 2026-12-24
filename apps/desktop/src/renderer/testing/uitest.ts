@@ -63,6 +63,22 @@ export async function runUiTest(): Promise<unknown> {
   const sample = await createSampleProject(8, 'Prueba de interfaz', recordLikeBrowser);
   const fileBase = () => currentEditor(sample.id)!.store.getState().mediaBase;
 
+  // Listing the screens can make macOS ask for its recording permission, so the step only runs with it.
+  if (editing) await step('New recording: the start button is in view without scrolling', async () => {
+    if ((await api.permissions()).screen !== 'granted') return 'skipped: no screen recording permission';
+    click(q('.record-cta'), 'Record button');
+    const side = await until(() => q('.nr-side .meter') && q('.nr-side'), 8000);
+    expect(side, 'the recording options did not open');
+    const view = q('.shell-main')!.getBoundingClientRect();
+    const panel = side!.getBoundingClientRect();
+    const start = q('.nr-start button')?.getBoundingClientRect();
+    const shot = await screenshot('new-recording');
+    if (shot) shots.push(shot);
+    click(button(t("Atrás")), 'Back button');
+    expect(start && start.top >= view.top && start.bottom <= view.bottom, `button at ${start?.top}–${start?.bottom}, view ${view.top}–${view.bottom}`);
+    return `options ${Math.round(panel.height)} px, view ${Math.round(view.height)} px`;
+  });
+
   const opened = await step('Project list: the sample project is shown and opens in the editor when clicked', async () => {
     click(button(t("Actualizar")), 'Refresh button');
     const card = await until(() => all('.project-card').find((c) => text(q('.project-meta strong', c)) === 'Prueba de interfaz'), 8000);
