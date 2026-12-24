@@ -1,4 +1,4 @@
-import type { AudioChannel, Project, SegmentPlacement } from '@momotombo/project-model';
+import type { AudioChannel, MusicTrack, Project, SegmentPlacement } from '@momotombo/project-model';
 import type { Loudness } from './measure';
 import { channelGain } from './voice-chain';
 import { TICKS_PER_SECOND, type Ticks } from '@momotombo/timing';
@@ -115,6 +115,17 @@ interface AudioSlice {
   timelineEnd: Ticks;
   fileStart: number;
 }
+/** The song, once per time it plays along the timeline. */
+export function musicSlices(music: MusicTrack, end: Ticks, from: Ticks, to: Ticks): AudioSlice[] {
+  const out: AudioSlice[] = [];
+  for (let at = -music.start; at < Math.min(end, to); at += music.duration) {
+    const timelineStart = Math.max(0, at);
+    const timelineEnd = Math.min(end, at + music.duration);
+    if (timelineEnd > from) out.push({ file: music.file, timelineStart, timelineEnd, fileStart: (timelineStart - at) / TICKS_PER_SECOND });
+  }
+  return out;
+}
+
 export function audioSlices(project: Project, placements: readonly SegmentPlacement[], kind: 'mic' | 'system', from: Ticks, to: Ticks): AudioSlice[] {
   const out: AudioSlice[] = [];
   for (const pl of placements) {

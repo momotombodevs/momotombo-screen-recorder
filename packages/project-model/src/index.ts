@@ -5,6 +5,7 @@ export * from './factory';
 export * from './mapping';
 export * from './commands';
 export * from './history';
+export * from './music';
 export * from './cursor';
 export * from './evaluate';
 export * from './persist';

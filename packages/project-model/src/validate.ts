@@ -1,5 +1,5 @@
 import type { Transition } from './easing';
-import { AUDIO_LIMITS, MAGNIFIER_LIMITS, TEXT_LIMITS } from './factory';
+import { AUDIO_LIMITS, MAGNIFIER_LIMITS, MUSIC_LIMITS, TEXT_LIMITS } from './factory';
 import { sortedByStart, sortedByTime } from './sorting';
 import type {
   Background,
@@ -9,6 +9,7 @@ import type {
   FrameStyle,
   MagnifierItem,
   MagnifierStyle,
+  MusicTrack,
   PrivacyItem,
   Project,
   Recording,
@@ -504,6 +505,23 @@ const channel: Check = (v, p) =>
 
 export function validateAudio(v: unknown): asserts v is Project['audio'] {
   fields({ mic: channel, system: channel }, v, 'audio');
+}
+
+export function validateMusic(v: unknown): asserts v is MusicTrack | null {
+  if (v === null) return;
+  const path = 'music';
+  const o = obj(v, path);
+  for (const key of ['file', 'mime', 'name'] as const) str(o[key], `${path}.${key}`);
+  if (o.file === '') fail(`${path}.file`, { kind: 'empty' });
+  num(o.duration, `${path}.duration`, { above: 0, max: Number.MAX_SAFE_INTEGER });
+  num(o.start, `${path}.start`, { min: 0, max: o.duration as number });
+  num(o.gain, `${path}.gain`, MUSIC_LIMITS.gain);
+  bool(o.muted, `${path}.muted`);
+  num(o.fadeIn, `${path}.fadeIn`, MUSIC_LIMITS.fade);
+  num(o.fadeOut, `${path}.fadeOut`, MUSIC_LIMITS.fade);
+  const duck = obj(o.duck, `${path}.duck`);
+  bool(duck.enabled, `${path}.duck.enabled`);
+  num(duck.amountDb, `${path}.duck.amountDb`, MUSIC_LIMITS.duckDb);
 }
 
 export function validateZoomEngine(v: unknown): asserts v is Project['zoomEngine'] {

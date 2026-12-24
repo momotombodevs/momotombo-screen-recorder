@@ -15,7 +15,7 @@ import { clamp, type Ticks } from '@momotombo/timing';
 import { api } from '../api';
 import { MAX_PX_PER_SECOND, MIN_PX_PER_SECOND } from '../screens/editor/timeline-scale';
 
-export type SelectionKind = 'zoom' | 'privacy' | 'camera' | 'magnifier' | 'text' | 'segment';
+export type SelectionKind = 'zoom' | 'privacy' | 'camera' | 'magnifier' | 'text' | 'segment' | 'music';
 interface Selection {
   kind: SelectionKind;
   id: ID;
@@ -147,6 +147,8 @@ export class EditorStore {
 
   private selectionExists(p: Project, s: Selection): boolean {
     switch (s.kind) {
+      case 'music':
+        return p.music !== null;
       case 'zoom':
         return p.zooms.some((z) => z.id === s.id);
       case 'privacy':

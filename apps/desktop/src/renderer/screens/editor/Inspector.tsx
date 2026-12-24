@@ -41,8 +41,13 @@ import {
   type Transition,
   type ZoomItem,
   pictureAspect,
+  MUSIC_LIMITS,
+  sequenceDuration,
+  setMusic,
+  updateMusic,
+  type MusicTrack,
 } from '@momotombo/project-model';
-import { TICKS_PER_SECOND, msToTicks, secondsToTicks, ticksToMs } from '@momotombo/timing';
+import { TICKS_PER_SECOND, msToTicks, secondsToTicks, ticksToMs, ticksToSeconds, type Ticks } from '@momotombo/timing';
 import type { Player } from '../../playback/player';
 import { useEditor, type EditorStore, type InspectorTab } from '../../state/editor-store';
 import { Badge, Button, ColorInput, Field, Section, Segmented, Select, Slider, Swatch, Toggle } from '../../ui/controls';
@@ -181,6 +186,45 @@ function ZoomTarget({ store, player, item }: { store: EditorStore; player: Playe
     >
       <canvas ref={ref} width={320} height={Math.round(320 / aspect)} />
       <span className="zoom-target-rect" style={{ left: `${left * 100}%`, top: `${top * 100}%`, width: `${w * 100}%`, height: `${w * 100}%` }} />
+    </div>
+  );
+}
+
+function MusicPanel({ store, music, end }: { store: EditorStore; music: MusicTrack; end: Ticks }) {
+  const set = (patch: DeepPartial<MusicTrack>, coalesce?: string) => store.apply((p) => updateMusic(p, patch), coalesce ? { coalesce } : {});
+  const time = (key: 'start' | 'fadeIn' | 'fadeOut', label: string, max: number) => (
+    <Slider
+      label={label}
+      value={ticksToSeconds(music[key])}
+      min={0}
+      max={max}
+      step={0.1}
+      onChange={(v) => set({ [key]: Math.min(secondsToTicks(v), key === 'start' ? music.duration - 1 : MUSIC_LIMITS.fade.max) }, `music-${key}`)}
+      format={(v) => t('{n} s', { n: v.toFixed(1) })}
+    />
+  );
+  return (
+    <div className="selected-panel">
+      <SelectedHeader lane="music" title={music.name} start={0} end={end} />
+      <Slider label={t('Volumen')} value={music.gain} {...MUSIC_LIMITS.gain} step={0.01} onChange={(gain) => set({ gain }, 'music-gain')} format={pct} />
+      <Toggle label={t('Silenciar')} checked={music.muted} onChange={(muted) => set({ muted })} />
+      <Toggle label={t('Bajar cuando hay voz')} checked={music.duck.enabled} onChange={(enabled) => set({ duck: { enabled } })} />
+      {music.duck.enabled && (
+        <Slider
+          label={t('Cuánto baja')}
+          value={music.duck.amountDb}
+          {...MUSIC_LIMITS.duckDb}
+          step={1}
+          onChange={(amountDb) => set({ duck: { amountDb } }, 'music-duck')}
+          format={(v) => `${v} dB`}
+        />
+      )}
+      {time('start', t('Empezar en el segundo'), Math.floor(ticksToSeconds(music.duration) * 10) / 10)}
+      {time('fadeIn', t('Entrada gradual'), 10)}
+      {time('fadeOut', t('Salida gradual'), 10)}
+      <Button icon="trash" variant="ghost" size="sm" onClick={() => store.apply((p) => setMusic(p, null))}>
+        {t('Quitar música')}
+      </Button>
     </div>
   );
 }
@@ -446,6 +490,8 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
       </div>
     );
   }
+
+  if (selection.kind === 'music') return project.music && <MusicPanel store={store} music={project.music} end={sequenceDuration(project)} />;
 
   const seg = project.sequence.segments.find((s) => s.id === selection.id);
   if (!seg) return null;
@@ -1123,6 +1169,7 @@ export function Inspector({ store, player }: { store: EditorStore; player: Playe
   // Undo can take the selected item away; the settings come back then.
   const showsItem = useEditor(store, ({ selection: sel, project: p }) => {
     if (!sel) return false;
+    if (sel.kind === 'music') return p.music !== null;
     const list: readonly { id: string }[] = sel.kind === 'segment' ? p.sequence.segments : p[ITEMS[sel.kind]];
     return list.some((i) => i.id === sel.id);
   });

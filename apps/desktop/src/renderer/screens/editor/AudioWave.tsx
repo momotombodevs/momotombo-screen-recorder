@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import type { Project, SegmentPlacement } from '@momotombo/project-model';
+import { sequenceDuration, type Project, type SegmentPlacement } from '@momotombo/project-model';
 import { TICKS_PER_SECOND, secondsToTicks } from '@momotombo/timing';
-import { audioSlices, columnLevel, silentRanges, waveHeight, type Peaks } from '../../audio/peaks';
+import { audioSlices, columnLevel, musicSlices, silentRanges, waveHeight, type Peaks } from '../../audio/peaks';
 import type { WaveformPeaks } from '../../audio/waveform-peaks';
 import { t } from '../../i18n';
 
@@ -11,7 +11,7 @@ const PAD_Y = 6;
 const CLIP_MARK = 2;
 
 interface WaveInput {
-  kind: 'mic' | 'system';
+  kind: 'mic' | 'system' | 'music';
   gain: number;
   project: Project;
   placements: SegmentPlacement[];
@@ -77,7 +77,7 @@ function draw(canvas: HTMLCanvasElement, scroller: HTMLElement, labelWidth: numb
   const style = getComputedStyle(canvas);
   const audioRgb = style.getPropertyValue('--track-audio-rgb').trim() || '120, 200, 160';
   const clipColor = style.getPropertyValue('--white').trim() || '#ffffff';
-  const { muted } = project.audio[kind];
+  const muted = kind === 'music' ? project.music?.muted : project.audio[kind].muted;
   const left = scroller.scrollLeft;
   const visibleFrom = secondsToTicks(left / pxPerSecond);
   const visibleTo = secondsToTicks((left + cssW) / pxPerSecond);
@@ -88,7 +88,13 @@ function draw(canvas: HTMLCanvasElement, scroller: HTMLElement, labelWidth: numb
 
   const hatch = kind === 'mic' ? silenceHatch(ctx, dpr, left) : null;
   ctx.globalAlpha = muted ? 0.4 : 1;
-  for (const slice of audioSlices(project, placements, kind, visibleFrom, visibleTo)) {
+  const slices =
+    kind !== 'music'
+      ? audioSlices(project, placements, kind, visibleFrom, visibleTo)
+      : project.music
+        ? musicSlices(project.music, sequenceDuration(project), visibleFrom, visibleTo)
+        : [];
+  for (const slice of slices) {
     const startSec = slice.timelineStart / TICKS_PER_SECOND;
     const endSec = slice.timelineEnd / TICKS_PER_SECOND;
     const c0 = Math.max(0, toDevice(startSec) + 1);

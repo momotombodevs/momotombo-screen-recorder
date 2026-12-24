@@ -20,6 +20,7 @@ import {
 import type { ZodType } from 'zod';
 import {
   CaptureWorker,
+  IMPORT_MUSIC_TYPES,
   IMPORT_VIDEO_TYPES,
   Schemas,
   type AppInfo,
@@ -478,25 +479,29 @@ function registerIpc(): void {
   });
   handle('settings:set', ({ language }) => updateSettings({ language }));
 
-  // Videos added from the computer (pickToken above). The system file dialog runs here.
-  handleNoArgs('media:pickVideo', async (e): Promise<PickedFile | null> => {
+  // Videos and music added from the computer (pickToken above). The system file dialog runs here.
+  const pickFile = async (e: IpcMainInvokeEvent, title: string, filter: string, types: Record<string, string>): Promise<PickedFile | null> => {
     const opts: OpenDialogOptions = {
-      title: tm('Añadir video'),
+      title,
       buttonLabel: tm('Añadir'),
       properties: ['openFile'],
-      filters: [{ name: tm('Video'), extensions: Object.keys(IMPORT_VIDEO_TYPES).map((x) => x.slice(1)) }],
+      filters: [{ name: filter, extensions: Object.keys(types).map((x) => x.slice(1)) }],
     };
     const win = BrowserWindow.fromWebContents(e.sender);
     const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
     const path = r.filePaths[0];
     return r.canceled || !path ? null : pickToken(path);
-  });
-  handle('media:importVideo', async ({ id, token }) => {
+  };
+  const takePicked = (token: string): string => {
     const path = picked.get(token);
     picked.delete(token);
     if (!path) throw new Error(tm('No se encontró el archivo seleccionado.'));
-    return withImportedSound(store.dirOf(id), await store.importVideo(id, path), helperPath);
-  });
+    return path;
+  };
+  handleNoArgs('media:pickVideo', (e) => pickFile(e, tm('Añadir video'), tm('Video'), IMPORT_VIDEO_TYPES));
+  handleNoArgs('media:pickMusic', (e) => pickFile(e, tm('Añadir música'), tm('Audio'), IMPORT_MUSIC_TYPES));
+  handle('media:importVideo', async ({ id, token }) => withImportedSound(store.dirOf(id), await store.importVideo(id, takePicked(token)), helperPath));
+  handle('media:importMusic', ({ id, token }) => store.importMusic(id, takePicked(token), helperPath));
   handle('media:discardImport', ({ id, recordingId }) => store.discardImport(id, recordingId));
 }
 

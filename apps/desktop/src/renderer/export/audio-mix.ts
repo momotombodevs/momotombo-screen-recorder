@@ -1,6 +1,17 @@
-import { layoutSegments, sequenceDuration, type Project, type SegmentPlacement, type SourceKind } from '@momotombo/project-model';
-import { TICKS_PER_SECOND } from '@momotombo/timing';
+import {
+  layoutSegments,
+  musicGainAt,
+  musicTimeAt,
+  sequenceDuration,
+  type MusicTrack,
+  type Project,
+  type Recording,
+  type SegmentPlacement,
+  type SourceKind,
+} from '@momotombo/project-model';
+import { TICKS_PER_SECOND, secondsToTicks } from '@momotombo/timing';
 import { LoudnessMeter } from '../audio/loudness';
+import { SPEECH_RATE, curveAt, speechCurve } from '../audio/speech';
 import { VoiceChain, channelGain, softLimit } from '../audio/voice-chain';
 import { t } from '../i18n';
 
@@ -39,7 +50,18 @@ async function decodeSource(file: string, url: string, ctx: BaseAudioContext): P
   }
 }
 
-const audible = (project: Project, k: AudioKind) => !project.audio[k].muted && project.audio[k].gain > 0;
+export const audible = (project: Project, k: AudioKind) => !project.audio[k].muted && project.audio[k].gain > 0;
+
+/** Everything that decides which sound of `kind` is where on the timeline. */
+export function timelineKey(project: Project, kind: AudioKind): string {
+  const segments = project.sequence.segments.map((s) => `${s.recordingId}:${s.sourceStart}:${s.sourceEnd}`).join(',');
+  const sources = Object.values(project.recordings)
+    .map((r) => `${r.id}:${r.sources[kind]?.file}:${r.sources[kind]?.startOffset}:${r.syncOffsets[kind] ?? 0}`)
+    .join(',');
+  return `${kind}|${segments}|${sources}`;
+}
+
+const mediaUrl = (mediaBase: string, file: string) => mediaBase + file.split('/').map(encodeURIComponent).join('/');
 
 export async function decodeTimelineAudio(
   project: Project,
@@ -50,7 +72,7 @@ export async function decodeTimelineAudio(
 ): Promise<DecodedSources | null> {
   const ctx = new OfflineAudioContext(2, 1, SAMPLE_RATE);
   const decode = (file: string): Promise<DecodedAudio> => {
-    const u = url(file);
+    const u = mediaUrl(mediaBase, file);
     const hit = cache?.get(u);
     if (hit) return hit;
     const p = decodeSource(file, u, ctx);
@@ -59,7 +81,6 @@ export async function decodeTimelineAudio(
     return p;
   };
   const decoded: DecodedSources = new Map();
-  const url = (file: string) => mediaBase + file.split('/').map(encodeURIComponent).join('/');
   const used = new Set(project.sequence.segments.map((s) => s.recordingId));
   for (const rec of Object.values(project.recordings)) {
     if (!used.has(rec.id)) continue;
@@ -94,7 +115,7 @@ interface TrackPlan {
   stereo: boolean;
 }
 
-function planTrack(project: Project, kind: AudioKind, decoded: DecodedSources): TrackPlan | null {
+function planTrack(project: Project, kind: AudioKind, decoded: DecodedSources, use: (rec: Recording) => boolean = () => true): TrackPlan | null {
   const placements = layoutSegments(project);
   const pieces: Piece[] = [];
   let stereo = false;
@@ -102,7 +123,7 @@ function planTrack(project: Project, kind: AudioKind, decoded: DecodedSources): 
     const rec = project.recordings[pl.segment.recordingId];
     const buf = decoded.get(sourceKey(pl.segment.recordingId, kind));
     const src = rec?.sources[kind];
-    if (!rec || !buf || !src) return;
+    if (!rec || !buf || !src || !use(rec)) return;
     const offset = src.startOffset + (rec.syncOffsets[kind] ?? 0);
     const count = Math.round(((pl.timelineEnd - pl.timelineStart) / TICKS_PER_SECOND) * SAMPLE_RATE);
     const fade = Math.min(Math.round(FADE_SECONDS * SAMPLE_RATE), Math.floor(count / 2));
@@ -176,6 +197,64 @@ export function* measureSteps(project: Project, kind: AudioKind, decoded: Decode
   return meter.result();
 }
 
+/** Where people speak: into the microphone, and in the sound of video files. The computer's own sound is not a voice. */
+const speaks = (kind: AudioKind) => (rec: Recording) => kind === 'mic' || rec.capture.backend === 'import';
+
+/** How much the music gives way along the timeline (audio/speech), yielding after every block. */
+export function* speechSteps(project: Project, decoded: DecodedSources): Generator<void, Float32Array> {
+  const length = timelineLength(project);
+  const hop = SAMPLE_RATE / SPEECH_RATE;
+  const curve = new Float32Array(Math.ceil(length / hop));
+  const samples = new Float32Array(BLOCK);
+  for (const kind of AUDIO_KINDS) {
+    const plan = audible(project, kind) ? planTrack(project, kind, decoded, speaks(kind)) : null;
+    if (!plan) continue;
+    const levels = new Float32Array(curve.length);
+    for (let from = 0; from < length; from += BLOCK) {
+      renderBlock(plan, from, samples, samples);
+      for (let h = 0; h < SPEECH_RATE && from / hop + h < levels.length; h++) {
+        let sum = 0;
+        for (let i = h * hop; i < (h + 1) * hop; i++) sum += samples[i]! ** 2;
+        levels[from / hop + h] = Math.sqrt(sum / hop);
+      }
+      yield;
+    }
+    speechCurve(levels, curve);
+  }
+  return curve;
+}
+
+const musicHeard = (project: Project): MusicTrack | null => (project.music && !project.music.muted && project.music.gain > 0 ? project.music : null);
+
+/** Adds the song, at the level the preview plays it at. */
+function addMusic(project: Project, music: MusicTrack, song: DecodedAudio, voice: Float32Array | null, L: Float32Array, R: Float32Array): void {
+  const c0 = song.getChannelData(0);
+  const c1 = song.numberOfChannels > 1 ? song.getChannelData(1) : c0;
+  const n = c0.length;
+  if (n === 0) return;
+  const end = sequenceDuration(project);
+  const hop = SAMPLE_RATE / SPEECH_RATE;
+  const ratio = song.sampleRate / SAMPLE_RATE;
+  const songLength = Math.round((n / song.sampleRate) * TICKS_PER_SECOND);
+  const start = (musicTimeAt(music, 0, songLength) / TICKS_PER_SECOND) * song.sampleRate;
+  const gainAt = (point: number) => musicGainAt(music, secondsToTicks(point / SPEECH_RATE), end, curveAt(voice, point / SPEECH_RATE));
+  let g0 = gainAt(0);
+  for (let from = 0, point = 1; from < L.length; from += hop, point++) {
+    const g1 = gainAt(point);
+    const to = Math.min(L.length, from + hop);
+    for (let i = from; i < to; i++) {
+      const pos = (start + i * ratio) % n;
+      const j = Math.floor(pos);
+      const k = (j + 1) % n;
+      const f = pos - j;
+      const g = g0 + ((g1 - g0) * (i - from)) / hop;
+      L[i]! += (c0[j]! + (c0[k]! - c0[j]!) * f) * g;
+      R[i]! += (c1[j]! + (c1[k]! - c1[j]!) * f) * g;
+    }
+    g0 = g1;
+  }
+}
+
 function runToEnd<T>(steps: Generator<void, T>): T {
   for (;;) {
     const r = steps.next();
@@ -183,7 +262,7 @@ function runToEnd<T>(steps: Generator<void, T>): T {
   }
 }
 
-function mixDecoded(project: Project, decoded: DecodedSources): [Float32Array, Float32Array] | null {
+function mixDecoded(project: Project, decoded: DecodedSources, song: DecodedAudio | null): [Float32Array, Float32Array] | null {
   const length = timelineLength(project);
   if (length === 0) return null;
   const L = new Float32Array(length);
@@ -203,13 +282,18 @@ function mixDecoded(project: Project, decoded: DecodedSources): [Float32Array, F
       }
     }
   }
+  const music = musicHeard(project);
+  if (music && song) {
+    any = true;
+    addMusic(project, music, song, music.duck.enabled ? runToEnd(speechSteps(project, decoded)) : null, L, R);
+  }
   if (!any) return null;
   for (const ch of [L, R]) for (let i = 0; i < length; i++) ch[i] = softLimit(ch[i]!);
   return [L, R];
 }
 
 /**
- * Mixes mic + system audio along the edited timeline into stereo 48 kHz PCM. Null when nothing on
+ * Mixes mic, system audio and music along the edited timeline into stereo 48 kHz PCM. Null when nothing on
  * the timeline has audible sound. A source that would be heard but cannot be decoded throws
  * AudioReadError: an export with audio never silently drops a track.
  */
@@ -217,6 +301,9 @@ export async function mixTimelineAudio(project: Project, mediaBase: string, sign
   if (timelineLength(project) === 0) return null;
   const kinds = AUDIO_KINDS.filter((k) => audible(project, k));
   const decoded = await decodeTimelineAudio(project, mediaBase, kinds, signal);
-  if (!decoded || decoded.size === 0) return null;
-  return mixDecoded(project, decoded);
+  if (!decoded) return null;
+  const music = musicHeard(project);
+  const song = music && (await decodeSource(music.file, mediaUrl(mediaBase, music.file), new OfflineAudioContext(2, 1, SAMPLE_RATE)));
+  if (signal?.aborted || (decoded.size === 0 && !song)) return null;
+  return mixDecoded(project, decoded, song);
 }

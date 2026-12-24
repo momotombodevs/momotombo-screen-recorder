@@ -1,7 +1,7 @@
 import { frameDuration, type Ticks } from '@momotombo/timing';
 import { TEXT_PRESETS, newId, type TextPresetId } from './factory';
 import { layoutSegments, timelineToSource } from './mapping';
-import type { AudioMix, CameraLayoutItem, ID, MagnifierItem, PrivacyItem, Project, SourceKind, Style, TextItem, Variant, ZoomItem } from './types';
+import type { AudioMix, CameraLayoutItem, ID, MagnifierItem, MusicTrack, PrivacyItem, Project, SourceKind, Style, TextItem, Variant, ZoomItem } from './types';
 
 /**
  * Pure document commands. Each returns a new Project (structural sharing) and never
@@ -225,6 +225,12 @@ export function renameProject(project: Project, name: string): Project {
 
 export function setAudio(project: Project, patch: DeepPartial<AudioMix>): Project {
   return { ...project, audio: deepMerge<AudioMix>(project.audio, patch) };
+}
+
+export const setMusic = (project: Project, music: MusicTrack | null): Project => ({ ...project, music });
+
+export function updateMusic(project: Project, patch: DeepPartial<MusicTrack>): Project {
+  return project.music ? { ...project, music: deepMerge<MusicTrack>(project.music, patch) } : project;
 }
 
 export function setSyncOffset(project: Project, recordingId: ID, kind: SourceKind, offset: Ticks): Project {

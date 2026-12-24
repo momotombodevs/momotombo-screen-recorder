@@ -204,3 +204,45 @@ describe('cliHelperPath', () => {
     expect(cliHelperPath(appDir)('momotombo-audio')).toBe(join(home, 'Resources', 'bin', 'momotombo-audio'));
   });
 });
+
+describe('music', () => {
+  const SONG = { streams: [{ codec_type: 'audio', codec_name: 'mp3' }], format: { duration: '30.5' } };
+
+  it('puts a copy of the song under the project, and setMusic and removeMusic change it', async () => {
+    const { dir } = await savedProject('demo');
+    const song = join(home, 'Mi tema.mp3');
+    await writeFile(song, 'song bytes');
+    const added = await cli(['music', 'demo', song], answer(SONG));
+    expect(added).toMatchObject({ code: EXIT.ok, err: '' });
+    expect(added.json().music).toMatchObject({ name: 'Mi tema', duration: 30.5, start: 0, duck: { enabled: true, amountDb: 12 } });
+    const { music } = await readProject(dir);
+    expect(await readFile(join(dir, music!.file), 'utf8')).toBe('song bytes');
+
+    const ops = join(home, 'ops.json');
+    const apply = async (list: unknown[]) => {
+      await writeFile(ops, JSON.stringify(list));
+      return cli(['apply', 'demo', ops]);
+    };
+    expect((await apply([{ op: 'setMusic', gain: 0.3, start: 4, fadeOut: 3, duck: { amountDb: 18 } }])).code).toBe(EXIT.ok);
+    expect((await cli(['describe', 'demo'])).json().music).toMatchObject({
+      gain: 0.3,
+      start: 4,
+      fadeIn: 0.5,
+      fadeOut: 3,
+      duck: { enabled: true, amountDb: 18 },
+    });
+    expect((await apply([{ op: 'setMusic', start: 31 }])).code).toBe(EXIT.invalid);
+    expect((await apply([{ op: 'removeMusic' }])).code).toBe(EXIT.ok);
+    expect((await readProject(dir)).music).toBeNull();
+    expect((await apply([{ op: 'setMusic', gain: 1 }])).err).toContain('no music');
+  });
+
+  it('refuses other files and leaves nothing behind', async () => {
+    const { dir } = await savedProject('demo');
+    const silent = join(home, 'silent.wav');
+    await writeFile(silent, 'x');
+    expect((await cli(['music', 'demo', silent], answer({ streams: [], format: {} }))).code).toBe(EXIT.invalid);
+    expect((await cli(['music', 'demo', video])).err).toContain('not supported');
+    expect(await readdir(join(dir, 'media'))).toEqual([]);
+  });
+});

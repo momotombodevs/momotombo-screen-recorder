@@ -52,7 +52,11 @@ import {
   TEXT_PRESETS,
   TEXT_PRESET_IDS,
   TEXT_WEIGHTS,
+  MUSIC_LIMITS,
+  setMusic,
+  updateMusic,
   type AudioMix,
+  type MusicTrack,
   type Background,
   type FormatRule,
   type CameraLayout,
@@ -128,6 +132,8 @@ const TextPatch = z.strictObject({
   exit: TextAnim.partial().optional(),
 });
 
+const MusicFade = z.number().min(0).max(ticksToSeconds(MUSIC_LIMITS.fade.max));
+
 const CORNERS = {
   'top-left': [-1, -1],
   'top-right': [1, -1],
@@ -179,6 +185,16 @@ export const Op = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('removeItem'), track: Track, id: Id }),
   z.strictObject({ op: z.literal('setStyle'), patch: Patch }),
   z.strictObject({ op: z.literal('setAudio'), patch: Patch }),
+  z.strictObject({
+    op: z.literal('setMusic'),
+    start: Seconds.optional(),
+    gain: between(MUSIC_LIMITS.gain).optional(),
+    muted: z.boolean().optional(),
+    fadeIn: MusicFade.optional(),
+    fadeOut: MusicFade.optional(),
+    duck: z.strictObject({ enabled: z.boolean().optional(), amountDb: between(MUSIC_LIMITS.duckDb).optional() }).optional(),
+  }),
+  z.strictObject({ op: z.literal('removeMusic') }),
   z.strictObject({
     op: z.literal('setCamera'),
     corner: z.enum(Object.keys(CORNERS) as [Corner, ...Corner[]]),
@@ -564,6 +580,20 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
     }
     case 'setAudio':
       return { project: setAudio(p, strictPatch<AudioMix>(op.patch, [p.audio, createProject('').audio], 'audio')) };
+    case 'setMusic': {
+      if (!p.music) throw new OpError('the project has no music; add a song first: momotombo-edit music <project> <song>');
+      const { op: _op, start, fadeIn, fadeOut, ...rest } = op;
+      const times = Object.fromEntries(
+        Object.entries({ start, fadeIn, fadeOut })
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => [k, secondsToTicks(v!)]),
+      );
+      if (start !== undefined && secondsToTicks(start) >= p.music.duration)
+        throw new OpError(`start is past the end of the song (${seconds(p.music.duration)} s)`);
+      return { project: updateMusic(p, { ...rest, ...times }) };
+    }
+    case 'removeMusic':
+      return { project: p.music ? setMusic(p, null) : p };
     case 'setCamera':
       return { project: setCamera(p, op) };
     case 'setVariant': {
@@ -589,6 +619,9 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
 }
 
 const seconds = (t: Ticks) => Math.round(ticksToSeconds(t) * 1000) / 1000;
+
+export const describeMusic = (m: MusicTrack | null) =>
+  m && { ...m, duration: seconds(m.duration), start: seconds(m.start), fadeIn: seconds(m.fadeIn), fadeOut: seconds(m.fadeOut) };
 
 function shownRanges(project: Project, item: ItemBase, placements = layoutSegments(project)) {
   return itemTimelineRanges(project, item, placements).map((r) => ({ start: seconds(r.start), end: seconds(r.end) }));
@@ -754,6 +787,7 @@ export function describeProject(project: Project) {
     recordings: sourceInfo(project),
     style: project.style,
     audio: project.audio,
+    music: describeMusic(project.music),
     zoomEngine: project.zoomEngine,
   };
 }

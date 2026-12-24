@@ -207,6 +207,28 @@ export interface ImportedVideo {
 /** Video files that can be added from the computer (Chromium decodes them). */
 export const IMPORT_VIDEO_TYPES: Record<string, string> = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/mp4', '.webm': 'video/webm' };
 
+/** A song copied into the project, ready to play. */
+export interface ImportedMusic {
+  /** Its folder in media/. */
+  id: string;
+  /** Path relative to the project folder. */
+  file: string;
+  mime: string;
+  /** File name without extension, shown to the user. */
+  name: string;
+}
+
+/** Audio files that can be added as music. AAC is converted on the way in (Chromium here does not decode it). */
+export const IMPORT_MUSIC_TYPES: Record<string, string> = {
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.wav': 'audio/wav',
+  '.flac': 'audio/flac',
+  '.ogg': 'audio/ogg',
+  '.opus': 'audio/ogg',
+};
+
 export interface OpenedProject {
   id: string;
   json: unknown;
@@ -356,7 +378,8 @@ export const Schemas = {
   'shell:showItem': z.object({ path: z.string().min(1).max(4096) }),
   'settings:set': z.object({ language: z.enum(['auto', 'es', 'en']) }),
   'media:importVideo': z.object({ id: ProjectId, token: z.string().regex(/^pick_[a-f0-9]{16}$/) }),
-  'media:discardImport': z.object({ id: ProjectId, recordingId: z.string().regex(/^imp_[a-f0-9]{12}$/) }),
+  'media:importMusic': z.object({ id: ProjectId, token: z.string().regex(/^pick_[a-f0-9]{16}$/) }),
+  'media:discardImport': z.object({ id: ProjectId, recordingId: z.string().regex(/^(imp|mus)_[a-f0-9]{12}$/) }),
   'capture:dismissRecovery': z.object({ recordingId: z.string().regex(/^rec_[A-Za-z0-9-]{8,64}$/) }),
 } as const;
 

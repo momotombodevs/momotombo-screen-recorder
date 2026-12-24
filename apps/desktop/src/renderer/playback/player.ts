@@ -12,6 +12,9 @@ import { TICKS_PER_SECOND, type Ticks } from '@momotombo/timing';
 import type { EditorStore } from '../state/editor-store';
 import { probe } from '../perf-probe';
 import { PreviewAudio } from '../audio/preview-audio';
+import { SpeechTracker } from '../audio/speech-tracker';
+import { curveAt } from '../audio/speech';
+import { MusicPlayer } from './music-player';
 import { LoudnessTracker, type Loudness } from '../audio/measure';
 import type { DecodedAudio } from '../export/audio-mix';
 
@@ -106,6 +109,9 @@ export class Player {
   private shown: Ticks = 0;
   private readonly audio = new PreviewAudio(() => this.applyAudio());
   private readonly tracker: LoudnessTracker;
+  private readonly music: MusicPlayer;
+  /** Where the music goes down under the voice. */
+  readonly speech: SpeechTracker;
   readonly decodeCache = new Map<string, Promise<DecodedAudio>>();
   private audioInfoSnapshot: PreviewAudioInfo = { mic: { state: 'off' }, system: { state: 'off' }, enhancementUnavailable: false };
   private audioListeners = new Set<() => void>();
@@ -114,6 +120,8 @@ export class Player {
   constructor(private readonly store: EditorStore) {
     this.tracker = new LoudnessTracker(store.getState().mediaBase, undefined, this.decodeCache);
     this.tracker.subscribe(() => this.applyAudio());
+    this.music = new MusicPlayer(store.getState().mediaBase, this.audio);
+    this.speech = new SpeechTracker(store.getState().mediaBase, this.decodeCache);
     this.sync(store.project);
     this.unsub = store.subscribe(() => {
       const s = store.getState();
@@ -175,6 +183,8 @@ export class Player {
       }
     }
     this.tracker.update(project);
+    this.music.sync(project);
+    this.speech.update(project);
     this.applyAudio();
   }
 
@@ -398,6 +408,7 @@ export class Player {
         this.pause();
         return;
       }
+      this.music.follow(this.store.project.music, t, end, curveAt(this.speech.curve, t / TICKS_PER_SECOND), this.cueing !== null, now);
       this.store.setPlayhead(t);
       if (run !== this.run) return; // paused (or restarted) by a listener of the playhead
       this.emitFrame();
@@ -409,6 +420,7 @@ export class Player {
   pause(): void {
     this.run++;
     cancelAnimationFrame(this.raf);
+    this.music.pause();
     this.cueing = null;
     this.segmentId = null;
     this.store.setPlaying(false);
@@ -427,6 +439,8 @@ export class Player {
     this.unsub();
     for (const m of this.media.values()) releaseMedia(m);
     this.media.clear();
+    this.music.dispose();
+    this.speech.dispose();
     this.audio.dispose();
     this.tracker.dispose();
     this.audioListeners.clear();

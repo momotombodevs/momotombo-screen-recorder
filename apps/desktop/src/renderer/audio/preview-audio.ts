@@ -32,6 +32,7 @@ export class PreviewAudio {
   private ctx: AudioContext | null = null;
   private input: GainNode | null = null;
   private routes = new Map<HTMLMediaElement, Route>();
+  private music = new Map<HTMLMediaElement, { source: MediaElementAudioSourceNode; gain: GainNode }>();
   private worklet: 'loading' | 'ready' | 'failed' | null = null;
   private mix: AudioMix | null = null;
   private loudness: (kind: Kind) => number | null = () => null;
@@ -69,7 +70,30 @@ export class PreviewAudio {
     if (this.mix) this.apply(el, route, this.mix);
   }
 
+  /** Music goes straight to the limiter, at a level that is set while it plays. */
+  attachMusic(el: HTMLMediaElement): void {
+    const ctx = this.context();
+    if (!ctx || !this.input || this.music.has(el)) return;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const source = ctx.createMediaElementSource(el);
+    source.connect(gain).connect(this.input);
+    this.music.set(el, { source, gain });
+  }
+
+  setMusicGain(el: HTMLMediaElement, value: number): void {
+    const m = this.music.get(el);
+    if (m) m.gain.gain.setTargetAtTime(value, this.ctx!.currentTime, GAIN_SMOOTHING_S);
+    else el.volume = Math.min(1, value);
+  }
+
   release(el: HTMLMediaElement): void {
+    const m = this.music.get(el);
+    if (m) {
+      m.source.disconnect();
+      m.gain.disconnect();
+      this.music.delete(el);
+    }
     const r = this.routes.get(el);
     if (!r) return;
     r.source.disconnect();
@@ -101,12 +125,12 @@ export class PreviewAudio {
 
   /** Seconds between an element's current time and the moment that sound is heard. */
   latency(el: HTMLMediaElement): number {
-    if (!this.ctx || !this.routes.has(el)) return 0;
+    if (!this.ctx || !(this.routes.has(el) || this.music.has(el))) return 0;
     return (this.ctx.baseLatency || 0) + (this.ctx.outputLatency || 0);
   }
 
   dispose(): void {
-    for (const el of [...this.routes.keys()]) this.release(el);
+    for (const el of [...this.routes.keys(), ...this.music.keys()]) this.release(el);
     void this.ctx?.close().catch(() => undefined);
     this.ctx = null;
     this.input = null;

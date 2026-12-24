@@ -9,6 +9,7 @@ import type {
   ProjectSummary,
   RecoveryNotice,
   SourceInfo,
+  ImportedMusic,
   ImportedVideo,
   PickedFile,
   ThirdPartyInfo,
@@ -115,6 +116,8 @@ export const api = {
   /** Opens the system file dialog for a video; null when cancelled. */
   pickVideo: () => call<PickedFile | null>('media:pickVideo'),
   importVideo: (id: string, token: string) => call<ImportedVideo>('media:importVideo', { id, token }),
+  pickMusic: () => call<PickedFile | null>('media:pickMusic'),
+  importMusic: (id: string, token: string) => call<ImportedMusic>('media:importMusic', { id, token }),
   discardImport: (id: string, recordingId: string) => call<void>('media:discardImport', { id, recordingId }),
 
   smokeReport: (report: unknown) => call<void>('smoke:report', report),

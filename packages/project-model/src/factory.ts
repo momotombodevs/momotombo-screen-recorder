@@ -9,6 +9,7 @@ import type {
   ID,
   ItemBase,
   MagnifierStyle,
+  MusicTrack,
   PrivacyItem,
   Project,
   Recording,
@@ -74,6 +75,26 @@ export const AUDIO_LIMITS = {
   gate: { thresholdDb: { min: -100, max: 0 } },
   normalize: { targetLufs: { min: -40, max: -5 }, maxBoostDb: 20 },
 } as const;
+
+/** Allowed ranges of the music settings; validation, the CLI and the sliders share them. */
+export const MUSIC_LIMITS = {
+  gain: { min: 0, max: 1.5 },
+  fade: { min: 0, max: secondsToTicks(10) },
+  duckDb: { min: 0, max: 30 },
+} as const;
+
+/** Songs are mastered loud: this level sits under a voice, and lower still while it speaks. */
+export function newMusic(source: Pick<MusicTrack, 'file' | 'mime' | 'name' | 'duration'>): MusicTrack {
+  return {
+    ...source,
+    start: 0,
+    gain: 0.4,
+    muted: false,
+    fadeIn: secondsToTicks(0.5),
+    fadeOut: secondsToTicks(2),
+    duck: { enabled: true, amountDb: 12 },
+  };
+}
 
 function plainChannel(gain: number): AudioChannel {
   return {
@@ -160,6 +181,7 @@ export function createProject(name: string, now = new Date()): Project {
     variants: defaultVariants(),
     activeVariantId: 'v_16x9',
     audio: defaultAudio(),
+    music: null,
     zoomEngine: { sensitivity: 'medium' },
   };
 }

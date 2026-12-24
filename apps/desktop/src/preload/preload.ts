@@ -73,6 +73,8 @@ const INVOKE = new Set([
   'smoke:docsExportFolder',
   'media:pickVideo',
   'media:importVideo',
+  'media:pickMusic',
+  'media:importMusic',
   'media:discardImport',
 ]);
 

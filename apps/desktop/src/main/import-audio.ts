@@ -44,11 +44,11 @@ export function importAudioResult(answer: ReturnType<typeof parseExtractAnswer>,
   return { issue: { codec: answer.from ?? answer.codec ?? 'unknown', reason: answer.error } };
 }
 
-/** Containers whose sound is usually AAC, which the app's media library cannot decode on its own. */
-const AAC_CONTAINERS = /\.(mp4|m4v|mov|3gp)$/i;
+/** Containers whose sound is usually AAC, which the app's media library cannot decode on its own; so is bare AAC. */
+const AAC_CONTAINERS = /\.(mp4|m4v|mov|3gp|m4a|aac)$/i;
 
 /**
- * Without the helper the sound of an MP4/MOV cannot be checked or converted. Report that instead of
+ * Without the helper the sound of these files cannot be checked or converted. Report that instead of
  * adding the video as if its sound were fine (it would play silent). WebM sound (Opus, Vorbis) plays as is.
  */
 export function missingHelperResult(videoName: string): ImportAudio {

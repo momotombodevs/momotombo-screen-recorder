@@ -307,6 +307,28 @@ export interface AudioMix {
   system: AudioChannel;
 }
 
+/**
+ * A song under the whole timeline. It belongs to the timeline, not to a recording: cuts do not
+ * touch it, it starts over when it is shorter than the video, and it ends with the video.
+ */
+export interface MusicTrack {
+  /** Path relative to the project folder. */
+  file: string;
+  mime: string;
+  name: string;
+  /** Length of the file. */
+  duration: Ticks;
+  /** Moment of the song heard at the start of the timeline. */
+  start: Ticks;
+  gain: number;
+  muted: boolean;
+  fadeIn: Ticks;
+  /** Ends with the timeline. */
+  fadeOut: Ticks;
+  /** Lowers the music by amountDb while somebody speaks. */
+  duck: { enabled: boolean; amountDb: number };
+}
+
 export type ZoomSensitivity = 'low' | 'medium' | 'high';
 
 export interface Project {
@@ -326,6 +348,7 @@ export interface Project {
   variants: Variant[];
   activeVariantId: ID;
   audio: AudioMix;
+  music: MusicTrack | null;
   zoomEngine: { sensitivity: ZoomSensitivity; engineVersion?: string };
 }
 

@@ -11,12 +11,12 @@ export interface PeaksIo {
   read(file: string): Promise<{ stamp: PeaksStamp; data: Uint8Array | null }>;
   write(file: string, stamp: PeaksStamp, data: Uint8Array): Promise<boolean>;
   decode(file: string, rate: number): Promise<DecodedAudio>;
-  release(file: string, kind: AudioKind): void;
+  release(file: string, kind: AudioKind | 'music'): void;
 }
 
 interface Job {
   file: string;
-  kind: AudioKind;
+  kind: AudioKind | 'music';
   seconds: number;
   channels: number;
 }
@@ -49,7 +49,7 @@ export class WaveformPeaks {
     return () => this.listeners.delete(fn);
   }
 
-  update(recordings: Project['recordings']): void {
+  update(recordings: Project['recordings'], music: Project['music'] = null): void {
     for (const rec of Object.values(recordings)) {
       for (const kind of AUDIO_KINDS) {
         const src = rec.sources[kind];
@@ -57,6 +57,10 @@ export class WaveformPeaks {
         this.states.set(src.file, LOADING);
         this.queue.push({ file: src.file, kind, seconds: src.duration / TICKS_PER_SECOND, channels: src.channels ?? 2 });
       }
+    }
+    if (music && !this.states.has(music.file)) {
+      this.states.set(music.file, LOADING);
+      this.queue.push({ file: music.file, kind: 'music', seconds: music.duration / TICKS_PER_SECOND, channels: 2 });
     }
     void this.run();
   }
@@ -141,7 +145,7 @@ export function projectPeaksIo(
       return p;
     },
     release: (file, kind) => {
-      if (!keepDecoded(kind)) decodeCache.delete(url(file));
+      if (kind === 'music' || !keepDecoded(kind)) decodeCache.delete(url(file));
     },
   };
 }

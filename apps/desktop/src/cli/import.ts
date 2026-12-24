@@ -1,16 +1,17 @@
 import { existsSync } from 'node:fs';
 import { rm, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
-import { addRecording, createProject, layoutSegments, parseProject, sequenceDuration, type Project } from '@momotombo/project-model';
+import { addRecording, createProject, layoutSegments, newMusic, parseProject, sequenceDuration, setMusic, type Project } from '@momotombo/project-model';
 import type { ImportedVideo } from '@momotombo/protocol';
-import { ticksToSeconds } from '@momotombo/timing';
+import { secondsToTicks, ticksToSeconds } from '@momotombo/timing';
 import { importedRecording, type VideoInfo } from '../shared/imported-recording';
 import { repositoryHelperPath, type HelperName } from '../main/helper-folders';
 import type { HelperPath } from '../main/import-audio';
+import { copyMusicInto, importMusicMime } from '../main/import-music';
 import { copyVideoInto, importVideoMime, withImportedSound } from '../main/import-video';
 import { makeProjectDir, readProjectText, validatedProjectText, writeNewProjectText, writeProjectTextIfUnchanged } from '../main/project-file';
 import { ToolError, type Run } from './analyze';
-import { OpError } from './ops';
+import { OpError, describeMusic } from './ops';
 
 const NAME_MAX = 200;
 const MIN_SECONDS = 0.05;
@@ -169,4 +170,38 @@ export async function importVideo(request: ImportRequest, run: Run, helperPath: 
     if (leftover) await rm(leftover, { recursive: true, force: true });
     throw e;
   }
+}
+
+/** Puts a song under the project's timeline, in place of the one there was. */
+export async function addMusic({ song, dir }: { song: string; dir: string }, run: Run, helperPath: HelperPath) {
+  if (!importMusicMime(song)) throw new OpError(`${song}: this file type is not supported; use MP3, M4A, WAV, FLAC or OGG.`);
+  const info = await stat(song).catch(() => null);
+  if (!info?.isFile()) throw new OpError(`No audio file at ${song}.`);
+  const copied = await copyMusicInto(dir, song, helperPath);
+  if (!copied) throw new OpError(`The sound of ${song} could not be converted; convert it first: ffmpeg -i <song> <new.wav>`);
+  try {
+    const { id: _id, ...source } = copied;
+    const duration = await probeSoundFile(join(dir, source.file), song, run);
+    const before = await readProjectText(dir);
+    const edited = setMusic(parseProject(JSON.parse(before)), newMusic({ ...source, duration: secondsToTicks(duration) }));
+    await writeProjectTextIfUnchanged(dir, before, validatedProjectText(edited));
+    return { id: edited.id, name: edited.name, dir, timelineSeconds: seconds(edited), music: describeMusic(edited.music) };
+  } catch (e) {
+    await rm(join(dir, 'media', copied.id), { recursive: true, force: true });
+    throw e;
+  }
+}
+
+async function probeSoundFile(file: string, song: string, run: Run): Promise<number> {
+  let probed: { streams?: ProbedStream[]; format?: { duration?: string } };
+  try {
+    probed = JSON.parse(await run('ffprobe', ['-v', 'error', '-of', 'json', '-show_streams', '-show_format', file])) as typeof probed;
+  } catch (e) {
+    if (e instanceof ToolError) throw new OpError(`${song} cannot be read as audio (${e.message}).`);
+    throw e;
+  }
+  if (!probed.streams?.some((s) => s.codec_type === 'audio')) throw new OpError(`${song} has no sound.`);
+  const duration = Number(probed.format?.duration);
+  if (!(duration > MIN_SECONDS)) throw new OpError(`${song} is empty or too short to add.`);
+  return duration;
 }

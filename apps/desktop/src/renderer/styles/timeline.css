@@ -49,6 +49,13 @@
 .tl-seg-system {
   --c: var(--track-audio-rgb);
 }
+.tl-seg-music {
+  --c: var(--track-music-rgb);
+  cursor: pointer;
+}
+.tr-music {
+  --track-audio-rgb: var(--track-music-rgb);
+}
 
 /* Ruler */
 .tl-ruler {
@@ -309,6 +316,32 @@
 }
 .tl-add-clip:disabled {
   cursor: progress;
+}
+
+.tl-music-name {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  overflow: hidden;
+  font-size: var(--fs-11);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-add-music {
+  position: absolute;
+  inset: 2px auto 2px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0 var(--s-3);
+  border: 1px dashed var(--line-control);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--fs-11);
+}
+.tl-add-music:hover:not(:disabled) {
+  background: var(--surface-3);
 }
 
 /* Lines over every lane */

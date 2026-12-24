@@ -14,6 +14,7 @@ import {
   renameProject,
   resolveOverlaps,
   sequenceDuration,
+  setMusic,
   setActiveVariant,
   splitAt,
   timelineToSource,
@@ -244,6 +245,7 @@ export function Editor({
           if (sel.kind === 'privacy') store.apply((p) => removePrivacy(p, sel.id));
           if (sel.kind === 'camera') store.apply((p) => removeCameraLayout(p, sel.id));
           if (sel.kind === 'magnifier') store.apply((p) => removeMagnifier(p, sel.id));
+          if (sel.kind === 'music') store.apply((p) => setMusic(p, null));
           if (sel.kind === 'text') store.apply((p) => removeText(p, sel.id));
           if (sel.kind === 'segment' && s.project.sequence.segments.length > 1) store.apply((p) => removeSegment(p, sel.id));
           break;

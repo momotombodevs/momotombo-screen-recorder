@@ -27,7 +27,7 @@ import { Icon, type IconName } from '../../ui/icons';
 import { useEditor, type EditorStore, type SelectionKind } from '../../state/editor-store';
 import { DEFAULT_PRIVACY_REGION, placeRange } from './placement';
 import { placeName } from './camera-names';
-import { importVideo } from './import-media';
+import { importMusic, importVideo } from './import-media';
 import { activityBins, niceStep, tickLabel } from './timeline-scale';
 import { t } from '../../i18n';
 import { waveGain } from '../../audio/peaks';
@@ -39,6 +39,7 @@ import { probe } from '../../perf-probe';
 const LABEL_W = 140;
 /** Height of a lane with nothing in it. It grows when it gets an item or its tool is on. */
 const THIN = 18;
+const ADD_MUSIC_H = 28;
 /** The button that adds a video after the last clip (.tl-add-clip), and the room on both sides of it. */
 const ADD_W = 124;
 const ADD_GAP = 8;
@@ -123,6 +124,15 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
       setImporting(false);
     }
   };
+  const addMusic = async () => {
+    if (importing) return;
+    setImporting(true);
+    try {
+      await importMusic(store);
+    } finally {
+      setImporting(false);
+    }
+  };
   const addLane: DrawLane | null = isItemKind(tool) ? tool : null;
   const scrollRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
@@ -146,10 +156,10 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
     setWaveform(w);
     return () => w.dispose();
   }, [store, player]);
-  const recordings = project.recordings;
+  const { recordings, music } = project;
   useEffect(() => {
-    waveform?.update(recordings);
-  }, [waveform, recordings]);
+    waveform?.update(recordings, music);
+  }, [waveform, recordings, music]);
 
   const seekTo = (at: Ticks) => {
     if (store.getState().playing) player.pause();
@@ -666,11 +676,11 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   const CL = 30;
   const PL = 26;
   const AL = 40;
-  const wave = (kind: 'mic' | 'system') =>
+  const wave = (kind: 'mic' | 'system' | 'music') =>
     waveform && (
       <AudioWave
         kind={kind}
-        gain={waveGain(project.audio[kind], audioInfo[kind])}
+        gain={kind === 'music' ? (music?.gain ?? 0) : waveGain(project.audio[kind], audioInfo[kind])}
         project={project}
         placements={placements}
         pxPerSecond={pps}
@@ -799,6 +809,48 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
                 {wave('system')}
               </>,
             )}
+          {music
+            ? row(
+                t('Música'),
+                'music',
+                'tr-music',
+                AL,
+                <>
+                  <div
+                    className={`tl-seg tl-seg-music${selection?.kind === 'music' ? ' is-selected' : ''}`}
+                    style={{ left: 0, width: Math.max(2, x(duration)) }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t('Música: {name}', { name: music.name })}
+                    onPointerDown={(e) =>
+                      trackPress(e, undefined, () => {
+                        e.stopPropagation();
+                        store.select({ kind: 'music', id: 'music' });
+                      })
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' && e.key !== ' ') return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      store.select({ kind: 'music', id: 'music' });
+                    }}
+                  >
+                    <span className="tl-label tl-music-name">{music.name}</span>
+                  </div>
+                  {wave('music')}
+                </>,
+              )
+            : duration > 0 &&
+              row(
+                t('Música'),
+                'music',
+                'tr-music',
+                ADD_MUSIC_H,
+                <button type="button" className="tl-add-music" disabled={importing} onPointerDown={(e) => e.stopPropagation()} onClick={() => void addMusic()}>
+                  <Icon name="plus" size={12} />
+                  {t('Añadir música')}
+                </button>,
+              )}
           {addLane && addHover !== null && !draft && (
             <div className={`tl-addline tl-addline-${addLane}`} style={{ left: LABEL_W + x(addHover) }}>
               <span className="tl-addline-label">
