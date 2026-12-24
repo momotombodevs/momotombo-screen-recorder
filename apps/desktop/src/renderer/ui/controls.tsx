@@ -56,9 +56,11 @@ export function Segmented<T extends string>(props: {
   size?: 'sm' | 'md';
   label: string;
   hideLabel?: boolean;
+  /** Two per row, for options whose names do not fit in one. */
+  pairs?: boolean;
 }) {
   const group = (
-    <div className={`segmented segmented-${props.size ?? 'md'}`} role="radiogroup" aria-label={props.label}>
+    <div className={`segmented segmented-${props.size ?? 'md'}${props.pairs ? ' segmented-pairs' : ''}`} role="radiogroup" aria-label={props.label}>
       {props.options.map((o) => (
         <button
           key={o.value}

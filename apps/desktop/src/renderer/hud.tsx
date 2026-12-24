@@ -30,7 +30,7 @@ function HudMeter() {
       </span>
       <span role="status" className="level-status">
         {m.clipping && (
-          <span className="hud-badge is-danger" title={label}>
+          <span className="hud-badge is-warning" title={label}>
             {t('SAT')}
           </span>
         )}
@@ -83,7 +83,7 @@ function Hud() {
         </span>
       )}
       {s.diskMinutesLeft !== null && s.diskMinutesLeft < LOW_DISK_MINUTES && (
-        <span className="hud-badge is-danger" title={t('Queda poco espacio en disco; la grabación se detendrá sola antes de llenarlo.')}>
+        <span className="hud-badge is-warning" title={t('Queda poco espacio en disco; la grabación se detendrá sola antes de llenarlo.')}>
           {t('Disco: {n} min', { n: s.diskMinutesLeft })}
         </span>
       )}

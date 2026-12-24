@@ -8,6 +8,8 @@ export function SelectedHeader(props: {
   title: string;
   start: Ticks;
   end: Ticks;
+  /** Says what the times count from, when it is not the timeline. */
+  timesOf?: string;
   children?: ReactNode;
 }) {
   return (
@@ -15,6 +17,7 @@ export function SelectedHeader(props: {
       <span className="dot" style={{ background: `rgb(var(--track-${props.lane}-rgb))` }} />
       <h2>{props.title}</h2>
       {props.children}
+      {props.timesOf && <span className="muted small">{props.timesOf}</span>}
       <span className="muted small mono">
         {formatTimecode(props.start)} – {formatTimecode(props.end)} · {t('{n} s', { n: (Math.max(0, props.end - props.start) / TICKS_PER_SECOND).toFixed(1) })}
       </span>

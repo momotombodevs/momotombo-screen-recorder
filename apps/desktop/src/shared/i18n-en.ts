@@ -701,6 +701,7 @@ export const EN: Record<string, string> = {
     'The camera goes from one position to another and then returns to its place. Add one with the Dynamic camera tool.',
   'Una lente sigue al cursor y amplía lo que hay debajo. Se añade con la herramienta Lupa.':
     'A lens follows the cursor and enlarges what is under it. Add one with the Lens tool.',
+  'Dentro de la grabación': 'Within the recording',
   'Ajustes del proyecto': 'Project settings',
   Contenido: 'Content',
   'Fondo, contorno y sombra': 'Background, outline and shadow',

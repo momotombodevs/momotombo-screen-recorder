@@ -47,11 +47,11 @@ System font. `--fs-11` timeline and captions · `--fs-12` labels and secondary t
 
 ### Spacing
 
-`--s-1` 4 · `--s-2` 8 · `--s-3` 12 · `--s-4` 16 · `--s-5` 24 · `--s-6` 32 · `--s-7` 48. Values of 1 to 3 px are allowed for optical alignment only. 8 inside a group, 16 between groups, 24 or more between sections.
+`--s-1` 4 · `--s-2` 8 · `--s-3` 12 · `--s-4` 16 · `--s-5` 24 · `--s-6` 32 · `--s-7` 48. Two exceptions: 1 to 3 px for optical alignment, and room kept for something of a fixed size (the window buttons, the arrow of a select, half of a handle). 8 inside a group, 16 between groups, 24 or more between sections.
 
 ### Radii
 
-`--r-sm` 6 controls and clips · `--r-md` 10 cards and panels · `--r-lg` 14 windows over the app · `--r-full` switches, dots and tags.
+`--r-xs` 4 what sits inside a control, and small tags · `--r-sm` 6 controls and clips · `--r-md` 10 cards and panels · `--r-lg` 14 windows over the app · `--r-full` switches, dots and tags.
 
 ### Elevation
 

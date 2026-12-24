@@ -40,7 +40,7 @@
   aspect-ratio: 16 / 9;
   padding: 0;
   border: 0;
-  border-radius: 9px 9px 0 0;
+  border-radius: calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0 0;
   background: var(--bg-stage);
   color: var(--text-3);
   overflow: hidden;
@@ -56,8 +56,8 @@
   position: absolute;
   right: var(--s-2);
   bottom: var(--s-2);
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 1px var(--s-1);
+  border-radius: var(--r-xs);
   background: rgba(5, 5, 5, 0.85);
   color: var(--text);
   font-size: var(--fs-11);

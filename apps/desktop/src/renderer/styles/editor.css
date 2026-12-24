@@ -226,7 +226,7 @@
   left: 50%;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
   padding: 2px var(--s-2) 2px var(--s-1);
   border-radius: var(--r-full);
   background: var(--bg-stage);
@@ -322,7 +322,7 @@
 }
 .shortcut-help dl {
   display: grid;
-  gap: 6px;
+  gap: var(--s-2);
   margin: 0;
   overflow: auto;
 }

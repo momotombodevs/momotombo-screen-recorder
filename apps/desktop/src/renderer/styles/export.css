@@ -82,7 +82,7 @@
   aspect-ratio: 16 / 9;
   object-fit: contain;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--bg-stage);
 }
 .check-frames .is-inside img {

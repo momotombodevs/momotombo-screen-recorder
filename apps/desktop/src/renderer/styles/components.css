@@ -78,7 +78,7 @@
 .link {
   padding: 0;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: none;
   color: var(--accent-text);
   font-size: var(--fs-12);
@@ -119,11 +119,15 @@
   height: 28px;
   padding: 0 var(--s-3);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: transparent;
   color: var(--text-2);
   white-space: nowrap;
   cursor: pointer;
+}
+.segmented-pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
 .segmented-sm button {
   height: 24px;
@@ -302,7 +306,7 @@
 .editable-input {
   min-width: 0;
   height: 28px;
-  padding: 0 6px;
+  padding: 0 var(--s-1);
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: none;
@@ -326,9 +330,9 @@
 .kbd {
   display: inline-block;
   min-width: 18px;
-  padding: 1px 5px;
+  padding: 1px var(--s-1);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--surface-2);
   font: 500 var(--fs-11)/1.4 var(--font-mono);
   text-align: center;

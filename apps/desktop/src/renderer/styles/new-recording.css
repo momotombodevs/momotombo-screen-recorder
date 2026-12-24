@@ -71,7 +71,7 @@
   place-items: center;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--bg-stage);
   color: var(--text-3);
 }
@@ -106,7 +106,7 @@
 .cam-preview {
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--bg-stage);
 }
 .cam-preview video {
@@ -154,8 +154,8 @@
 }
 .meter-clip {
   flex: none;
-  padding: 0 5px;
-  border-radius: 4px;
+  padding: 0 var(--s-1);
+  border-radius: var(--r-xs);
   background: var(--surface-3);
   color: var(--text-2);
   font-size: var(--fs-11);
@@ -199,8 +199,8 @@
 .region-rect small,
 .region-hint {
   position: absolute;
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: 2px var(--s-1);
+  border-radius: var(--r-xs);
   background: var(--bg-stage);
   color: var(--text);
 }

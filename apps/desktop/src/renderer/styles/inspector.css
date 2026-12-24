@@ -75,7 +75,7 @@
 .dot {
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 .field-group {
   display: grid;
@@ -121,7 +121,7 @@
 .swatch span {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
 }
 .shape-btn {
   display: grid;
@@ -176,7 +176,7 @@
   border-radius: 38%;
 }
 .shape-rounded {
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 .shape-rect {
   width: 30px;
