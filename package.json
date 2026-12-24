@@ -28,10 +28,14 @@
     "native:mac": "bash native/recorder-macos/build.sh",
     "native:input": "bash native/input-macos/build.sh",
     "native:audio": "bash native/audio-macos/build.sh",
-    "native:win": "bash native/helper-windows/build.sh"
+    "native:win": "bash native/helper-windows/build.sh",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@types/node": "26.6.5",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.1",
+    "prettier": "3.10.3",
     "typescript": "7.0.2",
     "vitest": "5.0.5"
   }

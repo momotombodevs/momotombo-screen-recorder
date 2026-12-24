@@ -1,8 +1,8 @@
 # License inventory (generated)
 
-Generated: 2026-11-17T21:41:12.846Z · `node tools/license-inventory.mjs`
+Generated: 2026-12-24T08:30:18.342Z · `node tools/license-inventory.mjs`
 
-Total 66 packages · allowed 63 · conditional 3 · blocked 0 · unknown 0
+Total 72 packages · allowed 69 · conditional 3 · blocked 0 · unknown 0
 
 This table is based on package metadata. Before a release, the license of every component that ships is also checked against the LICENSE file of the version in use.
 
@@ -52,9 +52,11 @@ Rows with a Platform value are build tools installed only on that system (esbuil
 | fdir | 6.5.0 | MIT | yes | transitive | allowed | — |
 | fsevents | 2.3.3 | MIT | yes | transitive | allowed | darwin |
 | graceful-fs | 4.2.11 | ISC | yes | transitive | allowed | — |
+| husky | 9.1.7 | MIT | yes | development | allowed | — |
 | lightningcss | 1.33.0 | MPL-2.0 | yes | transitive | conditional | — |
 | lightningcss-darwin-arm64 | 1.33.0 | MPL-2.0 | yes | transitive | conditional | darwin/arm64 |
 | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | yes | transitive | conditional | win32/x64 |
+| lint-staged | 17.7.1 | MIT | yes | development | allowed | — |
 | magic-string | 1.4.3 | MIT | yes | transitive | allowed | — |
 | ms | 2.1.3 | MIT | yes | transitive | allowed | — |
 | nanoid | 3.3.20 | MIT | yes | transitive | allowed | — |
@@ -62,6 +64,7 @@ Rows with a Platform value are build tools installed only on that system (esbuil
 | picocolors | 1.1.1 | ISC | yes | transitive | allowed | — |
 | picomatch | 4.0.7 | MIT | yes | transitive | allowed | — |
 | postcss | 8.5.30 | MIT | yes | transitive | allowed | — |
+| prettier | 3.10.3 | MIT | yes | development | allowed | — |
 | progress | 2.0.3 | MIT | yes | transitive | allowed | — |
 | react | 19.3.1 | MIT | yes | runtime | allowed | — |
 | react-dom | 19.3.1 | MIT | yes | runtime | allowed | — |
@@ -70,8 +73,10 @@ Rows with a Platform value are build tools installed only on that system (esbuil
 | semver | 7.8.5 | ISC | yes | transitive | allowed | — |
 | source-map-js | 1.2.2 | BSD-3-Clause | yes | transitive | allowed | — |
 | std-env | 4.3.0 | MIT | yes | transitive | allowed | — |
+| string-argv | 0.4.0 | MIT | yes | transitive | allowed | — |
 | sumchecker | 3.0.1 | Apache-2.0 | yes | transitive | allowed | — |
 | tinybench | 6.2.2 | MIT | yes | transitive | allowed | — |
+| tinyexec | 1.6.0 | MIT | yes | transitive | allowed | — |
 | tinyexec | 1.3.1 | MIT | yes | transitive | allowed | — |
 | tinyglobby | 0.2.17 | MIT | yes | transitive | allowed | — |
 | typescript | 7.0.2 | Apache-2.0 | yes | development | allowed | — |
@@ -81,6 +86,7 @@ Rows with a Platform value are build tools installed only on that system (esbuil
 | vite | 8.3.4 | MIT | yes | development | allowed | — |
 | vitest | 5.0.5 | MIT | yes | development | allowed | — |
 | why-is-node-running | 3.2.1 | MIT | yes | transitive | allowed | — |
+| yaml | 2.9.1 | ISC | yes | transitive | allowed | — |
 | zod | 4.6.7 | MIT | yes | runtime | allowed | — |
 
 ## Components added by hand

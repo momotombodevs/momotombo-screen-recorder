@@ -34,3 +34,6 @@ tests/real-capture/.build/
 *.zip
 *.tar.gz
 *.tgz
+
+# Worktrees of parallel agent sessions.
+.claude/worktrees/

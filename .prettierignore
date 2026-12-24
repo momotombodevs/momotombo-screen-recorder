@@ -1,0 +1,11 @@
+# Generated files, compared byte for byte in the tests.
+docs/THIRD_PARTY_NOTICES.md
+docs/licenses/
+tools/notices-supplement/
+tools/notices-supplement.json
+pnpm-lock.yaml
+# Legal texts stay exactly as received.
+LICENSE
+NOTICE
+dist/
+out/

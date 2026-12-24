@@ -4,6 +4,8 @@
 
 **Check:** `pnpm check` runs the type check, the module-boundary check, and the Vitest suite. Run it before committing.
 
+**Pre-commit:** husky formats the staged files with Prettier (`.prettierrc`) and runs `pnpm check:fast`. Never skip it with `--no-verify`.
+
 **Fast check:** `pnpm check:fast` runs the same (about 15 s). The quality gate runs it when an agent stops.
 
 The individual commands. Keep them in sync with the real scripts.
@@ -17,7 +19,7 @@ pnpm smoke            # build and run the Electron smoke test
 pnpm native:mac       # build the macOS recorder helper (native:input, native:audio, native:win for the others)
 ```
 
-package.json scripts: `build`, `check`, `check:fast`, `codec-audit`, `dev`, `docshots`, `licenses`, `momotombo-edit`, `native:audio`, `native:input`, `native:mac`, `native:win`, `package`, `perftest`, `smoke`, `start`, `test`, `typecheck`, `uitest`.
+package.json scripts: `build`, `check`, `check:fast`, `codec-audit`, `dev`, `docshots`, `licenses`, `momotombo-edit`, `native:audio`, `native:input`, `native:mac`, `native:win`, `package`, `perftest`, `prepare`, `smoke`, `start`, `test`, `typecheck`, `uitest`.
 
 ## Architecture
 
@@ -32,6 +34,20 @@ package.json scripts: `build`, `check`, `check:fast`, `codec-audit`, `dev`, `doc
 
 - When you are corrected on a convention, run `codely-doc-create` so it becomes a doc in `docs/`. Leave out Codely's mascot sign-off and course links from docs and replies.
 - Commits and PRs follow the global harness rules: English Conventional Commits, made by the `git-ops` agent (spawn it by name; `/commit` and `/open-pr` are the user's shortcuts to it).
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues. The repo is public: ask before creating or commenting. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the root, created when first needed. See `docs/agents/domain.md`.
 
 ## Documentation
 
