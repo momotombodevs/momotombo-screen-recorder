@@ -38,8 +38,8 @@ export function LicensesSection() {
       )}
       {info && (
         <>
-          <div className={info.ownLicense ? 'license-own is-set' : 'license-own'}>
-            <div>
+          <div className="card">
+            <div className="license-head">
               <strong>{t('Licencia propia de Momotombo Record')}</strong>
               <Badge tone={info.ownLicense ? 'success' : 'warning'}>{info.ownLicense ?? t('Aún sin elegir')}</Badge>
             </div>
@@ -59,7 +59,7 @@ export function LicensesSection() {
 
           <div className="license-list" role="list">
             {info.packages.map((p) => (
-              <div key={p.name} className="license-row" role="listitem">
+              <div key={p.name} className="card license-row" role="listitem">
                 <div className="license-head">
                   <strong>{p.name}</strong>
                   <span className="mono muted small">{p.version}</span>
@@ -72,7 +72,7 @@ export function LicensesSection() {
                 {open === p.name && <pre className="license-text">{p.text}</pre>}
               </div>
             ))}
-            <div className="license-row" role="listitem">
+            <div className="card license-row" role="listitem">
               <div className="license-head">
                 <strong>Electron</strong>
                 <span className="mono muted small">{info.electron.version}</span>
@@ -96,7 +96,7 @@ export function LicensesSection() {
             </div>
             {/* Shipped with Electron but missing from its Chromium notices. */}
             {(info.supplements ?? []).map((r) => (
-              <div key={r.id} className="license-row" role="listitem">
+              <div key={r.id} className="card license-row" role="listitem">
                 <div className="license-head">
                   <strong>{r.name}</strong>
                   <Badge tone="success">{r.license.split(';')[0]!.split('.')[0]!}</Badge>
@@ -113,7 +113,7 @@ export function LicensesSection() {
             ))}
           </div>
 
-          <h3 className="license-subhead">{t('Códecs: la licencia de código abierto y las patentes son cosas distintas')}</h3>
+          <h3>{t('Códecs: la licencia de código abierto y las patentes son cosas distintas')}</h3>
           <p className="muted small">
             {t(
               'Una licencia de código abierto no da a sus usuarios una licencia de patentes. Las notas sobre patentes de abajo no están resueltas y no son asesoría legal.',
@@ -133,7 +133,7 @@ export function LicensesSection() {
           )}
           <div className="codec-list" role="list">
             {info.codecs.map((c) => (
-              <div key={c.id} className="codec-row" role="listitem">
+              <div key={c.id} className="card codec-row" role="listitem">
                 <div className="license-head">
                   <strong>{lang === 'es' ? c.name : (c.nameEn ?? c.name)}</strong>
                   {status(c)}

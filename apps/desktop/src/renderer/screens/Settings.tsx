@@ -31,9 +31,10 @@ function LanguageSection() {
     <section>
       <h2>{t('Idioma')}</h2>
       <p className="muted">{t('Al abrirse por primera vez, la app usa el idioma de tu computadora. Puedes cambiarlo cuando quieras.')}</p>
-      <div className="lang-card">
+      <div className="card">
         <Segmented<LangSetting>
           value={s.language}
+          hideLabel
           label={t('Idioma')}
           onChange={(language) => void api.setLanguage(language).then(setS)}
           options={[
@@ -51,7 +52,7 @@ function LanguageSection() {
   );
 }
 
-export function Settings({ embedded = false }: { embedded?: boolean }) {
+export function Settings() {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [perms, setPerms] = useState<PermissionInfo | null>(null);
   const [backends, setBackends] = useState<BackendInfo[]>([]);
@@ -71,7 +72,7 @@ export function Settings({ embedded = false }: { embedded?: boolean }) {
           : s === 'restricted'
             ? t('Restringido')
             : t('Desconocido');
-  const tone = (s?: string) => (s === 'granted' ? 'success' : s === 'denied' ? 'record' : 'neutral') as 'success' | 'record' | 'neutral';
+  const tone = (s?: string) => (s === 'granted' ? 'success' : s === 'denied' ? 'warning' : 'neutral') as 'success' | 'warning' | 'neutral';
   const permCards: {
     key: keyof PermissionInfo;
     title: string;
@@ -90,14 +91,14 @@ export function Settings({ embedded = false }: { embedded?: boolean }) {
     },
   ];
   return (
-    <div className={`settings${embedded ? ' is-embedded' : ''}`}>
+    <div className="settings">
       <LanguageSection />
       <section>
         <h2>{t('Permisos')}</h2>
         <p className="muted">{t('El sistema operativo administra los permisos. Abre la página de ajustes correspondiente para cambiarlos.')}</p>
-        <div className="perm-grid">
+        <div className="card-grid">
           {permCards.map((c) => (
-            <div key={c.key} className="perm-card">
+            <div key={c.key} className="card">
               <header>
                 <strong>{c.title}</strong>
                 <Badge tone={tone(perms?.[c.key])}>{label(perms?.[c.key])}</Badge>
@@ -125,9 +126,9 @@ export function Settings({ embedded = false }: { embedded?: boolean }) {
       </section>
       <section>
         <h2>{t('Métodos de grabación')}</h2>
-        <div className="perm-grid">
+        <div className="card-grid">
           {backends.map((b) => (
-            <div key={b.id} className="perm-card">
+            <div key={b.id} className="card">
               <header>
                 <strong>
                   {b.id === 'web'
@@ -190,7 +191,7 @@ export function Settings({ embedded = false }: { embedded?: boolean }) {
       <LicensesSection />
       <section>
         <h2>{t('Acerca de')}</h2>
-        <p className="about-name">
+        <p>
           <strong>{APP_NAME}</strong> <span className="mono muted small">{info?.version}</span>
         </p>
         <p className="muted small">
