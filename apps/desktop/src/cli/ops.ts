@@ -54,7 +54,12 @@ import {
   TEXT_PRESET_IDS,
   TEXT_WEIGHTS,
   CAPTION_LIMITS,
+  CUT_TRANSITIONS,
+  CUT_TRANSITION_LIMITS,
+  DEFAULT_CUT_TRANSITION,
   SPEED_LIMITS,
+  setCutTransition,
+  type Segment,
   setSegmentSpeed,
   speedOf,
   MUSIC_LIMITS,
@@ -165,6 +170,13 @@ export const Op = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('removeSegment'), id: Id }),
   z.strictObject({ op: z.literal('moveSegment'), id: Id, toIndex: z.number().int().min(0) }),
   z.strictObject({ op: z.literal('setSpeed'), id: Id, speed: z.number().min(SPEED_LIMITS.min).max(SPEED_LIMITS.max) }),
+  z.strictObject({
+    op: z.literal('setTransition'),
+    /** The section after the cut; left out for every cut. */
+    id: Id.optional(),
+    kind: z.enum(['none', ...CUT_TRANSITIONS]),
+    seconds: z.number().min(ticksToSeconds(CUT_TRANSITION_LIMITS.min)).max(ticksToSeconds(CUT_TRANSITION_LIMITS.max)).optional(),
+  }),
   z.strictObject({ op: z.literal('trimSegment'), id: Id, start: Seconds.optional(), end: Seconds.optional() }),
   z.strictObject({
     op: z.literal('addZoom'),
@@ -524,6 +536,14 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
     case 'setSpeed':
       if (!p.sequence.segments.some((s) => s.id === op.id)) throw new OpError(`no segment with id ${op.id}`);
       return { project: setSegmentSpeed(p, op.id, op.speed) };
+    case 'setTransition': {
+      const after = p.sequence.segments.slice(1).filter((s) => op.id === undefined || s.id === op.id);
+      if (after.length === 0) throw new OpError(op.id ? `no cut before a segment with id ${op.id}` : 'there are no cuts');
+      const duration = op.seconds === undefined ? undefined : secondsToTicks(op.seconds);
+      const of = (s: Segment) =>
+        op.kind === 'none' ? null : { kind: op.kind, duration: duration ?? s.transitionIn?.duration ?? DEFAULT_CUT_TRANSITION.duration };
+      return { project: after.reduce((next, s) => setCutTransition(next, s.id, of(s)), p) };
+    }
     case 'trimSegment':
       return trim(p, op);
     case 'addZoom': {
@@ -850,6 +870,7 @@ export function describeProject(project: Project) {
       sourceStart: seconds(pl.segment.sourceStart),
       sourceEnd: seconds(pl.segment.sourceEnd),
       speed: speedOf(pl.segment),
+      ...(pl.segment.transitionIn && { transition: { kind: pl.segment.transitionIn.kind, seconds: seconds(pl.segment.transitionIn.duration) } }),
     })),
     zooms: project.zooms.map((z) => ({ id: z.id, shown: shown(z), origin: z.origin, mode: z.mode, scale: z.scale, center: z.center })),
     privacy: project.privacy.map((a) => ({ id: a.id, shown: shown(a), region: a.region, effect: a.effect })),

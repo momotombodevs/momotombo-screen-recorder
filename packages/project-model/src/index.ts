@@ -4,6 +4,7 @@ export * from './easing';
 export * from './factory';
 export * from './mapping';
 export * from './commands';
+export * from './cut-transition';
 export * from './history';
 export * from './captions';
 export * from './music';

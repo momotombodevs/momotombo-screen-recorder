@@ -82,6 +82,33 @@ void main() {
   outColor = texture(uTex, vUnit) * uOpacity;
 }`;
 
+/** The finished picture moved, scaled and tinted by a transition, with the blur of that movement. */
+export const CUT_FS = /* glsl */ `#version 300 es
+precision highp float;
+in vec2 vUnit;
+uniform sampler2D uTex;
+uniform float uShift;
+uniform float uScale;
+uniform float uShiftBlur;
+uniform float uScaleBlur;
+uniform vec4 uTint; // rgb, amount
+out vec4 outColor;
+${COMMON}
+const int SAMPLES = 32;
+void main() {
+  // A different offset per pixel turns steps between the samples into fine grain.
+  float jitter = hash12(gl_FragCoord.xy);
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < SAMPLES; i++) {
+    float k = (float(i) + jitter) / float(SAMPLES) - 0.5;
+    vec2 p = (vUnit - 0.5) / (uScale * exp(k * uScaleBlur)) + 0.5;
+    p.x += uShift + k * uShiftBlur;
+    p = 1.0 - abs(mod(p, 2.0) - 1.0); // mirrored past its edges
+    sum += texture(uTex, p).rgb;
+  }
+  outColor = vec4(mix(sum / float(SAMPLES), uTint.rgb, uTint.a), 1.0);
+}`;
+
 export const SHADOW_FS = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 vLocal;

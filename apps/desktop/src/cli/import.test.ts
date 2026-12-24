@@ -292,3 +292,23 @@ describe('speed', () => {
     expect((await cli(['apply', id, file])).code).toBe(EXIT.invalid);
   });
 });
+
+describe('transitions', () => {
+  it('puts one at every cut, or at the one asked for', async () => {
+    const { id } = (await cli(['import', video])).json();
+    const file = join(home, 'ops.json');
+    const apply = async (...ops: object[]) => {
+      await writeFile(file, JSON.stringify(ops));
+      return (await cli(['apply', id, file])).code;
+    };
+    const kinds = async () => (await cli(['describe', id])).json().segments.map((s: { transition?: { kind: string } }) => s.transition?.kind);
+    expect(await apply({ op: 'setTransition', kind: 'fade' })).toBe(EXIT.invalid);
+    const { durationSeconds } = (await cli(['describe', id])).json();
+    expect(await apply({ op: 'split', at: durationSeconds / 2 }, { op: 'setTransition', kind: 'zoom', seconds: 0.4 })).toBe(EXIT.ok);
+    expect(await kinds()).toEqual([undefined, 'zoom']);
+    const { segments } = (await cli(['describe', id])).json();
+    expect(await apply({ op: 'setTransition', id: segments[0].id, kind: 'fade' })).toBe(EXIT.invalid);
+    expect(await apply({ op: 'setTransition', id: segments[1].id, kind: 'none' })).toBe(EXIT.ok);
+    expect(await kinds()).toEqual([undefined, undefined]);
+  });
+});

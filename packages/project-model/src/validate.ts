@@ -1,3 +1,4 @@
+import { CUT_TRANSITIONS, CUT_TRANSITION_LIMITS } from './cut-transition';
 import { SPEED_LIMITS } from './mapping';
 import type { Transition } from './easing';
 import { AUDIO_LIMITS, CAPTION_LIMITS, MAGNIFIER_LIMITS, MUSIC_LIMITS, TEXT_LIMITS } from './factory';
@@ -337,6 +338,11 @@ export function validateSequence(v: unknown, recordings: Project['recordings']):
     const end = tick(o.sourceEnd, `${path}.sourceEnd`, 0);
     if (end <= start) fail(path, { kind: 'order', later: 'sourceEnd', earlier: 'sourceStart' });
     if (o.speed !== undefined) num(o.speed, `${path}.speed`, SPEED_LIMITS);
+    if (o.transitionIn !== undefined) {
+      const c = obj(o.transitionIn, `${path}.transitionIn`);
+      oneOf(c.kind, `${path}.transitionIn.kind`, CUT_TRANSITIONS);
+      num(c.duration, `${path}.transitionIn.duration`, { int: true, ...CUT_TRANSITION_LIMITS });
+    }
   });
 }
 

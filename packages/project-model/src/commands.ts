@@ -1,8 +1,10 @@
 import { frameDuration, type Ticks } from '@momotombo/timing';
 import { TEXT_PRESETS, newId, type TextPresetId } from './factory';
+import { CUT_TRANSITION_LIMITS } from './cut-transition';
 import { SPEED_LIMITS, layoutSegments, speedOf, timelineToSource, type SegmentPlacement } from './mapping';
 import { regroupCaptions, rewriteLine } from './captions';
 import type {
+  CutTransition,
   AudioMix,
   CameraLayoutItem,
   Captions,
@@ -54,7 +56,8 @@ export function splitAt(project: Project, t: Ticks): Project {
   const minLen = frameDuration(project.sequence.fps) * speedOf(segment);
   if (pos.sourceTime - segment.sourceStart < minLen || segment.sourceEnd - pos.sourceTime < minLen) return project;
   const left = { ...segment, sourceEnd: pos.sourceTime };
-  const right = { ...segment, id: newId('seg'), sourceStart: pos.sourceTime };
+  const { transitionIn: _transitionIn, ...rest } = segment; // it stays at the cut it was put on
+  const right = { ...rest, id: newId('seg'), sourceStart: pos.sourceTime };
   const segments = [...project.sequence.segments];
   segments.splice(pos.placement.index, 1, left, right);
   return { ...project, sequence: { ...project.sequence, segments } };
@@ -86,6 +89,18 @@ export function setSegmentSpeed(project: Project, segmentId: ID, speed: number):
     if (s.id !== segmentId) return s;
     const { speed: _speed, ...plain } = s;
     return to === 1 ? plain : { ...plain, speed: to };
+  });
+  return { ...project, sequence: { ...project.sequence, segments } };
+}
+
+/** Sets how a section comes in, or makes it a plain cut with null. */
+export function setCutTransition(project: Project, segmentId: ID, transition: CutTransition | null): Project {
+  const segments = project.sequence.segments.map((s) => {
+    if (s.id !== segmentId) return s;
+    const { transitionIn: _transitionIn, ...plain } = s;
+    if (!transition) return plain;
+    const { min, max } = CUT_TRANSITION_LIMITS;
+    return { ...plain, transitionIn: { ...transition, duration: Math.round(Math.max(min, Math.min(max, transition.duration))) } };
   });
   return { ...project, sequence: { ...project.sequence, segments } };
 }

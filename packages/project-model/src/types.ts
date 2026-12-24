@@ -84,6 +84,13 @@ export interface Segment {
   sourceEnd: Ticks;
   /** How many times faster than recorded it plays; left out when it plays as recorded. */
   speed?: number;
+  /** How the section before gives way to this one; left out for a plain cut. Without one before, it does nothing. */
+  transitionIn?: CutTransition;
+}
+
+export interface CutTransition {
+  kind: 'fade' | 'flash' | 'zoom' | 'slide';
+  duration: Ticks;
 }
 
 export interface Sequence {

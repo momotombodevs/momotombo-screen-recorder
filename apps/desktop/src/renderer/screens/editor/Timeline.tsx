@@ -643,6 +643,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
             },
           })}
         >
+          {main && pl.index > 0 && pl.segment.transitionIn && <span className="tl-cut-mark" title={t('Transición')} />}
           {main && (
             <span
               className="tl-grip start"

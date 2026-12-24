@@ -225,6 +225,19 @@
   box-shadow: inset 0 0 0 2px var(--bg-app);
   outline: 2px solid var(--white);
 }
+/* A transition at the cut before a section: it plays on both sides of it. */
+.tl-cut-mark {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  background: var(--text);
+  border-radius: 2px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+}
+
 .tl-label {
   display: flex;
   flex: 1;

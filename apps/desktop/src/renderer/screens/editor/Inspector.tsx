@@ -20,7 +20,11 @@ import {
   setStyle,
   setSyncOffset,
   setZoomSensitivity,
+  DEFAULT_CUT_TRANSITION,
+  setCutTransition,
   setSegmentSpeed,
+  type CutTransition,
+  type Segment,
   speedOf,
   timelineToSource,
   updateCameraLayout,
@@ -516,6 +520,7 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
         options={[...new Set([...SPEEDS, speedOf(seg)])].sort((a, b) => a - b).map((v) => ({ value: String(v), label: speedText(v) }))}
         onChange={(v) => store.apply((p) => setSegmentSpeed(p, seg.id, Number(v)))}
       />
+      {seg !== project.sequence.segments[0] && <CutTransitionEditor store={store} segment={seg} />}
       <Button
         icon="trash"
         variant="ghost"
@@ -526,6 +531,48 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
         {t('Eliminar sección')}
       </Button>
     </div>
+  );
+}
+
+type CutChoice = 'none' | CutTransition['kind'];
+
+/** How a section comes in after the one before it. */
+function CutTransitionEditor({ store, segment }: { store: EditorStore; segment: Segment }) {
+  const value = segment.transitionIn;
+  const set = (transition: CutTransition | null, coalesce?: string) => store.apply((p) => setCutTransition(p, segment.id, transition), { coalesce });
+  const cuts = store.project.sequence.segments.slice(1);
+  return (
+    <>
+      <Segmented<CutChoice>
+        label={t('Transición')}
+        size="sm"
+        value={value?.kind ?? 'none'}
+        options={[
+          { value: 'none', label: t('Corte') },
+          { value: 'fade', label: t('Fundido') },
+          { value: 'flash', label: t('Destello') },
+          { value: 'zoom', label: t('Zoom') },
+          { value: 'slide', label: t('Barrido') },
+        ]}
+        onChange={(kind) => set(kind === 'none' ? null : { ...DEFAULT_CUT_TRANSITION, ...value, kind })}
+      />
+      {value && (
+        <Slider
+          label={t('Duración')}
+          value={value.duration / TICKS_PER_SECOND}
+          min={0.2}
+          max={2}
+          step={0.1}
+          format={secs}
+          onChange={(v) => set({ ...value, duration: secondsToTicks(v) }, `cut-${segment.id}`)}
+        />
+      )}
+      {value && cuts.length > 1 && (
+        <Button variant="ghost" size="sm" onClick={() => store.apply((p) => cuts.reduce((next, s) => setCutTransition(next, s.id, value), p))}>
+          {t('Usar en todos los cortes')}
+        </Button>
+      )}
+    </>
   );
 }
 

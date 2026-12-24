@@ -3,6 +3,7 @@ import type { PreparedCursor } from './cursor';
 import { effectiveDuration, transitionProgress } from './easing';
 import { MAGNIFIER_LIMITS } from './factory';
 import { clamp01, fitAspect, lerp, lerpRect, logLerp, sourceAspect, type Rect, type Vec2 } from './geometry';
+import { cutEffectAt, type CutEffect } from './cut-transition';
 import { layoutSegments, speedOf, timelineToSource, type SegmentPlacement } from './mapping';
 import { sortedByStart, sortedByTime } from './sorting';
 import { captionLayer } from './captions';
@@ -96,6 +97,8 @@ export interface RenderPlan {
   magnifier: MagnifierLayer | null;
   privacy: PrivacyLayer[];
   texts: TextLayer[];
+  /** What a transition at a nearby cut does to the picture. */
+  cut: CutEffect | null;
 }
 
 export interface EvaluateOptions {
@@ -632,6 +635,7 @@ export function evaluate(project: Project, t: Ticks, opts: EvaluateOptions = {})
     magnifier: null,
     privacy: [],
     texts: [],
+    cut: null,
   };
   const placements = opts.placements ?? layoutSegments(project);
   const pos = timelineToSource(project, t, placements);
@@ -641,6 +645,7 @@ export function evaluate(project: Project, t: Ticks, opts: EvaluateOptions = {})
   const s = pos.sourceTime;
   plan.recordingId = rec.id;
   plan.sourceTime = s;
+  plan.cut = cutEffectAt(placements, pos.placement.index, t);
   plan.texts = textLayers(project, rec.id, s, width, height);
   const caption = captionLayer(project, rec.id, s, width, height, placements);
   if (caption) plan.texts.push(caption);

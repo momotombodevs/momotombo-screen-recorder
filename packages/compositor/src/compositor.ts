@@ -3,7 +3,7 @@ import { magnifierSampling, sourceToCanvas } from '@momotombo/project-model';
 import { createCursorSprite, type CursorSprite } from './cursor-sprite';
 import { RasterCache, anchoredBox, rasterKey, rasterizeText, type TextRaster } from './text-raster';
 import { GLError, Program, RenderTarget, createTexture, hexToRgba, premul, type GL } from './gl';
-import { BACKGROUND_FS, BLUR_FS, LAYER_FS, MAGNIFIER_FS, PREMULTIPLIED_FS, PRIVACY_FS, QUAD_VS, SHADOW_FS, SHAPE_FS } from './shaders';
+import { BACKGROUND_FS, BLUR_FS, CUT_FS, LAYER_FS, MAGNIFIER_FS, PREMULTIPLIED_FS, PRIVACY_FS, QUAD_VS, SHADOW_FS, SHAPE_FS } from './shaders';
 
 export type FrameSource = TexImageSource;
 
@@ -38,6 +38,7 @@ export class Compositor {
   private blur: Program;
   private privacy: Program;
   private magnifier: Program;
+  private cut: Program;
   private screenTex: WebGLTexture;
   private cameraTex: WebGLTexture;
   private bgTex: WebGLTexture;
@@ -45,6 +46,8 @@ export class Compositor {
   private fx: RenderTarget;
   private blurA: RenderTarget;
   private blurB: RenderTarget;
+  /** The picture a transition works on. */
+  private scene: RenderTarget;
   private cursor: CursorSprite;
   private cursorTex: WebGLTexture;
   private text: Program;
@@ -84,6 +87,7 @@ export class Compositor {
     this.blur = new Program(gl, QUAD_VS, BLUR_FS);
     this.privacy = new Program(gl, QUAD_VS, PRIVACY_FS);
     this.magnifier = new Program(gl, QUAD_VS, MAGNIFIER_FS);
+    this.cut = new Program(gl, QUAD_VS, CUT_FS);
     this.text = new Program(gl, QUAD_VS, PREMULTIPLIED_FS);
     this.textCache = new RasterCache((entry) => gl.deleteTexture(entry.tex));
     this.screenTex = createTexture(gl);
@@ -92,6 +96,7 @@ export class Compositor {
     this.fx = new RenderTarget(gl);
     this.blurA = new RenderTarget(gl);
     this.blurB = new RenderTarget(gl);
+    this.scene = new RenderTarget(gl);
     this.cursor = createCursorSprite();
     this.cursorTex = createTexture(gl);
     gl.bindTexture(gl.TEXTURE_2D, this.cursorTex);
@@ -242,7 +247,8 @@ export class Compositor {
     }
     if (plan.camera && src.camera) this.upload(this.cameraTex, src.camera);
 
-    const t = this.bindTarget(null, W, H);
+    const { cut } = plan;
+    let t = this.bindTarget(cut ? this.scene.ensure(W, H) : null, W, H);
     gl.disable(gl.BLEND);
     this.drawBackground(plan, src, t);
     gl.enable(gl.BLEND);
@@ -294,6 +300,22 @@ export class Compositor {
         .set('uBorderColor', [br, bg, bb, ba])
         .set('uOpacity', cam.opacity);
       this.draw(this.layer, cam.rect, t);
+    }
+    if (cut) {
+      t = this.bindTarget(null, W, H);
+      gl.disable(gl.BLEND);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.scene.tex);
+      this.cut
+        .use()
+        .set('uTex', 0)
+        .set('uShift', cut.shift)
+        .set('uScale', cut.scale)
+        .set('uShiftBlur', cut.shiftBlur)
+        .set('uScaleBlur', cut.scaleBlur)
+        .set('uTint', hexToRgba(cut.tint.color, cut.tint.amount));
+      this.draw(this.cut, { x: 0, y: 0, w: W, h: H }, t);
+      gl.enable(gl.BLEND);
     }
     this.drawTexts(plan.texts, t);
     this.stats.lastRenderMs = performance.now() - t0;
@@ -415,8 +437,8 @@ export class Compositor {
     if (!cur || !sc || cur.opacity <= 0.01) return;
     const gl = this.gl;
     gl.enable(gl.SCISSOR_TEST);
-    // Scissor uses a bottom-left origin.
-    gl.scissor(Math.floor(sc.frame.x), Math.floor(plan.height - sc.frame.y - sc.frame.h), Math.ceil(sc.frame.w), Math.ceil(sc.frame.h));
+    // Scissor uses a bottom-left origin; offscreen targets are drawn top row first.
+    gl.scissor(Math.floor(sc.frame.x), Math.floor(t.flip ? plan.height - sc.frame.y - sc.frame.h : sc.frame.y), Math.ceil(sc.frame.w), Math.ceil(sc.frame.h));
     const zoomBoost = Math.sqrt(sc.zoom);
     if (cur.click) {
       const c = sourceToCanvas(plan, cur.click.position);
@@ -472,7 +494,7 @@ export class Compositor {
     if (this.disposed) return;
     this.disposed = true;
     const gl = this.gl;
-    for (const p of [this.layer, this.shadow, this.shape, this.bg, this.blur, this.privacy, this.magnifier, this.text]) p.dispose();
+    for (const p of [this.layer, this.shadow, this.shape, this.bg, this.blur, this.privacy, this.magnifier, this.cut, this.text]) p.dispose();
     for (const tex of [this.screenTex, this.cameraTex, this.bgTex, this.cursorTex]) gl.deleteTexture(tex);
     this.textCache.clear();
     gl.deleteVertexArray(this.quad);
@@ -480,6 +502,7 @@ export class Compositor {
     this.fx.dispose();
     this.blurA.dispose();
     this.blurB.dispose();
+    this.scene.dispose();
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     // Release the drawing buffer as well.
     this.canvas.width = 1;
