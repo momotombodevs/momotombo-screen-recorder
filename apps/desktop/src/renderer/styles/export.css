@@ -1,0 +1,113 @@
+/* Export window: format and destination first, the rest under Advanced. */
+.export-modal {
+  width: min(560px, calc(100vw - 48px));
+}
+.export-modal.has-privacy {
+  width: min(1000px, calc(100vw - 48px));
+}
+.export-grid {
+  display: grid;
+  gap: var(--s-5);
+}
+.has-privacy .export-grid {
+  grid-template-columns: 400px minmax(0, 1fr);
+}
+.export-options,
+.export-side {
+  display: grid;
+  align-content: start;
+  gap: var(--s-4);
+}
+.export-advanced {
+  border: solid var(--line);
+  border-width: 1px 0;
+}
+.export-advanced .section-toggle {
+  min-height: 40px;
+}
+.export-unsupported > div {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-2);
+}
+.export-target {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+.export-target > svg {
+  flex: none;
+  color: var(--text-3);
+}
+.export-target-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.export-target-text strong,
+.export-target-text span {
+  overflow: hidden;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.export-side h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.privacy-checks {
+  display: grid;
+  gap: var(--s-3);
+  max-height: 320px;
+  overflow: auto;
+}
+.check-frames {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+}
+.check-frames figure {
+  margin: 0;
+}
+.check-frames img,
+.thumb-wait {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--bg-stage);
+}
+.check-frames .is-inside img {
+  border-color: var(--white);
+}
+.check-frames figcaption {
+  color: var(--text-2);
+  font-size: var(--fs-11);
+  text-align: center;
+}
+.export-progress {
+  display: grid;
+  flex: 1;
+  gap: var(--s-1);
+  min-width: 0;
+}
+.export-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.export-done > svg {
+  color: var(--success);
+}
+.export-fallback-done {
+  color: var(--warning);
+}

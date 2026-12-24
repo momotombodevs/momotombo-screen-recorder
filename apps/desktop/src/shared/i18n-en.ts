@@ -84,19 +84,11 @@ export const EN: Record<string, string> = {
   'hace {n} min': '{n} min ago',
   'hace {n} h': '{n} h ago',
   'Pantalla completa': 'Full screen',
-  'Una pantalla entera': 'An entire display',
   Ventana: 'Window',
-  'Una sola ventana de una app': 'A single app window',
   Región: 'Region',
-  'Un área que eliges': 'An area you select',
   'Nueva grabación': 'New recording',
-  'Graba tu pantalla y a ti por separado.': 'Record your screen and yourself separately.',
-  'Ajusta el zoom, la cámara y la privacidad después.': 'Adjust zoom, camera and privacy afterwards.',
-  'Empezar a grabar': 'Start recording',
-  'Elige la fuente, la cámara y el micrófono': 'Choose source, camera and microphone',
   Actualizar: 'Refresh',
   'Aún no hay proyectos': 'No projects yet',
-  'Tu primera grabación aparecerá aquí.': 'Your first recording will appear here.',
   'Abrir el proyecto {name}': 'Open project {name}',
   'Menú del proyecto': 'Project menu',
   Abrir: 'Open',
@@ -118,8 +110,6 @@ export const EN: Record<string, string> = {
     'No sources found. On macOS you may need to allow access in System Settings › Privacy & Security › Screen Recording.',
   Cámara: 'Camera',
   Dispositivo: 'Device',
-  'La cámara se graba aparte de la pantalla; su posición y forma se pueden cambiar después.':
-    'The camera is recorded separately from the screen; its position and shape can change later.',
   Micrófono: 'Microphone',
   'Audio del sistema': 'System audio',
   'En macOS, esta versión no puede grabar el audio de la computadora. El micrófono, la cámara y la grabación de pantalla funcionan con normalidad.':
@@ -217,8 +207,6 @@ export const EN: Record<string, string> = {
   '{h} h {m} min': '{h} h {m} min',
   '{m} min {s} s': '{m} min {s} s',
   '{s} s': '{s} s',
-  'La pantalla, la cámara y el micrófono se guardan en archivos separados. Después de grabar, puedes editarlo todo en la línea de tiempo.':
-    'Screen, camera and microphone are saved to separate files. After recording, everything can be edited on the timeline.',
   'Se añadió el video, pero no se pudo revisar su sonido porque falta el asistente de audio. El video se añadió sin sonido.':
     'The video was added, but its sound could not be checked because the sound helper is missing. The video was added without sound.',
   'Se corrigieron elementos superpuestos. Pulsa {key} para deshacer.': 'Overlapping items were fixed. Press {key} to undo.',
@@ -241,10 +229,6 @@ export const EN: Record<string, string> = {
   Cortar: 'Cut',
   'Haz clic donde quieras cortar en la línea de tiempo · Seleccionar o Esc para terminar':
     'Click where you want to cut on the timeline · Select or Esc to finish',
-  'Desactivar el modo de corte (C)': 'Turn off cut mode (C)',
-  'Modo de corte: corta con el mouse (C)': 'Cut mode: cut with the mouse (C)',
-  'Añadir zoom aquí': 'Add zoom here',
-  'Añadir área de privacidad aquí': 'Add privacy area here',
   'Un fotograma atrás (←)': 'Back one frame (←)',
   Reproducir: 'Play',
   'Reproducir / pausar (espacio)': 'Play / pause (space)',
@@ -273,8 +257,6 @@ export const EN: Record<string, string> = {
   'Último fotograma': 'Last frame',
   Después: 'After',
   'Área {n} · {from}–{to}': 'Area {n} · {from}–{to}',
-  'Todos los efectos de zoom, cámara, tema y privacidad se aplican tal como en la vista previa.':
-    'All zoom, camera, theme and privacy effects are applied exactly as in the preview.',
   'Tipo de archivo': 'File type',
   'Esta es la distribución centrada en WebM: no usa H.264, AAC ni HEVC; las exportaciones usan VP9 + Opus.':
     'This is the WebM-focused distribution: it does not use H.264, AAC or HEVC; exports use VP9 + Opus.',
@@ -383,7 +365,6 @@ export const EN: Record<string, string> = {
   'Eliminar área': 'Delete area',
   Transición: 'Transition',
   'Eliminar movimiento de cámara': 'Delete camera move',
-  'Dentro de la grabación': 'In recording',
   'La pantalla, la cámara y el audio se cortan juntos. Dividir:': 'Screen, camera and audio are cut together. Split:',
   'Eliminar sección': 'Delete section',
   Círculo: 'Circle',
@@ -432,7 +413,6 @@ export const EN: Record<string, string> = {
   'Suavidad de la sombra': 'Shadow softness',
   'Las grabaciones de este proyecto no tienen video de cámara.': 'The recordings in this project have no camera video.',
   'Diseño predeterminado · {name}': 'Default layout · {name}',
-  'Usar la herramienta de cámara': 'Use the camera tool',
   'Movimientos rápidos (empiezan en el cabezal):': 'Quick moves (start at the playhead):',
   'Agrandar y centrar': 'Enlarge and center',
   'Mover a la izquierda': 'Move left',
@@ -444,9 +424,6 @@ export const EN: Record<string, string> = {
   'Las grabaciones de este proyecto no tienen datos del cursor. La lupa solo aparece en grabaciones donde se registró el movimiento del cursor.':
     'The recordings in this project have no cursor data. The lens only appears in recordings where cursor movement was recorded.',
   'Intervalos de lupa': 'Lens ranges',
-  'La lupa solo aparece en los intervalos de tiempo que elijas: una lente sigue al cursor y amplía la pantalla debajo de él. Dibuja un intervalo arrastrando en la fila Lupa de la línea de tiempo, o pulsa el momento que quieras con la herramienta Lupa.':
-    'The lens only appears in the time ranges you pick: a magnifying lens follows the cursor and enlarges the screen under it. Draw a range by dragging on the Lens row of the timeline, or press the moment you want with the Lens tool.',
-  'Usar la herramienta de lupa': 'Use the lens tool',
   'Añadir en el cabezal': 'Add at the playhead',
   'Aún no hay intervalos de lupa.': 'No lens ranges yet.',
   '{n} intervalos · haz clic en uno en la línea de tiempo para ajustarlo': '{n} ranges · click one on the timeline to adjust it',
@@ -455,10 +432,7 @@ export const EN: Record<string, string> = {
   'En este intervalo la lupa sigue al cursor; aparece suavemente al inicio y se desvanece al final. Arrastra el intervalo en la línea de tiempo para moverlo, o arrastra sus bordes para cambiar su tamaño.':
     'In this range the lens follows the cursor; it fades in at the start and out at the end. Drag the range on the timeline to move it, or drag its edges to resize it.',
   'Eliminar lupa': 'Delete lens',
-  'Añadir una lupa aquí': 'Add a lens here',
   'Herramienta de lupa': 'Lens tool',
-  'Pulsa un momento en la línea de tiempo o en la vista previa: se añade un intervalo de lupa de 3 s. Arrastra para dibujar uno más largo.':
-    'Press a moment on the timeline or the preview: a 3 s lens range is added. Drag to draw a longer one.',
   'Aquí no hay espacio para un nuevo intervalo de lupa.': 'There is no room for a new lens range here.',
   'Arrastra aquí para añadir una lupa': 'Drag here to add a lens',
   '+ Lupa': '+ Lens',
@@ -525,7 +499,6 @@ export const EN: Record<string, string> = {
   'Grupo de ajustes': 'Settings group',
   Estilo: 'Style',
   Audio: 'Audio',
-  'Aquí no se puede añadir un movimiento de cámara.': 'A camera move cannot be added here.',
   'Cambiar tamaño': 'Resize',
   'Este proyecto aún no tiene grabaciones.': 'This project has no recordings yet.',
   'Error de la vista previa:': 'Preview error:',
@@ -550,22 +523,13 @@ export const EN: Record<string, string> = {
   'La nueva área de privacidad se acortó para que no choque con el siguiente elemento.': 'The new privacy area was shortened so it does not hit the next item.',
   'El nuevo movimiento de cámara se acortó para que no choque con el siguiente elemento.':
     'The new camera move was shortened so it does not hit the next item.',
-  'Haz doble clic para cambiar el nombre': 'Double-click to rename',
   'Aquí no hay espacio para un nuevo movimiento de cámara.': 'There is no room for a new camera move here.',
   'Aquí no hay espacio para un nuevo zoom.': 'There is no room for a new zoom here.',
   'Arrastra aquí para añadir un zoom': 'Drag here to add a zoom',
-  'Arrastra en un espacio vacío para añadir un movimiento de cámara': 'Drag on empty space to add a camera move',
-  'Añadir cámara dinámica aquí': 'Add dynamic camera here',
-  'Dibuja en la vista previa el área que quieres ocultar, o pulsa cualquier momento en la línea de tiempo: ahí se añade un área de privacidad de 3 s.':
-    'Draw the area to hide on the preview, or press any moment on the timeline: a 3 s privacy area is added there.',
-  'Pulsa cualquier momento en la línea de tiempo o, en la vista previa, el punto que quieres ampliar: se añade un zoom de 3 s. Arrastra para dibujar uno más largo.':
-    'Press any moment on the timeline or the point to zoom into on the preview: a 3 s zoom is added. Drag to draw a longer one.',
   'Aquí no hay espacio para una nueva área de privacidad.': 'There is no room for a new privacy area here.',
   '+ Zoom': '+ Zoom',
   '+ Movimiento de cámara': '+ Camera move',
   '+ Área de privacidad': '+ Privacy area',
-  'Cada movimiento de cámara tiene dos posiciones: la posición 1 es donde empieza la cámara y la posición 2, adonde va. Pulsa un momento en la línea de tiempo para añadir un movimiento y luego elige la posición 2 en la vista previa. Al terminar el intervalo, la cámara vuelve a su lugar.':
-    'Every camera move has two positions: position 1 is where the camera starts, position 2 is where it goes. Press a moment on the timeline to add a move, then pick position 2 on the preview. When the range ends, the camera returns to its place.',
   'Movimiento de cámara añadido. Ahora elige la posición 2 en la vista previa.': 'Camera move added. Now pick position 2 on the preview.',
   'El momento en que la cámara pasa a la posición 2: arrástralo': 'The moment the camera moves to position 2: drag it',
   'Elige una posición': 'Pick a position',
@@ -649,9 +613,6 @@ export const EN: Record<string, string> = {
   Formato: 'Format',
   'Exportación pedida por momotombo-edit': 'Export requested by momotombo-edit',
   Texto: 'Text',
-  'Pulsa en la vista previa donde quieres el texto, o un momento en la línea de tiempo: se añade un texto de 3 s. Arrastra el texto en la vista previa para moverlo.':
-    'Press the preview where you want the text, or a moment on the timeline: a 3 s text is added. Drag the text on the preview to move it.',
-  'Añadir texto aquí': 'Add text here',
   'Herramienta de texto': 'Text tool',
   'Texto: {text}': 'Text: {text}',
   'Arrastra para mover el texto': 'Drag to move the text',
@@ -689,4 +650,64 @@ export const EN: Record<string, string> = {
   'Arrastra aquí para añadir un texto': 'Drag here to add a text',
   '+ Texto': '+ Text',
   'Escribe tu texto': 'Type your text',
+
+  // Redesign: Home, New recording, editor and export
+  'No se pudieron cargar los proyectos: {msg}': 'Could not load your projects: {msg}',
+  'Grabar pantalla': 'Record screen',
+  'Grabar ventana': 'Record window',
+  'Grabar región': 'Record area',
+  'Pantalla, cámara y voz se guardan por separado. Todo se puede cambiar después.':
+    'Screen, camera and voice are saved separately. You can change everything later.',
+  'Cargando proyectos…': 'Loading projects…',
+  'Cada grabación crea un proyecto. Graba tu pantalla con los botones de arriba y aparecerá aquí, lista para editar.':
+    'Each recording creates a project. Record your screen with the buttons above and it will appear here, ready to edit.',
+  'No se pudo mover el proyecto a la papelera: {msg}': 'Could not move the project to the trash: {msg}',
+  'Pantalla {n}': 'Display {n}',
+  'sin cuenta regresiva': 'no countdown',
+  'Buscando pantallas y ventanas…': 'Looking for displays and windows…',
+  'Falta elegir una ventana.': 'Choose a window first.',
+  'No hay ninguna pantalla para grabar. Revisa el aviso de arriba.': 'There is no display to record. See the notice above.',
+  'Falta el área: arrastra sobre la pantalla para elegirla.': 'Choose the area first: drag over the display.',
+  'La cámara no está lista. Revisa su aviso o apágala.': 'The camera is not ready. See its notice or turn it off.',
+  'El micrófono no está listo. Revisa su aviso o apágalo.': 'The microphone is not ready. See its notice or turn it off.',
+  'Abriendo la cámara y el micrófono…': 'Opening the camera and the microphone…',
+  'Su posición y su forma se pueden cambiar después.': 'You can change its position and shape later.',
+  'Opciones avanzadas': 'Advanced options',
+  'Área de grabación': 'Recording area',
+  'Con el teclado: Enter crea un área centrada, las flechas la mueven y Mayús + flechas cambian su tamaño.':
+    'With the keyboard: Enter creates a centered area, the arrow keys move it, and Shift + arrow keys resize it.',
+  'Pulsa un elemento para cambiarlo, o elige una herramienta para añadir uno.': 'Press an item to change it, or pick a tool to add one.',
+  'Pulsa el punto que quieres ampliar en la vista previa, o un momento en la línea de tiempo. Arrastra para elegir la duración.':
+    'Press the point to zoom into on the preview, or a moment on the timeline. Drag to set the length.',
+  'Pulsa un momento en la línea de tiempo: la lupa sigue al cursor desde ahí. Arrastra para elegir la duración.':
+    'Press a moment on the timeline: the lens follows the cursor from there. Drag to set the length.',
+  'Pulsa en la vista previa donde quieres el texto, o un momento en la línea de tiempo.':
+    'Press where you want the text on the preview, or a moment on the timeline.',
+  'Dibuja en la vista previa el área que quieres ocultar, o pulsa un momento en la línea de tiempo.':
+    'Draw the area to hide on the preview, or press a moment on the timeline.',
+  'Cortar en el cabezal': 'Cut at the playhead',
+  'Alejar la línea de tiempo ({key} + desplazar)': 'Zoom out the timeline ({key} + scroll)',
+  'Falta confirmar la revisión de privacidad.': 'Confirm the privacy check first.',
+  'Este equipo no puede guardar en este formato.': 'This computer cannot save in this format.',
+  'Falta elegir dónde guardar el video.': 'Choose where to save the video first.',
+  'Comprobando el formato y la carpeta…': 'Checking the format and the folder…',
+  'calidad alta': 'high quality',
+  'calidad estándar': 'standard quality',
+  'sin audio': 'no audio',
+  'El video sale igual que en la vista previa.': 'The video comes out just like the preview.',
+  'Punto del zoom. Muévelo con las flechas.': 'Zoom point. Move it with the arrow keys.',
+  'Punto del zoom': 'Zoom point',
+  'La cámara va de una posición a otra y luego vuelve a su lugar. Se añade con la herramienta Cámara dinámica.':
+    'The camera goes from one position to another and then returns to its place. Add one with the Dynamic camera tool.',
+  'Una lente sigue al cursor y amplía lo que hay debajo. Se añade con la herramienta Lupa.':
+    'A lens follows the cursor and enlarges what is under it. Add one with the Lens tool.',
+  'Ajustes del proyecto': 'Project settings',
+  Contenido: 'Content',
+  'Fondo, contorno y sombra': 'Background, outline and shadow',
+  Animación: 'Animation',
+  'Sección de {time}': 'Section of {time}',
+  'Arrastra aquí para añadir un movimiento de cámara': 'Drag here to add a camera move',
+  'Arrastra aquí para ocultar un área': 'Drag here to hide an area',
+  '{name}. Doble clic o Enter para cambiar el nombre': '{name}. Double-click or press Enter to rename',
+  'Nombre del proyecto': 'Project name',
 };

@@ -1,0 +1,362 @@
+/* Editor frame: top bar, preview, tools and playback in one row, timeline. */
+.editor {
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr) 44px clamp(248px, 36vh, 380px);
+  height: 100%;
+}
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-width: 0;
+}
+.topbar-right {
+  justify-content: flex-end;
+}
+.topbar-right .btn {
+  margin-left: var(--s-2);
+}
+.project-title {
+  font-weight: 600;
+}
+.save-state {
+  flex: none;
+  margin-left: var(--s-1);
+  color: var(--text-3);
+  font-size: var(--fs-12);
+}
+.save-state.is-error {
+  color: var(--warning);
+}
+.editor-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  min-height: 0;
+}
+
+/* Preview */
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 40px;
+  min-width: 0;
+  background: var(--bg-stage);
+}
+.preview {
+  position: relative;
+  min-height: 0;
+}
+.preview-canvas {
+  position: absolute;
+  overflow: hidden;
+}
+.preview-canvas-host {
+  width: 100%;
+  height: 100%;
+}
+.preview-canvas canvas {
+  display: block;
+}
+.preview-overlay {
+  position: absolute;
+  inset: 0;
+}
+.preview-overlay.tool-privacy,
+.preview-overlay.tool-zoom {
+  cursor: crosshair;
+}
+.preview-overlay.tool-magnifier,
+.preview-overlay.tool-text {
+  cursor: copy;
+}
+.preview-overlay.tool-camera {
+  cursor: move;
+}
+.preview-note {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--text-2);
+}
+
+/* What the tool does and how to add from the keyboard; always there, so the preview never moves. */
+.stage-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: 0 var(--s-4);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+}
+.tool-hint {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+}
+.stage-foot .btn,
+.stage-size {
+  flex: none;
+}
+.stage-size {
+  margin-left: auto;
+}
+
+/* Things drawn over the preview. The dark ring keeps them visible on a light recording. */
+.text-box,
+.draw-box,
+.privacy-box,
+.camera-box,
+.cam-frame {
+  position: absolute;
+  outline: 1px solid rgba(0, 0, 0, 0.6);
+}
+.text-box {
+  border: 1px dashed transparent;
+  outline: none;
+  cursor: move;
+}
+.text-box:hover,
+.text-box.is-selected {
+  border-color: rgb(var(--track-text-rgb));
+}
+.text-box.is-selected {
+  border-style: solid;
+}
+.draw-box {
+  border: 1px dashed var(--white);
+  background: rgba(var(--track-privacy-rgb), 0.2);
+}
+.privacy-box {
+  border: 2px solid var(--white);
+  cursor: move;
+}
+.handle,
+.camera-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--bg-stage);
+  background: var(--white);
+}
+.h-n,
+.h-s {
+  left: calc(50% - 5px);
+  cursor: ns-resize;
+}
+.h-e,
+.h-w {
+  top: calc(50% - 5px);
+  cursor: ew-resize;
+}
+.h-nw,
+.h-n,
+.h-ne {
+  top: -6px;
+}
+.h-sw,
+.h-s,
+.h-se {
+  bottom: -6px;
+}
+.h-nw,
+.h-w,
+.h-sw {
+  left: -6px;
+}
+.h-ne,
+.h-e,
+.h-se {
+  right: -6px;
+}
+.h-nw,
+.h-se,
+.camera-handle {
+  cursor: nwse-resize;
+}
+.h-ne,
+.h-sw {
+  cursor: nesw-resize;
+}
+
+/* A camera move: position 1, position 2 and the path between */
+.camera-box,
+.cam-frame {
+  border: 2px solid rgb(var(--track-camera-rgb));
+  pointer-events: none;
+}
+.camera-handle {
+  right: -6px;
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+.cam-path {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.cam-path line {
+  stroke: rgb(var(--track-camera-rgb));
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.cam-path path {
+  fill: rgb(var(--track-camera-rgb));
+}
+.cam-frame.is-empty {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  background: rgba(5, 5, 5, 0.6);
+}
+.cam-frame.is-empty .camera-handle {
+  display: none;
+}
+.cam-frame-tag {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px var(--s-2) 2px var(--s-1);
+  border-radius: var(--r-full);
+  background: var(--bg-stage);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.cam-frame-tag.is-below {
+  top: auto;
+  bottom: -28px;
+}
+.cam-slot-text {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--s-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  text-align: center;
+}
+.cam-slot-text small {
+  font-size: var(--fs-11);
+  font-weight: 400;
+}
+/* The numbers 1 and 2 of a camera move, here, on the timeline and in its panel */
+.cam-frame-tag b,
+.cam-slot-text b,
+.cam-badge,
+.tl-cam-part b {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgb(var(--track-camera-rgb));
+  color: var(--bg-stage);
+  font-size: var(--fs-11);
+  font-weight: 700;
+}
+
+/* Tools, playback, timeline scale */
+.transport {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s-4);
+  padding: 0 var(--s-3);
+  border-top: 1px solid var(--line);
+}
+.transport-center,
+.transport-right {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+.transport-center {
+  justify-content: center;
+}
+.play-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--bg-app);
+  cursor: pointer;
+}
+.timecode {
+  margin-left: var(--s-2);
+  white-space: nowrap;
+}
+
+.shortcut-help {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  z-index: 30;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--s-2);
+  width: 380px;
+  max-height: calc(100% - 24px);
+  padding: var(--s-3);
+}
+.shortcut-help header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.shortcut-help dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  overflow: auto;
+}
+.shortcut-help dl div {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  align-items: center;
+}
+.shortcut-help dd {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-12);
+}
+.toast {
+  position: absolute;
+  bottom: 48px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: max-content;
+  max-width: min(560px, calc(100% - 32px));
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--fs-12);
+  transform: translateX(-50%);
+  animation: toast-in var(--t-med) var(--ease);
+}
+.toast svg {
+  flex: none;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}

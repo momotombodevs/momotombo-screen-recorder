@@ -1,0 +1,390 @@
+/* Timeline. Each kind of item sets --c, its lane colour; the shared rules below use it. */
+.timeline {
+  position: relative;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+}
+.tl-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  /* A lane that grows must not take width from the timeline and add a second scroll bar. */
+  scrollbar-gutter: stable;
+}
+.tl-content {
+  position: relative;
+  min-width: 100%;
+  min-height: 100%;
+}
+.tl-zoom,
+.tl-draft-zoom,
+.tl-addline-zoom {
+  --c: var(--track-zoom-rgb);
+}
+.tl-camera,
+.tl-draft-camera,
+.tl-addline-camera,
+.tl-seg-camera {
+  --c: var(--track-camera-rgb);
+}
+.tl-privacy,
+.tl-draft-privacy,
+.tl-addline-privacy {
+  --c: var(--track-privacy-rgb);
+}
+.tl-magnifier,
+.tl-draft-magnifier,
+.tl-addline-magnifier {
+  --c: var(--track-magnifier-rgb);
+}
+.tl-text,
+.tl-draft-text,
+.tl-addline-text {
+  --c: var(--track-text-rgb);
+}
+.tl-seg-screen {
+  --c: var(--track-screen-rgb);
+}
+.tl-seg-mic,
+.tl-seg-system {
+  --c: var(--track-audio-rgb);
+}
+
+/* Ruler */
+.tl-ruler {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  height: 34px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-app);
+}
+.tl-ruler-label,
+.tl-row-label {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  width: 140px;
+  padding-left: var(--s-3);
+  border-right: 1px solid var(--line);
+  background: var(--bg-app);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+}
+.tl-ruler-label {
+  z-index: 6;
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+.tl-ruler-body,
+.tl-row-body {
+  position: relative;
+  flex: 1;
+}
+.tl-ruler-body {
+  /* The last time label may pass the end; it must not add a scroll bar. */
+  overflow: clip;
+}
+.tl-tick {
+  position: absolute;
+  top: 4px;
+  height: 12px;
+  padding-left: var(--s-1);
+  border-left: 1px solid var(--line-strong);
+  color: var(--text-3);
+  font: var(--fs-11)/12px var(--font-mono);
+}
+.tl-activity {
+  position: absolute;
+  inset: auto 0 2px;
+  height: 12px;
+}
+.tl-activity span {
+  position: absolute;
+  bottom: 0;
+  background: var(--text-3);
+}
+.tl-marker {
+  position: absolute;
+  top: 9px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--white);
+  transform: translateX(-12px);
+  cursor: pointer;
+}
+.tl-marker:hover {
+  background: var(--surface-3);
+}
+
+/* Lanes. An empty one is a thin row that can still be drawn on. */
+.tl-row {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+.tl-row-label svg {
+  flex: none;
+  color: var(--text-3);
+}
+.tl-row-label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-row.is-thin .tl-row-label {
+  color: var(--text-3);
+  font-size: var(--fs-11);
+}
+.tl-row-body.is-drawable {
+  cursor: crosshair;
+}
+.tl-lane-hint {
+  position: absolute;
+  top: 50%;
+  left: var(--s-3);
+  color: var(--text-3);
+  font-size: var(--fs-11);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.tl-row.is-thin:not(:hover) .tl-lane-hint {
+  opacity: 0;
+}
+
+/* Items and clips */
+.tl-item,
+.tl-seg,
+.tl-draft {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(var(--c), 0.7);
+  border-radius: var(--r-sm);
+  color: var(--white);
+}
+.tl-item {
+  background: linear-gradient(
+    90deg,
+    rgba(var(--c), 0.18),
+    rgba(var(--c), 0.42) var(--ramp-in),
+    rgba(var(--c), 0.42) calc(100% - var(--ramp-out)),
+    rgba(var(--c), 0.18)
+  );
+  cursor: grab;
+}
+.tl-item.is-auto {
+  border-style: dashed;
+}
+.tl-privacy {
+  background: repeating-linear-gradient(135deg, rgba(var(--c), 0.34) 0 6px, rgba(var(--c), 0.2) 6px 12px);
+}
+.tl-seg {
+  top: 3px;
+  bottom: 3px;
+  border-color: rgba(var(--c), 0.6);
+  background: rgba(var(--c), 0.16);
+}
+.tl-seg-screen {
+  border-color: rgba(var(--c), 0.7);
+  background: rgba(var(--c), 0.36);
+  cursor: pointer;
+}
+.tl-item.is-selected,
+.tl-seg.is-selected {
+  border: 2px solid var(--white);
+}
+.tl-item:focus-visible,
+.tl-seg:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--bg-app);
+  outline: 2px solid var(--white);
+}
+.tl-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0 var(--s-2);
+  overflow: hidden;
+  font-size: var(--fs-11);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tl-grip {
+  flex: none;
+  align-self: stretch;
+  width: 7px;
+  cursor: ew-resize;
+}
+.tl-grip:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+.tl-wave {
+  position: sticky;
+  left: 140px;
+  display: block;
+  pointer-events: none;
+}
+.tl-draft {
+  top: 1px;
+  bottom: 1px;
+  z-index: 2;
+  padding: 0 var(--s-2);
+  border-style: dashed;
+  background: rgba(var(--c), 0.25);
+  font-size: var(--fs-11);
+  pointer-events: none;
+}
+
+/* A camera move: position 1 | position 2 */
+.tl-cam-part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  overflow: hidden;
+  font-size: var(--fs-11);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tl-cam-part.is-first {
+  left: 0;
+}
+.tl-cam-part.is-empty {
+  background: var(--bg-app);
+}
+.tl-cam-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 11px;
+  margin-left: -5px;
+  cursor: ew-resize;
+}
+.tl-cam-divider::after {
+  content: '';
+  position: absolute;
+  inset: 3px 4px;
+  background: var(--white);
+}
+
+.tl-add-clip {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--line-control);
+  border-radius: var(--r-sm);
+  background: var(--surface-1);
+  font-size: var(--fs-12);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tl-add-clip:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+.tl-add-clip:disabled {
+  cursor: progress;
+}
+
+/* Lines over every lane */
+.tl-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 7;
+  width: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.tl-playhead-hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 11px;
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+.tl-playhead-knob {
+  position: absolute;
+  top: 20px;
+  left: -6px;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px 3px 7px 7px;
+  background: var(--accent);
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+.tl-cutline,
+.tl-addline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 8;
+  width: 0;
+  border-left: 1px dashed rgb(var(--c, 255, 255, 255));
+  pointer-events: none;
+}
+.tl-cutline {
+  top: 34px;
+}
+.tl-cutline-label,
+.tl-addline-label {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgb(var(--c, 255, 255, 255));
+  color: var(--bg-app);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Pointer while a tool is on */
+.timeline.is-adding .tl-row-body,
+.timeline.is-adding .tl-seg,
+.timeline.is-adding .tl-ruler-body,
+.timeline.adding-zoom .tl-item:not(.tl-zoom),
+.timeline.adding-camera .tl-item:not(.tl-camera),
+.timeline.adding-privacy .tl-item:not(.tl-privacy),
+.timeline.adding-magnifier .tl-item:not(.tl-magnifier),
+.timeline.adding-text .tl-item:not(.tl-text) {
+  cursor: copy;
+}
+.timeline.is-cutting .tl-row-body,
+.timeline.is-cutting .tl-item,
+.timeline.is-cutting .tl-seg,
+.timeline.is-cutting .tl-grip {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 4.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM6 11.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7.6 8l9.4 6.5M7.6 12L17 5.5'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M6 4.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM6 11.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7.6 8l9.4 6.5M7.6 12L17 5.5'/%3E%3C/g%3E%3C/svg%3E")
+      12 12,
+    crosshair;
+}

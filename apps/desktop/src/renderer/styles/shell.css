@@ -1,0 +1,84 @@
+/* Window frame of Projects, New recording and Settings: top bar, banners, the page. */
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.topbar {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-4);
+  height: 48px;
+  padding: 0 var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+/* Room for the system's window buttons. */
+[data-platform='darwin'] .topbar {
+  padding-left: 84px;
+}
+[data-platform='win32'] .topbar {
+  padding-right: 144px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-15);
+  font-weight: 600;
+}
+.shell-main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--s-5) var(--s-6);
+}
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: var(--fs-12);
+}
+.banner.is-error {
+  background: var(--warning-soft);
+}
+.banner.is-error svg {
+  color: var(--warning);
+}
+.banner-actions {
+  display: flex;
+  gap: var(--s-4);
+  margin-left: auto;
+}
+
+/* While recording */
+.recording-live {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s-4);
+  height: 100%;
+}
+.recording-live h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-24);
+}
+.recording-live .time {
+  font-size: var(--fs-24);
+}
+.live-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--record);
+}

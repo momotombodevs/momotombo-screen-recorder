@@ -1,0 +1,71 @@
+/* Settings and licenses, on their own page or in the editor's window. */
+.settings {
+  display: grid;
+  gap: var(--s-6);
+  max-width: 900px;
+  margin: 0 auto;
+}
+.settings > section {
+  display: grid;
+  gap: var(--s-3);
+}
+.settings-modal {
+  width: min(860px, calc(100vw - 48px));
+}
+.settings .card .segmented {
+  max-width: 360px;
+}
+.shortcut-list {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+}
+.shortcut-list div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: center;
+}
+.shortcut-list dd,
+.codec-row dd {
+  margin: 0;
+  color: var(--text-2);
+}
+.license-list,
+.codec-list {
+  display: grid;
+  gap: var(--s-2);
+}
+.license-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.license-head .link {
+  margin-left: auto;
+}
+.license-text {
+  max-height: 260px;
+  margin: 0;
+  padding: var(--s-3);
+  overflow: auto;
+  border-radius: var(--r-sm);
+  background: var(--bg-stage);
+  color: var(--text-2);
+  font: var(--fs-11)/1.55 var(--font-mono);
+  white-space: pre-wrap;
+}
+.codec-row dl {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+  font-size: var(--fs-12);
+}
+.codec-row dl > div {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: var(--s-2);
+}
+.codec-row dt {
+  color: var(--text-3);
+}
