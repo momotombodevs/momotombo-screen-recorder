@@ -10,7 +10,11 @@ import type { ExportProgress } from './exporter';
 const UI_INTERVAL_MS = 250;
 const RESULT_SHOWN_MS = 8000;
 
-interface Shown { name: string; progress: ExportProgress; final: CliExportReport | null }
+interface Shown {
+  name: string;
+  progress: ExportProgress;
+  final: CliExportReport | null;
+}
 
 export function CliExportStatus({ editingProjectId }: { editingProjectId: RefObject<string | null> }) {
   const [shown, setShown] = useState<Shown | null>(null);
@@ -24,7 +28,13 @@ export function CliExportStatus({ editingProjectId }: { editingProjectId: RefObj
       const editing = editingProjectId.current;
       if (editing && editing !== job.opened.id) {
         await api.reportCliExport({
-          requestId: job.requestId, state: 'refused', progress: 0, phase: null, outFile: null, bytes: null, reason: 'editing-other-project',
+          requestId: job.requestId,
+          state: 'refused',
+          progress: 0,
+          phase: null,
+          outFile: null,
+          bytes: null,
+          reason: 'editing-other-project',
           error: 'Momotombo Record has another project open in the editor; go back to the project list in the app and try again.',
         });
         return;
@@ -54,8 +64,15 @@ export function CliExportStatus({ editingProjectId }: { editingProjectId: RefObj
     };
     void take();
     const off = api.onCliExportRequest(() => void take());
-    const offCancel = api.onCliExportCancel((requestId) => { if (abort.current?.requestId === requestId) abort.current.controller.abort(); });
-    return () => { off(); offCancel(); clearTimeout(hideTimer); abort.current?.controller.abort(); };
+    const offCancel = api.onCliExportCancel((requestId) => {
+      if (abort.current?.requestId === requestId) abort.current.controller.abort();
+    });
+    return () => {
+      off();
+      offCancel();
+      clearTimeout(hideTimer);
+      abort.current?.controller.abort();
+    };
   }, [editingProjectId]);
 
   if (!shown) return null;
@@ -65,21 +82,43 @@ export function CliExportStatus({ editingProjectId }: { editingProjectId: RefObj
     <div className="cli-export" role="status">
       <div className="cli-export-head">
         <Icon name="export" size={15} />
-        <strong>{t("Exportación pedida por momotombo-edit")}</strong>
+        <strong>{t('Exportación pedida por momotombo-edit')}</strong>
         <span className="muted small">{shown.name}</span>
       </div>
       {final ? (
-        final.state === 'done'
-          ? <span className="export-done small"><Icon name="check" size={15} />{t("Listo")}{final.bytes ? ` · ${(final.bytes / 1024 / 1024).toFixed(1)} MB` : ''}</span>
-          : <span className="note is-error small"><Icon name="warning" size={14} />{final.error}</span>
+        final.state === 'done' ? (
+          <span className="export-done small">
+            <Icon name="check" size={15} />
+            {t('Listo')}
+            {final.bytes ? ` · ${(final.bytes / 1024 / 1024).toFixed(1)} MB` : ''}
+          </span>
+        ) : (
+          <span className="note is-error small">
+            <Icon name="warning" size={14} />
+            {final.error}
+          </span>
+        )
       ) : (
         <>
-          <div className="bar"><span style={{ width: `${pct * 100}%` }} /></div>
+          <div className="bar">
+            <span style={{ width: `${pct * 100}%` }} />
+          </div>
           <div className="cli-export-foot">
             <span className="muted small mono">
-              {progress.phase === 'audio' ? t("Preparando el audio…") : progress.phase === 'finishing' ? t("Terminando el archivo…") : t("{frame}/{total} fotogramas · {rate} fps · faltan {eta}", { frame: progress.frame, total: progress.total, rate: progress.rate.toFixed(1), eta: durationText(progress.etaSeconds) })}
+              {progress.phase === 'audio'
+                ? t('Preparando el audio…')
+                : progress.phase === 'finishing'
+                  ? t('Terminando el archivo…')
+                  : t('{frame}/{total} fotogramas · {rate} fps · faltan {eta}', {
+                      frame: progress.frame,
+                      total: progress.total,
+                      rate: progress.rate.toFixed(1),
+                      eta: durationText(progress.etaSeconds),
+                    })}
             </span>
-            <Button size="sm" variant="secondary" onClick={() => abort.current?.controller.abort()}>{t("Cancelar")}</Button>
+            <Button size="sm" variant="secondary" onClick={() => abort.current?.controller.abort()}>
+              {t('Cancelar')}
+            </Button>
           </div>
         </>
       )}

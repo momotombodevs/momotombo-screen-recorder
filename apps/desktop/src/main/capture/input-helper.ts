@@ -71,7 +71,11 @@ const finite = (...vs: unknown[]) => vs.every((v) => typeof v === 'number' && Nu
 
 export function parseInputLine(line: string): Line | null {
   let o: Record<string, unknown>;
-  try { o = JSON.parse(line) as Record<string, unknown>; } catch { return null; }
+  try {
+    o = JSON.parse(line) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
   if (o.type === 'ready' && typeof o.now === 'number') return { type: 'ready', now: o.now };
   if (o.type === 'error') return { type: 'error', code: String(o.code) };
   if (o.type === 'window') {
@@ -79,7 +83,15 @@ export function parseInputLine(line: string): Line | null {
     return { type: 'window', at: o.at as number, now: o.now as number, gx: o.gx as number, gy: o.gy as number, w: o.w as number, h: o.h as number };
   }
   if ((o.e === 'd' || o.e === 'u' || o.e === 's') && finite(o.at, o.now, o.gx, o.gy)) {
-    return { e: o.e, b: typeof o.b === 'string' ? o.b : undefined, dy: typeof o.dy === 'number' ? o.dy : undefined, at: o.at as number, now: o.now as number, gx: o.gx as number, gy: o.gy as number };
+    return {
+      e: o.e,
+      b: typeof o.b === 'string' ? o.b : undefined,
+      dy: typeof o.dy === 'number' ? o.dy : undefined,
+      at: o.at as number,
+      now: o.now as number,
+      gx: o.gx as number,
+      gy: o.gy as number,
+    };
   }
   return null;
 }
@@ -111,7 +123,11 @@ export class InputHelper extends EventEmitter {
   private readonly map = new UptimeMap();
   private buffer = '';
 
-  constructor(private readonly path = inputHelperPath(), private readonly now = nowMs, private readonly args: string[] = inputHelperArgs()) {
+  constructor(
+    private readonly path = inputHelperPath(),
+    private readonly now = nowMs,
+    private readonly args: string[] = inputHelperArgs(),
+  ) {
     super();
   }
 
@@ -119,13 +135,30 @@ export class InputHelper extends EventEmitter {
   start(timeoutMs = 5000): Promise<boolean> {
     return new Promise((resolveStart) => {
       let settled = false;
-      const done = (ok: boolean) => { if (!settled) { settled = true; clearTimeout(timer); resolveStart(ok); } };
-      const timer = setTimeout(() => { done(false); this.kill(); }, timeoutMs);
+      const done = (ok: boolean) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolveStart(ok);
+        }
+      };
+      const timer = setTimeout(() => {
+        done(false);
+        this.kill();
+      }, timeoutMs);
       let proc: ChildProcessWithoutNullStreams;
-      try { proc = spawn(this.path, this.args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }); } catch { done(false); return; }
+      try {
+        proc = spawn(this.path, this.args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+      } catch {
+        done(false);
+        return;
+      }
       this.proc = proc;
       proc.on('error', () => done(false));
-      proc.on('exit', () => { this.proc = null; done(false); });
+      proc.on('exit', () => {
+        this.proc = null;
+        done(false);
+      });
       proc.stderr.resume();
       proc.stdout.setEncoding('utf8');
       proc.stdout.on('data', (chunk: string) => {
@@ -142,7 +175,10 @@ export class InputHelper extends EventEmitter {
               this.map.observe(line.now, arrival);
               const ev: WindowBoundsEvent = { atMs: this.map.toEpochMs(line.at), bounds: { x: line.gx, y: line.gy, w: line.w, h: line.h } };
               this.emit('window', ev);
-            } else if (line.type === 'ready') { this.map.observe(line.now, arrival); done(true); } else done(false);
+            } else if (line.type === 'ready') {
+              this.map.observe(line.now, arrival);
+              done(true);
+            } else done(false);
             continue;
           }
           this.map.observe(line.now, arrival);
@@ -160,7 +196,11 @@ export class InputHelper extends EventEmitter {
     const proc = this.proc;
     if (!proc || proc.exitCode !== null || proc.signalCode !== null) return;
     const exited = new Promise<void>((res) => proc.once('exit', () => res()));
-    try { proc.stdin.end('stop\n'); } catch { /* already closed */ }
+    try {
+      proc.stdin.end('stop\n');
+    } catch {
+      /* already closed */
+    }
     const timer = setTimeout(() => this.kill(), 1000);
     await Promise.race([exited, new Promise<void>((res) => setTimeout(res, 2000))]);
     clearTimeout(timer);
@@ -168,6 +208,10 @@ export class InputHelper extends EventEmitter {
   }
 
   private kill(): void {
-    try { this.proc?.kill('SIGKILL'); } catch { /* gone */ }
+    try {
+      this.proc?.kill('SIGKILL');
+    } catch {
+      /* gone */
+    }
   }
 }

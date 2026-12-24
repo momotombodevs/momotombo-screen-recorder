@@ -2,9 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { unwatchFile, watchFile } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
-import {
-  addRecording, createProject, parseProject, sequenceDuration, serializeProject, type Project, type Recording,
-} from '@momotombo/project-model';
+import { addRecording, createProject, parseProject, sequenceDuration, serializeProject, type Project, type Recording } from '@momotombo/project-model';
 import { IMPORT_VIDEO_TYPES, type ImportedVideo, type PeaksStamp, type ProjectSummary } from '@momotombo/protocol';
 import { PROJECT_FILE } from '../shared/brand';
 import { dirSize, exists, removeQuiet, safeJoin, writeFileAtomic } from './fsutil';
@@ -56,11 +54,23 @@ export class ProjectStore {
     this.scanLogs.add(log);
     try {
       let entries;
-      try { entries = await readdir(this.root, { withFileTypes: true }); } catch { return new Map(); }
-      const heads = await Promise.all(entries.filter((e) => e.isDirectory()).map(async (e) => {
-        const dir = join(this.root, e.name);
-        try { return { dir, json: JSON.parse(await readFile(join(dir, PROJECT_FILE), 'utf8')) as unknown }; } catch { return null; }
-      }));
+      try {
+        entries = await readdir(this.root, { withFileTypes: true });
+      } catch {
+        return new Map();
+      }
+      const heads = await Promise.all(
+        entries
+          .filter((e) => e.isDirectory())
+          .map(async (e) => {
+            const dir = join(this.root, e.name);
+            try {
+              return { dir, json: JSON.parse(await readFile(join(dir, PROJECT_FILE), 'utf8')) as unknown };
+            } catch {
+              return null;
+            }
+          }),
+      );
       const found = new Map<string, string>();
       const parsed = new Map<string, unknown>();
       for (const h of heads) {
@@ -89,7 +99,9 @@ export class ProjectStore {
     const prev = this.writeChain.get(id) ?? Promise.resolve();
     const next = prev.catch(() => undefined).then(task);
     this.writeChain.set(id, next);
-    const cleanup = () => { if (this.writeChain.get(id) === next) this.writeChain.delete(id); };
+    const cleanup = () => {
+      if (this.writeChain.get(id) === next) this.writeChain.delete(id);
+    };
     next.then(cleanup, cleanup);
     return next;
   }
@@ -102,7 +114,7 @@ export class ProjectStore {
 
   dirOf(id: string): string {
     const d = this.dirs.get(id);
-    if (!d) throw new Error(tm("No se encontró el proyecto"));
+    if (!d) throw new Error(tm('No se encontró el proyecto'));
     return d;
   }
 
@@ -119,7 +131,7 @@ export class ProjectStore {
   async importVideo(id: string, src: string): Promise<ImportedVideo> {
     const ext = extname(src).toLowerCase();
     const mime = IMPORT_VIDEO_TYPES[ext];
-    if (!mime) throw new Error(tm("Este tipo de archivo no es compatible. Elige MP4, MOV, M4V o WebM."));
+    if (!mime) throw new Error(tm('Este tipo de archivo no es compatible. Elige MP4, MOV, M4V o WebM.'));
     const recordingId = `imp_${randomBytes(6).toString('hex')}`;
     const file = `media/${recordingId}/video${ext}`;
     const dest = this.resolve(id, file);
@@ -140,18 +152,27 @@ export class ProjectStore {
 
   async list(): Promise<ProjectSummary[]> {
     const parsed = await this.scan();
-    const summaries = await Promise.all([...this.dirs].map(async ([id, dir]): Promise<ProjectSummary | null> => {
-      try {
-        const raw = parsed.has(dir) ? parsed.get(dir) : JSON.parse(await readFile(join(dir, PROJECT_FILE), 'utf8'));
-        const p = parseProject(raw);
-        const [thumbnail, sizeBytes] = await Promise.all([readThumbnail(dir), dirSize(join(dir, 'media'))]);
-        return {
-          id, name: p.name, createdAt: p.createdAt, updatedAt: p.updatedAt,
-          durationTicks: sequenceDuration(p), recordings: Object.keys(p.recordings).length,
-          thumbnail, sizeBytes,
-        };
-      } catch { return null; }
-    }));
+    const summaries = await Promise.all(
+      [...this.dirs].map(async ([id, dir]): Promise<ProjectSummary | null> => {
+        try {
+          const raw = parsed.has(dir) ? parsed.get(dir) : JSON.parse(await readFile(join(dir, PROJECT_FILE), 'utf8'));
+          const p = parseProject(raw);
+          const [thumbnail, sizeBytes] = await Promise.all([readThumbnail(dir), dirSize(join(dir, 'media'))]);
+          return {
+            id,
+            name: p.name,
+            createdAt: p.createdAt,
+            updatedAt: p.updatedAt,
+            durationTicks: sequenceDuration(p),
+            recordings: Object.keys(p.recordings).length,
+            thumbnail,
+            sizeBytes,
+          };
+        } catch {
+          return null;
+        }
+      }),
+    );
     const out = summaries.filter((s): s is ProjectSummary => s !== null);
     out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     return out;
@@ -159,7 +180,11 @@ export class ProjectStore {
 
   async create(name: string): Promise<{ id: string; dir: string; project: Project }> {
     const project = createProject(name);
-    const safe = name.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().slice(0, 60) || 'Proyecto';
+    const safe =
+      name
+        .replace(/[^\p{L}\p{N} ._-]+/gu, '')
+        .trim()
+        .slice(0, 60) || 'Proyecto';
     let dir = join(this.root, `${safe} ${project.id.slice(4, 12)}`);
     let n = 2;
     while (await exists(dir)) dir = join(this.root, `${safe} ${project.id.slice(4, 12)}-${n++}`);
@@ -185,7 +210,7 @@ export class ProjectStore {
     if (project.id !== id) throw new Error('Project id does not match');
     const dir = this.dirOf(id);
     await this.serialized(id, async () => {
-      if (await this.deliverExternalEdit(id)) throw new Error(tm("El proyecto cambió fuera del editor. Se cargó la versión nueva."));
+      if (await this.deliverExternalEdit(id)) throw new Error(tm('El proyecto cambió fuera del editor. Se cargó la versión nueva.'));
       await this.write(id, dir, this.keepAppended(id, project));
     });
   }
@@ -210,7 +235,11 @@ export class ProjectStore {
     const text = await readProjectText(this.dirOf(id)).catch(() => null);
     if (text === null || w.knownTexts.includes(text)) return false;
     let project: Project;
-    try { project = parseProject(JSON.parse(text)); } catch { return false; }
+    try {
+      project = parseProject(JSON.parse(text));
+    } catch {
+      return false;
+    }
     this.remember(id, text);
     w.onEdit(project);
     return true;

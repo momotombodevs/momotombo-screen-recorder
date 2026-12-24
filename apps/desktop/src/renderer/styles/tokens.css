@@ -7,7 +7,7 @@
   --surface-1-hi: #171717;
   --surface-2: #1c1c1c;
   --surface-3: #262626;
-  --line: rgba(235, 235, 235, 0.10);
+  --line: rgba(235, 235, 235, 0.1);
   --line-soft: rgba(235, 235, 235, 0.062);
   --hairline-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --text: #ebebeb;
@@ -22,7 +22,7 @@
   --accent-deep: #a33506;
   --accent-ink: #0a0200;
   --accent-soft: #2d0e00;
-  --accent-glow: rgba(232, 78, 15, 0.30);
+  --accent-glow: rgba(232, 78, 15, 0.3);
   --accent-rgb: 232, 78, 15;
   --accent-2: #f07d1a;
   --accent-2-rgb: 240, 125, 26;
@@ -69,9 +69,9 @@
   --track-text-rgb: 255, 138, 61;
   --track-overlay: #f2f2f2;
 
-  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
 
   --fs-11: 11px;
   --fs-12: 12px;

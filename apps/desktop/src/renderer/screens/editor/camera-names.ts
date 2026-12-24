@@ -6,9 +6,9 @@ export function placeName(p: Vec2): string {
   const col = p.x < 0.36 ? 0 : p.x > 0.64 ? 2 : 1;
   const row = p.y < 0.36 ? 0 : p.y > 0.64 ? 2 : 1;
   const names = [
-    [t("Arriba a la izquierda"), t("Arriba al centro"), t("Arriba a la derecha")],
-    [t("Izquierda"), t("Centro"), t("Derecha")],
-    [t("Abajo a la izquierda"), t("Abajo al centro"), t("Abajo a la derecha")],
+    [t('Arriba a la izquierda'), t('Arriba al centro'), t('Arriba a la derecha')],
+    [t('Izquierda'), t('Centro'), t('Derecha')],
+    [t('Abajo a la izquierda'), t('Abajo al centro'), t('Abajo a la derecha')],
   ];
   return names[row]![col]!;
 }

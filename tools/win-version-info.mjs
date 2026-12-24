@@ -16,7 +16,16 @@ const RT_ICON = 3;
 const RT_GROUP_ICON = 14;
 const RT_VERSION = 16;
 /** The strings Windows shows in a file's Properties › Details, in Microsoft's order. */
-export const STRING_KEYS = ['CompanyName', 'FileDescription', 'FileVersion', 'InternalName', 'LegalCopyright', 'OriginalFilename', 'ProductName', 'ProductVersion'];
+export const STRING_KEYS = [
+  'CompanyName',
+  'FileDescription',
+  'FileVersion',
+  'InternalName',
+  'LegalCopyright',
+  'OriginalFilename',
+  'ProductName',
+  'ProductVersion',
+];
 
 const align4 = (n) => (n + 3) & ~3;
 const utf16z = (s) => Buffer.from(`${s}\0`, 'utf16le');
@@ -26,10 +35,23 @@ function block(key, { value = Buffer.alloc(0), valueLength = value.length, text 
   const head = Buffer.alloc(6);
   const parts = [head, utf16z(key)];
   let len = 6 + parts[1].length;
-  const pad = () => { const p = align4(len) - len; if (p) { parts.push(Buffer.alloc(p)); len += p; } };
+  const pad = () => {
+    const p = align4(len) - len;
+    if (p) {
+      parts.push(Buffer.alloc(p));
+      len += p;
+    }
+  };
   pad();
-  if (value.length) { parts.push(value); len += value.length; }
-  for (const c of children) { pad(); parts.push(c); len += c.length; }
+  if (value.length) {
+    parts.push(value);
+    len += value.length;
+  }
+  for (const c of children) {
+    pad();
+    parts.push(c);
+    len += c.length;
+  }
   head.writeUInt16LE(len, 0);
   head.writeUInt16LE(valueLength, 2);
   head.writeUInt16LE(text ? 1 : 0, 4);
@@ -49,8 +71,21 @@ export function encodeVersionInfo({ fixed, fileVersion, productVersion, strings,
   const f = Buffer.alloc(52);
   // Defaults: VS_FFI_STRUCVERSION, VS_FFI_FILEFLAGSMASK, VOS_NT_WINDOWS32, VFT_APP (Microsoft's VS_FIXEDFILEINFO values).
   const base = fixed ?? { strucVersion: 0x00010000, flagsMask: 0x3f, flags: 0, os: 0x00040004, type: 1, subtype: 0, dateMS: 0, dateLS: 0 };
-  [FIXED_SIGNATURE, base.strucVersion, (fv[0] << 16) | fv[1], (fv[2] << 16) | fv[3], (pv[0] << 16) | pv[1], (pv[2] << 16) | pv[3],
-    base.flagsMask, base.flags, base.os, base.type, base.subtype, base.dateMS, base.dateLS].forEach((x, i) => f.writeUInt32LE(x >>> 0, i * 4));
+  [
+    FIXED_SIGNATURE,
+    base.strucVersion,
+    (fv[0] << 16) | fv[1],
+    (fv[2] << 16) | fv[3],
+    (pv[0] << 16) | pv[1],
+    (pv[2] << 16) | pv[3],
+    base.flagsMask,
+    base.flags,
+    base.os,
+    base.type,
+    base.subtype,
+    base.dateMS,
+    base.dateLS,
+  ].forEach((x, i) => f.writeUInt32LE(x >>> 0, i * 4));
   const entries = STRING_KEYS.filter((k) => strings[k] != null && strings[k] !== '').map((k) => {
     const value = utf16z(strings[k]);
     return block(k, { value, valueLength: value.length / 2, text: true });
@@ -169,7 +204,14 @@ export function setVersionInfo(buf, { fileVersion, productVersion, strings }) {
   if (!entries.length) throw new Error('The file has no version info resource');
   return entries.map((e) => {
     const old = decodeVersionInfo(buf.subarray(e.offset, e.offset + e.size));
-    const next = encodeVersionInfo({ fixed: old.fixed, fileVersion, productVersion, strings, tableKey: old.tableKey ?? undefined, translation: old.translation ?? undefined });
+    const next = encodeVersionInfo({
+      fixed: old.fixed,
+      fileVersion,
+      productVersion,
+      strings,
+      tableKey: old.tableKey ?? undefined,
+      translation: old.translation ?? undefined,
+    });
     if (next.length > e.size) throw new Error(`The new version info is larger than the old one (${next.length} > ${e.size})`);
     buf.fill(0, e.offset, e.offset + e.size);
     next.copy(buf, e.offset);

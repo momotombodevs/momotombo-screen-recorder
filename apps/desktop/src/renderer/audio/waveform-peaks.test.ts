@@ -6,14 +6,23 @@ import { WaveformPeaks, type PeaksIo } from './waveform-peaks';
 
 function recording(seconds: number): Recording {
   return {
-    id: 'r1', createdAt: '2026-10-16T00:00:00Z', duration: sec(seconds),
+    id: 'r1',
+    createdAt: '2026-10-16T00:00:00Z',
+    duration: sec(seconds),
     sources: {
       screen: { kind: 'screen', file: 'media/r1/screen.mp4', mime: 'video/mp4', width: 1920, height: 1080, fps: 30, startOffset: 0, duration: sec(seconds) },
       mic: { kind: 'mic', file: 'media/r1/mic.m4a', mime: 'audio/mp4', channels: 1, startOffset: 0, duration: sec(seconds) },
       system: { kind: 'system', file: 'media/r1/system.m4a', mime: 'audio/mp4', channels: 2, startOffset: 0, duration: sec(seconds) },
     },
-    capture: { backend: 'web', platform: 'test', target: { kind: 'display', label: 'P', bounds: { x: 0, y: 0, w: 10, h: 10 }, scaleFactor: 1 }, cursorInFrames: false, hasClicks: false },
-    syncOffsets: {}, markers: [],
+    capture: {
+      backend: 'web',
+      platform: 'test',
+      target: { kind: 'display', label: 'P', bounds: { x: 0, y: 0, w: 10, h: 10 }, scaleFactor: 1 },
+      cursorInFrames: false,
+      hasClicks: false,
+    },
+    syncOffsets: {},
+    markers: [],
   };
 }
 
@@ -25,7 +34,10 @@ function fakeIo(cached: Record<string, Uint8Array> = {}): PeaksIo & { written: M
   return {
     written,
     read: vi.fn(async (file: string) => ({ stamp, data: cached[file] ?? null })),
-    write: vi.fn(async (file: string, _s, data: Uint8Array) => { written.set(file, data); return true; }),
+    write: vi.fn(async (file: string, _s, data: Uint8Array) => {
+      written.set(file, data);
+      return true;
+    }),
     decode: vi.fn(async (_file: string, rate: number) => {
       const c = tone(rate, 2);
       return { sampleRate: rate, numberOfChannels: 1, getChannelData: () => c };

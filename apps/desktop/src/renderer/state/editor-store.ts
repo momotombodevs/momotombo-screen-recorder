@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from 'react';
 import {
   History,
   parseCursorLog,
@@ -9,43 +9,21 @@ import {
   type ID,
   type PreparedCursor,
   type Project,
-} from "@momotombo/project-model";
-import type { OpenedProject } from "@momotombo/protocol";
-import { clamp, type Ticks } from "@momotombo/timing";
-import { api } from "../api";
-import { t } from "../i18n";
-import {
-  MAX_PX_PER_SECOND,
-  MIN_PX_PER_SECOND,
-} from "../screens/editor/timeline-scale";
+} from '@momotombo/project-model';
+import type { OpenedProject } from '@momotombo/protocol';
+import { clamp, type Ticks } from '@momotombo/timing';
+import { api } from '../api';
+import { t } from '../i18n';
+import { MAX_PX_PER_SECOND, MIN_PX_PER_SECOND } from '../screens/editor/timeline-scale';
 
-export type SelectionKind =
-  | "zoom"
-  | "privacy"
-  | "camera"
-  | "magnifier"
-  | "text"
-  | "segment";
+export type SelectionKind = 'zoom' | 'privacy' | 'camera' | 'magnifier' | 'text' | 'segment';
 export interface Selection {
   kind: SelectionKind;
   id: ID;
 }
 
-export type Tool =
-  | "select"
-  | "privacy"
-  | "zoom"
-  | "cut"
-  | "camera"
-  | "magnifier"
-  | "text";
-export type InspectorTab =
-  | "style"
-  | "camera"
-  | "cursor"
-  | "magnifier"
-  | "audio"
-  | "zoom";
+export type Tool = 'select' | 'privacy' | 'zoom' | 'cut' | 'camera' | 'magnifier' | 'text';
+export type InspectorTab = 'style' | 'camera' | 'cursor' | 'magnifier' | 'audio' | 'zoom';
 
 export interface EditorState {
   project: Project;
@@ -62,7 +40,7 @@ export interface EditorState {
   selection: Selection | null;
   tool: Tool;
   tab: InspectorTab;
-  save: "saved" | "pending" | "saving" | "error";
+  save: 'saved' | 'pending' | 'saving' | 'error';
   saveError?: string;
   cursors: Record<ID, PreparedCursor | undefined>;
   mediaBase: string;
@@ -87,7 +65,7 @@ export class EditorStore {
   private listeners = new Set<() => void>();
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private saving: Promise<void> = Promise.resolve();
-  private lastSavedJson = "";
+  private lastSavedJson = '';
 
   constructor(opened: OpenedProject) {
     const project = parseProject(opened.json);
@@ -101,9 +79,9 @@ export class EditorStore {
       settledPlayhead: 0,
       playing: false,
       selection: null,
-      tool: "select",
-      tab: "style",
-      save: "saved",
+      tool: 'select',
+      tab: 'style',
+      save: 'saved',
       cursors: {},
       mediaBase: opened.mediaBase,
       pxPerSecond: 48,
@@ -154,11 +132,7 @@ export class EditorStore {
   private afterChange(): void {
     const project = this.history.present;
     const duration = sequenceDuration(project);
-    const selection =
-      this.state.selection &&
-      this.selectionExists(project, this.state.selection)
-        ? this.state.selection
-        : null;
+    const selection = this.state.selection && this.selectionExists(project, this.state.selection) ? this.state.selection : null;
     const playhead = clamp(this.state.playhead, 0, Math.max(0, duration - 1));
     this.set({
       project,
@@ -167,24 +141,24 @@ export class EditorStore {
       selection,
       playhead,
       ...(this.state.playing ? {} : { settledPlayhead: playhead }),
-      save: "pending",
+      save: 'pending',
     });
     this.scheduleSave();
   }
 
   private selectionExists(p: Project, s: Selection): boolean {
     switch (s.kind) {
-      case "zoom":
+      case 'zoom':
         return p.zooms.some((z) => z.id === s.id);
-      case "privacy":
+      case 'privacy':
         return p.privacy.some((z) => z.id === s.id);
-      case "camera":
+      case 'camera':
         return p.cameraLayouts.some((z) => z.id === s.id);
-      case "magnifier":
+      case 'magnifier':
         return p.magnifiers.some((z) => z.id === s.id);
-      case "text":
+      case 'text':
         return p.texts.some((z) => z.id === s.id);
-      case "segment":
+      case 'segment':
         return p.sequence.segments.some((z) => z.id === s.id);
     }
   }
@@ -204,18 +178,17 @@ export class EditorStore {
     const json = serializeProject(project);
     const comparable = serializeProject(project, new Date(0));
     if (comparable === this.lastSavedJson) {
-      if (this.state.save !== "saved") this.set({ save: "saved" });
+      if (this.state.save !== 'saved') this.set({ save: 'saved' });
       return true;
     }
-    this.set({ save: "saving" });
+    this.set({ save: 'saving' });
     this.saving = this.saving.then(async () => {
       try {
         await api.saveProject(project.id, json);
         this.lastSavedJson = comparable;
-        if (this.history.present === project)
-          this.set({ save: "saved", saveError: undefined });
+        if (this.history.present === project) this.set({ save: 'saved', saveError: undefined });
       } catch (e) {
-        this.set({ save: "error", saveError: (e as Error).message });
+        this.set({ save: 'error', saveError: (e as Error).message });
       }
     });
     await this.saving;
@@ -244,8 +217,7 @@ export class EditorStore {
   }
 
   setPlaying(playing: boolean): void {
-    if (playing !== this.state.playing)
-      this.set({ playing, settledPlayhead: this.state.playhead });
+    if (playing !== this.state.playing) this.set({ playing, settledPlayhead: this.state.playhead });
   }
 
   select(selection: Selection | null): void {
@@ -287,10 +259,7 @@ export class EditorStore {
         if (!rec.cursorFile) return;
         try {
           const text = await api.readProjectText(project.id, rec.cursorFile);
-          cursors[rec.id] = prepareCursor(
-            parseCursorLog(text),
-            0.12 + project.style.cursor.smoothing * 0.25,
-          );
+          cursors[rec.id] = prepareCursor(parseCursorLog(text), 0.12 + project.style.cursor.smoothing * 0.25);
         } catch {
           /* missing log: cursor features off for this recording */
         }
@@ -311,17 +280,12 @@ export class EditorStore {
 }
 
 function tabFor(kind: SelectionKind, current: InspectorTab): InspectorTab {
-  if (kind === "zoom") return "zoom";
-  if (kind === "camera") return "camera";
-  if (kind === "magnifier") return "magnifier";
+  if (kind === 'zoom') return 'zoom';
+  if (kind === 'camera') return 'camera';
+  if (kind === 'magnifier') return 'magnifier';
   return current;
 }
 
-export function useEditor<T>(
-  store: EditorStore,
-  selector: (s: EditorState) => T,
-): T {
-  return useSyncExternalStore(store.subscribe, () =>
-    selector(store.getState()),
-  );
+export function useEditor<T>(store: EditorStore, selector: (s: EditorState) => T): T {
+  return useSyncExternalStore(store.subscribe, () => selector(store.getState()));
 }

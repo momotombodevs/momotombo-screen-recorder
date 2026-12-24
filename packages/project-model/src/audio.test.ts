@@ -42,7 +42,11 @@ describe('audio mix', () => {
       error = e;
     }
     expect(error).toBeInstanceOf(ProjectFormatError);
-    expect(error).toMatchObject({ field: 'audio.mic.compressor.ratio', rule: { kind: 'max', limit: 20 }, message: 'Campo no válido: audio.mic.compressor.ratio (mayor que 20)' });
+    expect(error).toMatchObject({
+      field: 'audio.mic.compressor.ratio',
+      rule: { kind: 'max', limit: 20 },
+      message: 'Campo no válido: audio.mic.compressor.ratio (mayor que 20)',
+    });
   });
 
   it('validates audio against the shared limits', () => {
@@ -63,13 +67,48 @@ describe('audio mix', () => {
 
   it('rejects out-of-range enhancement values naming the field', () => {
     const bad: [string, (a: any) => void][] = [
-      ['audio.mic.highpassHz', (a) => { a.mic.highpassHz = -1; }],
-      ['audio.mic.compressor.ratio', (a) => { a.mic.compressor.ratio = 0.5; }],
-      ['audio.mic.compressor.thresholdDb', (a) => { a.mic.compressor.thresholdDb = 3; }],
-      ['audio.mic.gate.thresholdDb', (a) => { a.mic.gate.thresholdDb = 'x'; }],
-      ['audio.mic.normalize.targetLufs', (a) => { a.mic.normalize.targetLufs = 0; }],
-      ['audio.system.normalize.enabled', (a) => { a.system.normalize.enabled = 'yes'; }],
-      ['audio.mic.gate.enabled', (a) => { a.mic.gate.enabled = 1; }],
+      [
+        'audio.mic.highpassHz',
+        (a) => {
+          a.mic.highpassHz = -1;
+        },
+      ],
+      [
+        'audio.mic.compressor.ratio',
+        (a) => {
+          a.mic.compressor.ratio = 0.5;
+        },
+      ],
+      [
+        'audio.mic.compressor.thresholdDb',
+        (a) => {
+          a.mic.compressor.thresholdDb = 3;
+        },
+      ],
+      [
+        'audio.mic.gate.thresholdDb',
+        (a) => {
+          a.mic.gate.thresholdDb = 'x';
+        },
+      ],
+      [
+        'audio.mic.normalize.targetLufs',
+        (a) => {
+          a.mic.normalize.targetLufs = 0;
+        },
+      ],
+      [
+        'audio.system.normalize.enabled',
+        (a) => {
+          a.system.normalize.enabled = 'yes';
+        },
+      ],
+      [
+        'audio.mic.gate.enabled',
+        (a) => {
+          a.mic.gate.enabled = 1;
+        },
+      ],
     ];
     for (const [field, mutate] of bad) {
       const j = saved();

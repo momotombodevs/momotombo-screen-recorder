@@ -3,7 +3,11 @@
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Opens a device; if another view still holds it, asks for it to be released and retries. */
-export async function acquire(device: 'camera' | 'mic', onBusy: (device: 'camera' | 'mic') => Promise<void>, constraints: MediaStreamConstraints): Promise<MediaStream> {
+export async function acquire(
+  device: 'camera' | 'mic',
+  onBusy: (device: 'camera' | 'mic') => Promise<void>,
+  constraints: MediaStreamConstraints,
+): Promise<MediaStream> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 6; attempt++) {
     try {
@@ -55,4 +59,3 @@ export async function warmUpCamera(stream: MediaStream, maxMs = 3000): Promise<n
   video.srcObject = null;
   return performance.now() - t0;
 }
-

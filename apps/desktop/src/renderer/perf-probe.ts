@@ -13,7 +13,9 @@ export interface ProbeResult {
 }
 
 export const probe = {
-  get on(): boolean { return on; },
+  get on(): boolean {
+    return on;
+  },
   start(): void {
     series.clear();
     counts.clear();

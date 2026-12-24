@@ -64,7 +64,10 @@ export function termsNeeded(platform: string, dllPresent: boolean, accepted: boo
   return platform === 'win32' && dllPresent && !accepted;
 }
 
-export interface DllFiles { active: boolean; pending: boolean }
+export interface DllFiles {
+  active: boolean;
+  pending: boolean;
+}
 
 /** Which names of the DLL are next to the app's executable. */
 export function dllFiles(dir = dirname(process.execPath)): DllFiles {
@@ -108,10 +111,13 @@ export function activateDll(dir = dirname(process.execPath)): { ok: true } | { o
 export async function tellActivationFailed(dir: string): Promise<void> {
   await dialog.showMessageBox({
     type: 'warning',
-    title: tm("Términos de un componente de Microsoft"),
-    message: tm("No se pudo colocar el componente de Microsoft"),
-    detail: tm("Aceptaste los términos, pero no se pudo dar su nombre real al archivo d3dcompiler_47.dll. Para eso se necesita permiso de escritura en esta carpeta:\n{dir}", { dir }),
-    buttons: [tm("Aceptar")],
+    title: tm('Términos de un componente de Microsoft'),
+    message: tm('No se pudo colocar el componente de Microsoft'),
+    detail: tm(
+      'Aceptaste los términos, pero no se pudo dar su nombre real al archivo d3dcompiler_47.dll. Para eso se necesita permiso de escritura en esta carpeta:\n{dir}',
+      { dir },
+    ),
+    buttons: [tm('Aceptar')],
     noLink: true,
   });
 }
@@ -128,10 +134,12 @@ export async function askForTerms(): Promise<boolean> {
   for (;;) {
     const { response } = await dialog.showMessageBox({
       type: 'info',
-      title: tm("Términos de un componente de Microsoft"),
-      message: tm("En Windows, Momotombo Record usa un archivo de Microsoft"),
-      detail: tm("La versión de Momotombo Record para Windows incluye d3dcompiler_47.dll, un archivo de Microsoft que se usa para los gráficos. Microsoft solo permite distribuir este archivo si los usuarios aceptan sus términos. Los términos se aplican solo a este archivo: no distribuirlo por separado, no aplicarle ingeniería inversa (salvo donde la ley lo permita) y límites de garantía y responsabilidad. No cambian la licencia propia de Momotombo Record ni los derechos que te dan los componentes de código abierto (FFmpeg, LGPL).\n\nPulsa \"Leer los términos\" para leerlos completos. Si no los aceptas, Momotombo Record se cierra."),
-      buttons: [tm("Acepto"), tm("Leer los términos"), tm("No acepto")],
+      title: tm('Términos de un componente de Microsoft'),
+      message: tm('En Windows, Momotombo Record usa un archivo de Microsoft'),
+      detail: tm(
+        'La versión de Momotombo Record para Windows incluye d3dcompiler_47.dll, un archivo de Microsoft que se usa para los gráficos. Microsoft solo permite distribuir este archivo si los usuarios aceptan sus términos. Los términos se aplican solo a este archivo: no distribuirlo por separado, no aplicarle ingeniería inversa (salvo donde la ley lo permita) y límites de garantía y responsabilidad. No cambian la licencia propia de Momotombo Record ni los derechos que te dan los componentes de código abierto (FFmpeg, LGPL).\n\nPulsa "Leer los términos" para leerlos completos. Si no los aceptas, Momotombo Record se cierra.',
+      ),
+      buttons: [tm('Acepto'), tm('Leer los términos'), tm('No acepto')],
       defaultId: 1,
       cancelId: 2,
       noLink: true,
@@ -139,6 +147,6 @@ export async function askForTerms(): Promise<boolean> {
     if (response === 0) return true;
     if (response === 2) return false;
     const err = await shell.openPath(file);
-    if (err) await dialog.showMessageBox({ type: 'warning', message: tm("No se pudo abrir el archivo de términos"), detail: `${file}\n${err}` });
+    if (err) await dialog.showMessageBox({ type: 'warning', message: tm('No se pudo abrir el archivo de términos'), detail: `${file}\n${err}` });
   }
 }

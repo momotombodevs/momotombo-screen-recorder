@@ -16,7 +16,12 @@ const bytes = (n: number) => async () => new Uint8Array([n]);
 describe('ChunkQueue', () => {
   it('sends chunks in order, then closes the file', async () => {
     const main = fakeMain();
-    const q = new ChunkQueue(main.invoke, 'h1', () => ({ width: 10 }), (e) => e.message);
+    const q = new ChunkQueue(
+      main.invoke,
+      'h1',
+      () => ({ width: 10 }),
+      (e) => e.message,
+    );
     q.push(bytes(1));
     q.push(bytes(2));
     await q.close();
@@ -30,7 +35,12 @@ describe('ChunkQueue', () => {
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
     try {
-      const q = new ChunkQueue(main.invoke, 'h1', () => ({}), (e) => `write failed: ${e.message}`);
+      const q = new ChunkQueue(
+        main.invoke,
+        'h1',
+        () => ({}),
+        (e) => `write failed: ${e.message}`,
+      );
       q.push(bytes(1));
       q.push(bytes(2));
       q.push(bytes(3));
@@ -48,8 +58,15 @@ describe('ChunkQueue', () => {
 
   it('tells main when reading a chunk fails', async () => {
     const main = fakeMain();
-    const q = new ChunkQueue(main.invoke, 'h1', () => ({}), (e) => e.message);
-    q.push(async () => { throw new Error('blob unreadable'); });
+    const q = new ChunkQueue(
+      main.invoke,
+      'h1',
+      () => ({}),
+      (e) => e.message,
+    );
+    q.push(async () => {
+      throw new Error('blob unreadable');
+    });
     await q.close();
     expect(main.calls.map((c) => [c.channel, c.channel === 'cw:failed' ? c.payload : null])).toEqual([
       ['cw:failed', { message: 'blob unreadable' }],
@@ -59,7 +76,12 @@ describe('ChunkQueue', () => {
 
   it('settles close even when main cannot close the file', async () => {
     const main = fakeMain((channel) => channel === 'cw:close');
-    const q = new ChunkQueue(main.invoke, 'h1', () => ({}), (e) => e.message);
+    const q = new ChunkQueue(
+      main.invoke,
+      'h1',
+      () => ({}),
+      (e) => e.message,
+    );
     q.push(bytes(1));
     await expect(q.close()).resolves.toBeUndefined();
     expect(main.channels()).toEqual(['cw:chunk', 'cw:close', 'cw:failed']);
@@ -89,7 +111,11 @@ describe('Acquired', () => {
 
   it('releases the rest when one item fails to release', () => {
     const held = new Acquired();
-    held.closeLater({ close: () => { throw new Error('already closed'); } });
+    held.closeLater({
+      close: () => {
+        throw new Error('already closed');
+      },
+    });
     const later = held.track(fakeStream());
     held.release(() => undefined);
     for (const t of later.tracks) expect(t.stop).toHaveBeenCalledOnce();

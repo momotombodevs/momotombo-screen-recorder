@@ -17,7 +17,10 @@
 
 export type CaptureTargetKind = 'display' | 'window' | 'region';
 
-export interface PixelSize { width: number; height: number }
+export interface PixelSize {
+  width: number;
+  height: number;
+}
 
 /** MediaTrackConstraints with `resizeMode` (W3C Media Capture and Streams; missing from TypeScript's DOM types). */
 export type CaptureConstraints = MediaTrackConstraints & { resizeMode?: ConstrainDOMString };
@@ -42,9 +45,7 @@ export function displayVideoConstraints(kind: CaptureTargetKind, display: PixelS
   };
 }
 
-export type FrameCheck =
-  | { ok: true }
-  | { ok: false; expected: PixelSize; actual: PixelSize; /** actual aspect / expected aspect */ ratio: number };
+export type FrameCheck = { ok: true } | { ok: false; expected: PixelSize; actual: PixelSize; /** actual aspect / expected aspect */ ratio: number };
 
 /**
  * Whether frames of size `actual` show the display (`expected`, device pixels) undistorted.
@@ -56,14 +57,17 @@ export function checkFrame(kind: CaptureTargetKind, expected: PixelSize, actual:
   const w = actual.width ?? 0;
   const h = actual.height ?? 0;
   if (!(w > 0 && h > 0 && expected.width > 0 && expected.height > 0)) return { ok: true };
-  const ratio = (w / h) / (expected.width / expected.height);
+  const ratio = w / h / (expected.width / expected.height);
   // One pixel of rounding on either side is never a distortion, whatever the size.
   const slack = Math.max(ASPECT_TOLERANCE, 1 / w + 1 / h);
   return Math.abs(ratio - 1) <= slack ? { ok: true } : { ok: false, expected, actual: { width: w, height: h }, ratio };
 }
 
 /** One correction to try: a name for the test log, and the constraints for applyConstraints. */
-export interface Correction { name: 'resize-none' | 'exact-size' | 'exact-aspect'; constraints: CaptureConstraints }
+export interface Correction {
+  name: 'resize-none' | 'exact-size' | 'exact-aspect';
+  constraints: CaptureConstraints;
+}
 
 /**
  * Constraint sets to try, in order, on a track whose frames came back with the wrong shape:
@@ -81,7 +85,10 @@ export function correctionConstraints(display: PixelSize, fps: number): Correcti
   return [
     { name: 'resize-none', constraints: { resizeMode: 'none', frameRate } },
     { name: 'exact-size', constraints: { width: { exact: display.width }, height: { exact: display.height }, frameRate } },
-    { name: 'exact-aspect', constraints: { aspectRatio: { exact: display.width / display.height }, width: { max: display.width }, height: { max: display.height }, frameRate } },
+    {
+      name: 'exact-aspect',
+      constraints: { aspectRatio: { exact: display.width / display.height }, width: { max: display.width }, height: { max: display.height }, frameRate },
+    },
   ];
 }
 

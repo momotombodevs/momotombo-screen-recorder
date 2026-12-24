@@ -21,15 +21,48 @@ export interface WebmAudioConfig {
 }
 
 const ID = {
-  EBML: 0x1a45dfa3, EBMLVersion: 0x4286, EBMLReadVersion: 0x42f7, EBMLMaxIDLength: 0x42f2, EBMLMaxSizeLength: 0x42f3,
-  DocType: 0x4282, DocTypeVersion: 0x4287, DocTypeReadVersion: 0x4285,
-  Segment: 0x18538067, SeekHead: 0x114d9b74, Seek: 0x4dbb, SeekID: 0x53ab, SeekPosition: 0x53ac,
-  Info: 0x1549a966, TimecodeScale: 0x2ad7b1, MuxingApp: 0x4d80, WritingApp: 0x5741, Duration: 0x4489,
-  Tracks: 0x1654ae6b, TrackEntry: 0xae, TrackNumber: 0xd7, TrackUID: 0x73c5, TrackType: 0x83, CodecID: 0x86,
-  CodecPrivate: 0x63a2, CodecDelay: 0x56aa, SeekPreRoll: 0x56bb, Video: 0xe0, PixelWidth: 0xb0, PixelHeight: 0xba,
-  Audio: 0xe1, SamplingFrequency: 0xb5, Channels: 0x9f,
-  Cluster: 0x1f43b675, Timecode: 0xe7, SimpleBlock: 0xa3,
-  Cues: 0x1c53bb6b, CuePoint: 0xbb, CueTime: 0xb3, CueTrackPositions: 0xb7, CueTrack: 0xf7, CueClusterPosition: 0xf1,
+  EBML: 0x1a45dfa3,
+  EBMLVersion: 0x4286,
+  EBMLReadVersion: 0x42f7,
+  EBMLMaxIDLength: 0x42f2,
+  EBMLMaxSizeLength: 0x42f3,
+  DocType: 0x4282,
+  DocTypeVersion: 0x4287,
+  DocTypeReadVersion: 0x4285,
+  Segment: 0x18538067,
+  SeekHead: 0x114d9b74,
+  Seek: 0x4dbb,
+  SeekID: 0x53ab,
+  SeekPosition: 0x53ac,
+  Info: 0x1549a966,
+  TimecodeScale: 0x2ad7b1,
+  MuxingApp: 0x4d80,
+  WritingApp: 0x5741,
+  Duration: 0x4489,
+  Tracks: 0x1654ae6b,
+  TrackEntry: 0xae,
+  TrackNumber: 0xd7,
+  TrackUID: 0x73c5,
+  TrackType: 0x83,
+  CodecID: 0x86,
+  CodecPrivate: 0x63a2,
+  CodecDelay: 0x56aa,
+  SeekPreRoll: 0x56bb,
+  Video: 0xe0,
+  PixelWidth: 0xb0,
+  PixelHeight: 0xba,
+  Audio: 0xe1,
+  SamplingFrequency: 0xb5,
+  Channels: 0x9f,
+  Cluster: 0x1f43b675,
+  Timecode: 0xe7,
+  SimpleBlock: 0xa3,
+  Cues: 0x1c53bb6b,
+  CuePoint: 0xbb,
+  CueTime: 0xb3,
+  CueTrackPositions: 0xb7,
+  CueTrack: 0xf7,
+  CueClusterPosition: 0xf1,
   Void: 0xec,
 } as const;
 
@@ -58,7 +91,10 @@ function writeSize(w: ByteWriter, size: number, width?: number): void {
 function uintBytes(v: number): number[] {
   const out: number[] = [];
   let x = v;
-  do { out.unshift(x % 256); x = Math.floor(x / 256); } while (x > 0);
+  do {
+    out.unshift(x % 256);
+    x = Math.floor(x / 256);
+  } while (x > 0);
   return out;
 }
 
@@ -71,13 +107,41 @@ function el(w: ByteWriter, id: number, body: (w: ByteWriter) => void): void {
   w.bytes(data);
 }
 
-const uint = (w: ByteWriter, id: number, v: number) => { const b = uintBytes(v); writeId(w, id); writeSize(w, b.length); for (const x of b) w.u8(x); };
-const fixedUint = (w: ByteWriter, id: number, v: number, n: number) => { writeId(w, id); writeSize(w, n); const b = uintBytes(v); for (let i = 0; i < n - b.length; i++) w.u8(0); for (const x of b) w.u8(x); };
-const str = (w: ByteWriter, id: number, s: string) => { writeId(w, id); writeSize(w, s.length); w.ascii(s); };
-const bin = (w: ByteWriter, id: number, b: Uint8Array) => { writeId(w, id); writeSize(w, b.length); w.bytes(b); };
-const float = (w: ByteWriter, id: number, v: number) => { writeId(w, id); writeSize(w, 8); w.f64(v); };
+const uint = (w: ByteWriter, id: number, v: number) => {
+  const b = uintBytes(v);
+  writeId(w, id);
+  writeSize(w, b.length);
+  for (const x of b) w.u8(x);
+};
+const fixedUint = (w: ByteWriter, id: number, v: number, n: number) => {
+  writeId(w, id);
+  writeSize(w, n);
+  const b = uintBytes(v);
+  for (let i = 0; i < n - b.length; i++) w.u8(0);
+  for (const x of b) w.u8(x);
+};
+const str = (w: ByteWriter, id: number, s: string) => {
+  writeId(w, id);
+  writeSize(w, s.length);
+  w.ascii(s);
+};
+const bin = (w: ByteWriter, id: number, b: Uint8Array) => {
+  writeId(w, id);
+  writeSize(w, b.length);
+  w.bytes(b);
+};
+const float = (w: ByteWriter, id: number, v: number) => {
+  writeId(w, id);
+  writeSize(w, 8);
+  w.f64(v);
+};
 
-interface Block { track: number; data: Uint8Array; timeMs: number; key: boolean }
+interface Block {
+  track: number;
+  data: Uint8Array;
+  timeMs: number;
+  key: boolean;
+}
 
 export class WebmWriter {
   private pos = 0;
@@ -109,8 +173,13 @@ export class WebmWriter {
   async start(): Promise<void> {
     const w = new ByteWriter(1024);
     el(w, ID.EBML, (e) => {
-      uint(e, ID.EBMLVersion, 1); uint(e, ID.EBMLReadVersion, 1); uint(e, ID.EBMLMaxIDLength, 4); uint(e, ID.EBMLMaxSizeLength, 8);
-      str(e, ID.DocType, 'webm'); uint(e, ID.DocTypeVersion, 4); uint(e, ID.DocTypeReadVersion, 2);
+      uint(e, ID.EBMLVersion, 1);
+      uint(e, ID.EBMLReadVersion, 1);
+      uint(e, ID.EBMLMaxIDLength, 4);
+      uint(e, ID.EBMLMaxSizeLength, 8);
+      str(e, ID.DocType, 'webm');
+      uint(e, ID.DocTypeVersion, 4);
+      uint(e, ID.DocTypeReadVersion, 2);
     });
     writeId(w, ID.Segment);
     this.segmentSizePos = w.pos;
@@ -139,19 +208,31 @@ export class WebmWriter {
       if (this.opts.video) {
         const v = this.opts.video;
         el(t, ID.TrackEntry, (e) => {
-          uint(e, ID.TrackNumber, this.videoTrack); uint(e, ID.TrackUID, 1); uint(e, ID.TrackType, 1); str(e, ID.CodecID, v.codec);
+          uint(e, ID.TrackNumber, this.videoTrack);
+          uint(e, ID.TrackUID, 1);
+          uint(e, ID.TrackType, 1);
+          str(e, ID.CodecID, v.codec);
           if (v.codecPrivate) bin(e, ID.CodecPrivate, v.codecPrivate);
-          el(e, ID.Video, (vv) => { uint(vv, ID.PixelWidth, v.width); uint(vv, ID.PixelHeight, v.height); });
+          el(e, ID.Video, (vv) => {
+            uint(vv, ID.PixelWidth, v.width);
+            uint(vv, ID.PixelHeight, v.height);
+          });
         });
       }
       if (this.opts.audio) {
         const a = this.opts.audio;
         el(t, ID.TrackEntry, (e) => {
-          uint(e, ID.TrackNumber, this.audioTrack); uint(e, ID.TrackUID, 2); uint(e, ID.TrackType, 2); str(e, ID.CodecID, a.codec);
+          uint(e, ID.TrackNumber, this.audioTrack);
+          uint(e, ID.TrackUID, 2);
+          uint(e, ID.TrackType, 2);
+          str(e, ID.CodecID, a.codec);
           bin(e, ID.CodecPrivate, a.codecPrivate ?? opusHead(a.channels, a.sampleRate));
           uint(e, ID.CodecDelay, 6_500_000);
           uint(e, ID.SeekPreRoll, 80_000_000);
-          el(e, ID.Audio, (aa) => { float(aa, ID.SamplingFrequency, a.sampleRate); uint(aa, ID.Channels, a.channels); });
+          el(e, ID.Audio, (aa) => {
+            float(aa, ID.SamplingFrequency, a.sampleRate);
+            uint(aa, ID.Channels, a.channels);
+          });
         });
       }
     });
@@ -172,7 +253,11 @@ export class WebmWriter {
 
   private writeSeekHead(w: ByteWriter, info: number, tracks: number, cues: number): void {
     el(w, ID.SeekHead, (s) => {
-      for (const [id, p] of [[ID.Info, info], [ID.Tracks, tracks], [ID.Cues, cues]] as const) {
+      for (const [id, p] of [
+        [ID.Info, info],
+        [ID.Tracks, tracks],
+        [ID.Cues, cues],
+      ] as const) {
         el(s, ID.Seek, (k) => {
           const idb = new ByteWriter(4);
           writeId(idb, id);
@@ -225,7 +310,10 @@ export class WebmWriter {
       for (const b of c.blocks) {
         writeId(cl, ID.SimpleBlock);
         writeSize(cl, b.data.length + 4);
-        cl.u8(0x80 | b.track).i16(b.timeMs - c.startMs).u8(b.key ? 0x80 : 0).bytes(b.data);
+        cl.u8(0x80 | b.track)
+          .i16(b.timeMs - c.startMs)
+          .u8(b.key ? 0x80 : 0)
+          .bytes(b.data);
       }
     });
     this.cluster = null;
@@ -242,7 +330,10 @@ export class WebmWriter {
       for (const cue of this.cues) {
         el(cs, ID.CuePoint, (p) => {
           uint(p, ID.CueTime, cue.timeMs);
-          el(p, ID.CueTrackPositions, (t) => { uint(t, ID.CueTrack, this.videoTrack || this.audioTrack); uint(t, ID.CueClusterPosition, cue.position); });
+          el(p, ID.CueTrackPositions, (t) => {
+            uint(t, ID.CueTrack, this.videoTrack || this.audioTrack);
+            uint(t, ID.CueClusterPosition, cue.position);
+          });
         });
       }
     });
@@ -267,7 +358,10 @@ export function opusHead(channels: number, sampleRate: number, preSkip = 312): U
   w.ascii('OpusHead').u8(1).u8(channels);
   // Little-endian fields.
   w.u8(preSkip & 255).u8(preSkip >> 8);
-  w.u8(sampleRate & 255).u8((sampleRate >> 8) & 255).u8((sampleRate >> 16) & 255).u8((sampleRate >>> 24) & 255);
+  w.u8(sampleRate & 255)
+    .u8((sampleRate >> 8) & 255)
+    .u8((sampleRate >> 16) & 255)
+    .u8((sampleRate >>> 24) & 255);
   w.u8(0).u8(0).u8(0);
   return w.result();
 }

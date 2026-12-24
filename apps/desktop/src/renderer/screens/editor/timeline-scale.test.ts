@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_SECOND, secondsToTicks as sec } from '@momotombo/timing';
 import {
-  addRecording, createProject, layoutSegments, prepareCursor, removeTimelineRange, type CursorTrack, type PreparedCursor, type Recording, type SegmentPlacement,
+  addRecording,
+  createProject,
+  layoutSegments,
+  prepareCursor,
+  removeTimelineRange,
+  type CursorTrack,
+  type PreparedCursor,
+  type Recording,
+  type SegmentPlacement,
 } from '@momotombo/project-model';
 import { MAX_PX_PER_SECOND, MIN_PX_PER_SECOND, RULER_STEPS, activityBins, niceStep, tickLabel } from './timeline-scale';
 
@@ -44,10 +52,19 @@ function hourOfCursor(): CursorTrack {
 
 function hourRecording(): Recording {
   return {
-    id: 'r1', createdAt: '2026-10-16T00:00:00Z', duration: sec(3600),
+    id: 'r1',
+    createdAt: '2026-10-16T00:00:00Z',
+    duration: sec(3600),
     sources: { screen: { kind: 'screen', file: 'media/s.mp4', mime: 'video/mp4', width: 1920, height: 1080, fps: 60, startOffset: 0, duration: sec(3600) } },
-    capture: { backend: 'web', platform: 'test', target: { kind: 'display', label: 'Pantalla', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 2 }, cursorInFrames: false, hasClicks: true },
-    syncOffsets: {}, markers: [],
+    capture: {
+      backend: 'web',
+      platform: 'test',
+      target: { kind: 'display', label: 'Pantalla', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 2 },
+      cursorInFrames: false,
+      hasClicks: true,
+    },
+    syncOffsets: {},
+    markers: [],
   };
 }
 

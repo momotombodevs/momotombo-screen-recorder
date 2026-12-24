@@ -1,23 +1,11 @@
-import { TICKS_PER_SECOND, frameDuration, type Ticks } from "@momotombo/timing";
-import type { PreparedCursor } from "./cursor";
-import { effectiveDuration, transitionProgress } from "./easing";
-import { MAGNIFIER_LIMITS } from "./factory";
-import {
-  clamp01,
-  fitAspect,
-  lerp,
-  lerpRect,
-  logLerp,
-  type Rect,
-  type Vec2,
-} from "./geometry";
-import {
-  layoutSegments,
-  timelineToSource,
-  type SegmentPlacement,
-} from "./mapping";
-import { sortedByStart, sortedByTime } from "./sorting";
-import { textLayers, type TextLayer } from "./text";
+import { TICKS_PER_SECOND, frameDuration, type Ticks } from '@momotombo/timing';
+import type { PreparedCursor } from './cursor';
+import { effectiveDuration, transitionProgress } from './easing';
+import { MAGNIFIER_LIMITS } from './factory';
+import { clamp01, fitAspect, lerp, lerpRect, logLerp, type Rect, type Vec2 } from './geometry';
+import { layoutSegments, timelineToSource, type SegmentPlacement } from './mapping';
+import { sortedByStart, sortedByTime } from './sorting';
+import { textLayers, type TextLayer } from './text';
 import type {
   Background,
   CameraLayout,
@@ -32,7 +20,7 @@ import type {
   Recording,
   Variant,
   ZoomItem,
-} from "./types";
+} from './types';
 
 // ─── Render plan ────────────────────────────────────────────────────────────
 
@@ -69,7 +57,7 @@ export interface CursorLayer {
   position: Vec2;
   scale: number;
   opacity: number;
-  click: { position: Vec2; progress: number; effect: "ring" | "pulse" } | null;
+  click: { position: Vec2; progress: number; effect: 'ring' | 'pulse' } | null;
 }
 
 export interface PrivacyLayer {
@@ -119,24 +107,14 @@ export interface EvaluateOptions {
 }
 
 export function activeVariant(project: Project, variantId?: ID): Variant {
-  return (
-    project.variants.find(
-      (v) => v.id === (variantId ?? project.activeVariantId),
-    ) ?? project.variants[0]!
-  );
+  return project.variants.find((v) => v.id === (variantId ?? project.activeVariantId)) ?? project.variants[0]!;
 }
 
-export function resolvedFrameStyle(
-  project: Project,
-  variant: Variant,
-): FrameStyle {
+export function resolvedFrameStyle(project: Project, variant: Variant): FrameStyle {
   return { ...project.style.frame, ...variant.frameOverride };
 }
 
-export function resolvedBaseCamera(
-  project: Project,
-  variant: Variant,
-): CameraLayout {
+export function resolvedBaseCamera(project: Project, variant: Variant): CameraLayout {
   return { ...project.style.camera, ...variant.cameraOverride };
 }
 
@@ -145,24 +123,15 @@ export function resolvedBaseCamera(
  * frames were distorted (MediaSource.displayAspect), else the frames' own shape; null if unknown.
  */
 export function pictureAspect(s: MediaSource | undefined): number | null {
-  if (
-    s?.displayAspect &&
-    Number.isFinite(s.displayAspect) &&
-    s.displayAspect > 0
-  )
-    return s.displayAspect;
+  if (s?.displayAspect && Number.isFinite(s.displayAspect) && s.displayAspect > 0) return s.displayAspect;
   return s?.width && s?.height ? s.width / s.height : null;
 }
 
-function sourceAspect(
-  rec: Recording | undefined,
-  kind: "screen" | "camera",
-  fallback: number,
-): number {
+function sourceAspect(rec: Recording | undefined, kind: 'screen' | 'camera', fallback: number): number {
   const aspect = pictureAspect(rec?.sources[kind]);
   if (aspect === null) return fallback;
   // A region is a crop of the display, in normalized display coordinates.
-  const crop = kind === "screen" ? rec?.capture.crop : undefined;
+  const crop = kind === 'screen' ? rec?.capture.crop : undefined;
   return crop ? (aspect * crop.w) / crop.h : aspect;
 }
 
@@ -178,12 +147,7 @@ export interface FrameGeometry {
   baseH: number;
 }
 
-export function frameGeometry(
-  width: number,
-  height: number,
-  frame: FrameStyle,
-  srcAspect: number,
-): FrameGeometry {
+export function frameGeometry(width: number, height: number, frame: FrameStyle, srcAspect: number): FrameGeometry {
   const pad = frame.padding * Math.min(width, height);
   const area = {
     x: frame.area.x * width,
@@ -197,8 +161,7 @@ export function frameGeometry(
     w: Math.max(1, area.w - 2 * pad),
     h: Math.max(1, area.h - 2 * pad),
   };
-  const rect =
-    frame.aspectMode === "source" ? fitAspect(inner, srcAspect) : inner;
+  const rect = frame.aspectMode === 'source' ? fitAspect(inner, srcAspect) : inner;
   const frameAspect = rect.w / rect.h;
   const baseW = frameAspect >= srcAspect ? 1 : frameAspect / srcAspect;
   const baseH = frameAspect >= srcAspect ? srcAspect / frameAspect : 1;
@@ -214,11 +177,7 @@ export interface ViewState {
 const FULL: ViewState = { cx: 0.5, cy: 0.5, z: 1 };
 const ADJACENT = TICKS_PER_SECOND / 20; // items closer than 50 ms are chained (pan, no zoom-out)
 
-export function clampView(
-  v: ViewState,
-  baseW: number,
-  baseH: number,
-): ViewState {
+export function clampView(v: ViewState, baseW: number, baseH: number): ViewState {
   const z = Math.max(1, v.z);
   const hw = baseW / (2 * z);
   const hh = baseH / (2 * z);
@@ -234,11 +193,7 @@ export function clampView(
  * f = (z1·c1 − z0·c0)/(z1 − z0) stationary on screen and scales about it with a
  * logarithmic zoom curve; this avoids the sideways "swoop" of independent lerps.
  */
-export function interpolateView(
-  a: ViewState,
-  b: ViewState,
-  u: number,
-): ViewState {
+export function interpolateView(a: ViewState, b: ViewState, u: number): ViewState {
   if (u <= 0) return a;
   if (u >= 1) return b;
   const z = logLerp(a.z, b.z, u);
@@ -259,12 +214,8 @@ export function interpolateView(
   };
 }
 
-function zoomTarget(
-  item: ZoomItem,
-  s: Ticks,
-  cursor: PreparedCursor | undefined,
-): ViewState {
-  if (item.mode === "follow" && cursor?.hasSamples) {
+function zoomTarget(item: ZoomItem, s: Ticks, cursor: PreparedCursor | undefined): ViewState {
+  if (item.mode === 'follow' && cursor?.hasSamples) {
     const p = cursor.smoothAt(s);
     if (p) return { cx: p.x, cy: p.y, z: item.scale };
   }
@@ -272,11 +223,7 @@ function zoomTarget(
 }
 
 /** Resting view without zoom: centered, or following the cursor when the frame crops (fill mode). */
-function restingView(
-  s: Ticks,
-  cropping: boolean,
-  cursor: PreparedCursor | undefined,
-): ViewState {
+function restingView(s: Ticks, cropping: boolean, cursor: PreparedCursor | undefined): ViewState {
   if (cropping && cursor?.hasSamples) {
     const p = cursor.smoothAt(s);
     if (p) return { cx: p.x, cy: p.y, z: 1 };
@@ -285,10 +232,7 @@ function restingView(
 }
 
 /** Index of the item containing `s` (-1 if none) and of the last item that ended at or before it. */
-function itemAt(
-  items: { start: Ticks; end: Ticks }[],
-  s: Ticks,
-): { k: number; before: number } {
+function itemAt(items: { start: Ticks; end: Ticks }[], s: Ticks): { k: number; before: number } {
   let k = -1;
   let before = -1;
   for (let i = 0; i < items.length; i++) {
@@ -300,24 +244,11 @@ function itemAt(
   return { k, before };
 }
 
-function chainedToNext(
-  items: { start: Ticks; end: Ticks }[],
-  i: number,
-): boolean {
-  return (
-    i >= 0 &&
-    i + 1 < items.length &&
-    items[i + 1]!.start <= items[i]!.end + ADJACENT
-  );
+function chainedToNext(items: { start: Ticks; end: Ticks }[], i: number): boolean {
+  return i >= 0 && i + 1 < items.length && items[i + 1]!.start <= items[i]!.end + ADJACENT;
 }
 
-export function zoomViewAt(
-  items: ZoomItem[],
-  s: Ticks,
-  geom: FrameGeometry,
-  cursor?: PreparedCursor,
-  strength = 1,
-): ViewState {
+export function zoomViewAt(items: ZoomItem[], s: Ticks, geom: FrameGeometry, cursor?: PreparedCursor, strength = 1): ViewState {
   if (strength !== 1) {
     items = items.map((it) => ({
       ...it,
@@ -330,38 +261,20 @@ export function zoomViewAt(
   const { k, before } = itemAt(items, s);
   if (k < 0) {
     // A chained item has no exit, so the view holds through the short gap to the next one.
-    if (chainedToNext(items, before))
-      return clampV(zoomTarget(items[before]!, s, cursor));
+    if (chainedToNext(items, before)) return clampV(zoomTarget(items[before]!, s, cursor));
     return clampV(restingView(s, cropping, cursor));
   }
   const item = items[k]!;
-  const prev =
-    k > 0 && items[k]!.start <= items[k - 1]!.end + ADJACENT
-      ? items[k - 1]!
-      : null;
-  const next =
-    k + 1 < items.length && items[k + 1]!.start <= item.end + ADJACENT
-      ? items[k + 1]!
-      : null;
+  const prev = k > 0 && items[k]!.start <= items[k - 1]!.end + ADJACENT ? items[k - 1]! : null;
+  const next = k + 1 < items.length && items[k + 1]!.start <= item.end + ADJACENT ? items[k + 1]! : null;
   const len = item.end - item.start;
   const enterD = Math.min(effectiveDuration(item.enter), len / 2);
   const exitD = next ? 0 : Math.min(effectiveDuration(item.exit), len / 2);
   const target = clampV(zoomTarget(item, s, cursor));
 
-  if (
-    s < item.start + enterD ||
-    (item.enter.easing.kind === "instant" && s === item.start)
-  ) {
-    const from = clampV(
-      prev ? zoomTarget(prev, s, cursor) : restingView(s, cropping, cursor),
-    );
-    return clampV(
-      interpolateView(
-        from,
-        target,
-        transitionProgress(s, item.start, { ...item.enter, duration: enterD }),
-      ),
-    );
+  if (s < item.start + enterD || (item.enter.easing.kind === 'instant' && s === item.start)) {
+    const from = clampV(prev ? zoomTarget(prev, s, cursor) : restingView(s, cropping, cursor));
+    return clampV(interpolateView(from, target, transitionProgress(s, item.start, { ...item.enter, duration: enterD })));
   }
   if (exitD > 0 && s >= item.end - exitD) {
     const to = clampV(restingView(s, cropping, cursor));
@@ -402,32 +315,29 @@ interface ResolvedCamera {
   opacity: number;
 }
 
-export function resolveCamera(
-  l: CameraLayout,
-  cameraAspect: number,
-): ResolvedCamera {
+export function resolveCamera(l: CameraLayout, cameraAspect: number): ResolvedCamera {
   let aspect = 1;
   let radius = l.cornerRadius;
   let exponent = 2;
   switch (l.shape) {
-    case "circle":
+    case 'circle':
       aspect = 1;
       radius = 0.5;
       break;
-    case "square":
+    case 'square':
       aspect = 1;
       radius = Math.min(radius, 0.04);
       break;
-    case "rounded":
+    case 'rounded':
       aspect = 1;
       break;
-    case "rect":
+    case 'rect':
       aspect = cameraAspect;
       break;
-    case "free":
+    case 'free':
       aspect = Math.max(0.2, Math.min(5, l.aspect));
       break;
-    case "squircle":
+    case 'squircle':
       aspect = 1;
       radius = 0.5;
       exponent = 4.5;
@@ -449,11 +359,7 @@ export function resolveCamera(
   };
 }
 
-function mixCamera(
-  a: ResolvedCamera,
-  b: ResolvedCamera,
-  u: number,
-): ResolvedCamera {
+function mixCamera(a: ResolvedCamera, b: ResolvedCamera, u: number): ResolvedCamera {
   if (u <= 0) return a;
   if (u >= 1) return b;
   // When one side is hidden, keep the visible geometry and fade/scale instead of flying.
@@ -484,20 +390,14 @@ function mixCamera(
 export const DEFAULT_CAMERA_SPLIT = 0.5;
 
 /** Source time at which a camera move heads for its 2. konum. */
-export function cameraSplitTime(
-  item: Pick<CameraLayoutItem, "start" | "end" | "split">,
-): Ticks {
+export function cameraSplitTime(item: Pick<CameraLayoutItem, 'start' | 'end' | 'split'>): Ticks {
   const f = Math.min(0.9, Math.max(0.1, item.split ?? DEFAULT_CAMERA_SPLIT));
   return Math.round(item.start + (item.end - item.start) * f);
 }
 
 /** Full layout of a move's 2. konum, or null while it has not been picked. */
-export function cameraSecondLayout(
-  item: CameraLayoutItem,
-): CameraLayout | null {
-  return item.second
-    ? { ...item.layout, position: item.second.position, size: item.second.size }
-    : null;
+export function cameraSecondLayout(item: CameraLayoutItem): CameraLayout | null {
+  return item.second ? { ...item.layout, position: item.second.position, size: item.second.size } : null;
 }
 
 /** Where a move leaves the camera when it ends. */
@@ -514,7 +414,7 @@ export function cameraFrameFor(
 ): { rect: Rect; radius: number; cornerExponent: number } | null {
   const rec = project.recordings[recordingId];
   if (!rec?.sources.camera) return null;
-  const c = resolveCamera(layout, sourceAspect(rec, "camera", 16 / 9));
+  const c = resolveCamera(layout, sourceAspect(rec, 'camera', 16 / 9));
   const h = c.size * size.height;
   const w = h * c.aspect;
   return {
@@ -529,36 +429,25 @@ export function cameraFrameFor(
   };
 }
 
-export function cameraAt(
-  items: CameraLayoutItem[],
-  s: Ticks,
-  base: CameraLayout,
-  cameraAspect: number,
-): ResolvedCamera {
+export function cameraAt(items: CameraLayoutItem[], s: Ticks, base: CameraLayout, cameraAspect: number): ResolvedCamera {
   const resolve = (l: CameraLayout) => resolveCamera(l, cameraAspect);
   items = sortedByStart(items);
   const { k, before } = itemAt(items, s);
   if (k < 0) {
-    if (chainedToNext(items, before))
-      return resolve(cameraEndLayout(items[before]!));
+    if (chainedToNext(items, before)) return resolve(cameraEndLayout(items[before]!));
     // Returning to the base layout after an item ends uses that item's transition.
     let last: CameraLayoutItem | null = null;
     for (const it of items) if (it.end <= s) last = it;
     if (last) {
       const d = effectiveDuration(last.enter);
       if (d > 0 && s < last.end + d) {
-        return mixCamera(
-          resolve(cameraEndLayout(last)),
-          resolve(base),
-          transitionProgress(s, last.end, last.enter),
-        );
+        return mixCamera(resolve(cameraEndLayout(last)), resolve(base), transitionProgress(s, last.end, last.enter));
       }
     }
     return resolve(base);
   }
   const item = items[k]!;
-  const prev =
-    k > 0 && item.start <= items[k - 1]!.end + ADJACENT ? items[k - 1]! : null;
+  const prev = k > 0 && item.start <= items[k - 1]!.end + ADJACENT ? items[k - 1]! : null;
   const from = resolve(prev ? cameraEndLayout(prev) : base);
   const to = resolve(item.layout);
   // Second part: from the 1. konum to the 2. konum, starting at the split.
@@ -567,29 +456,15 @@ export function cameraAt(
   if (second && s >= split) {
     const to2 = resolve(second);
     const d2 = Math.min(effectiveDuration(item.enter), item.end - split);
-    if (d2 > 0 && s < split + d2)
-      return mixCamera(
-        to,
-        to2,
-        transitionProgress(s, split, { ...item.enter, duration: d2 }),
-      );
+    if (d2 > 0 && s < split + d2) return mixCamera(to, to2, transitionProgress(s, split, { ...item.enter, duration: d2 }));
     return to2;
   }
   const d = Math.min(effectiveDuration(item.enter), split - item.start);
-  if (d > 0 && s < item.start + d)
-    return mixCamera(
-      from,
-      to,
-      transitionProgress(s, item.start, { ...item.enter, duration: d }),
-    );
+  if (d > 0 && s < item.start + d) return mixCamera(from, to, transitionProgress(s, item.start, { ...item.enter, duration: d }));
   return to;
 }
 
-function cameraCrop(
-  cameraAspect: number,
-  targetAspect: number,
-  zoom: number,
-): Rect {
+function cameraCrop(cameraAspect: number, targetAspect: number, zoom: number): Rect {
   const w0 = targetAspect >= cameraAspect ? 1 : targetAspect / cameraAspect;
   const h0 = targetAspect >= cameraAspect ? cameraAspect / targetAspect : 1;
   const w = w0 / zoom;
@@ -608,8 +483,7 @@ export function privacyRegionAt(item: PrivacyItem, s: Ticks): Rect {
   for (let i = 0; i < kf.length - 1; i++) {
     const a = kf[i]!;
     const b = kf[i + 1]!;
-    if (s >= a.t && s < b.t)
-      return lerpRect(a.region, b.region, (s - a.t) / (b.t - a.t));
+    if (s >= a.t && s < b.t) return lerpRect(a.region, b.region, (s - a.t) / (b.t - a.t));
   }
   return last.region;
 }
@@ -618,11 +492,7 @@ export function privacyRegionAt(item: PrivacyItem, s: Ticks): Rect {
  * "Hide when in doubt": an item covers a frame if its padded range touches any part of
  * the frame's interval [s, s + frame).
  */
-export function privacyActive(
-  item: PrivacyItem,
-  s: Ticks,
-  frame: Ticks,
-): boolean {
+export function privacyActive(item: PrivacyItem, s: Ticks, frame: Ticks): boolean {
   const pad = item.padFrames * frame;
   return s < item.end + pad && item.start - pad < s + frame;
 }
@@ -634,11 +504,7 @@ const IDLE_HIDE = 1.6 * TICKS_PER_SECOND;
 const IDLE_FADE = 0.3 * TICKS_PER_SECOND;
 
 /** Where the pointer is drawn at source time `s` (normalized), with the user's smoothing. */
-function pointerAt(
-  project: Project,
-  s: Ticks,
-  cursor: PreparedCursor,
-): Vec2 | null {
+function pointerAt(project: Project, s: Ticks, cursor: PreparedCursor): Vec2 | null {
   const raw = cursor.rawAt(s);
   const smooth = cursor.smoothAt(s);
   if (!raw || !smooth) return null;
@@ -654,24 +520,17 @@ function idleOpacity(cursor: PreparedCursor, s: Ticks): number {
   return idle > IDLE_HIDE ? clamp01(1 - (idle - IDLE_HIDE) / IDLE_FADE) : 1;
 }
 
-const outsideSource = (p: Vec2) =>
-  p.x < -0.02 || p.x > 1.02 || p.y < -0.02 || p.y > 1.02;
+const outsideSource = (p: Vec2) => p.x < -0.02 || p.x > 1.02 || p.y < -0.02 || p.y > 1.02;
 
-function cursorLayer(
-  project: Project,
-  rec: Recording,
-  s: Ticks,
-  cursor: PreparedCursor | undefined,
-): CursorLayer | null {
+function cursorLayer(project: Project, rec: Recording, s: Ticks, cursor: PreparedCursor | undefined): CursorLayer | null {
   const st = project.style.cursor;
-  if (!st.visible || rec.capture.cursorInFrames || !cursor?.hasSamples)
-    return null;
+  if (!st.visible || rec.capture.cursorInFrames || !cursor?.hasSamples) return null;
   const position = pointerAt(project, s, cursor);
   if (!position) return null;
   let opacity = st.hideWhenIdle ? idleOpacity(cursor, s) : 1;
   if (outsideSource(position)) opacity = 0;
-  let click: CursorLayer["click"] = null;
-  if (st.clickEffect !== "none") {
+  let click: CursorLayer['click'] = null;
+  if (st.clickEffect !== 'none') {
     const c = cursor.lastClickBefore(s);
     if (c && s - c.t < CLICK_EFFECT)
       click = {
@@ -701,27 +560,20 @@ function magnifierLayer(
   screen: ScreenLayer,
   unit: number,
 ): MagnifierLayer | null {
-  const item = project.magnifiers.find(
-    (m) => m.recordingId === rec.id && m.start <= s && s < m.end,
-  );
+  const item = project.magnifiers.find((m) => m.recordingId === rec.id && m.start <= s && s < m.end);
   if (!item || !cursor?.hasSamples) return null;
   const m = project.style.magnifier;
   const p = pointerAt(project, s, cursor);
   if (!p || outsideSource(p)) return null;
   const fade = Math.min(MAGNIFIER_FADE, (item.end - item.start) / 2);
-  const edge =
-    fade > 0 ? clamp01(Math.min(s - item.start, item.end - s) / fade) : 1;
+  const edge = fade > 0 ? clamp01(Math.min(s - item.start, item.end - s) / fade) : 1;
   const ease = edge * edge * (3 - 2 * edge);
   const { frame, viewport } = screen;
   const focus = {
     x: frame.x + ((p.x - viewport.x) / viewport.w) * frame.w,
     y: frame.y + ((p.y - viewport.y) / viewport.h) * frame.h,
   };
-  const size = Math.min(
-    inRange(item.size, MAGNIFIER_LIMITS.size) * unit * lerp(0.85, 1, ease),
-    frame.w,
-    frame.h,
-  );
+  const size = Math.min(inRange(item.size, MAGNIFIER_LIMITS.size) * unit * lerp(0.85, 1, ease), frame.w, frame.h);
   if (size < 4) return null;
   let opacity = ease * (m.hideWhenIdle ? idleOpacity(cursor, s) : 1);
   // Fade out while the pointer leaves the frame (e.g. outside a zoomed-in view).
@@ -731,21 +583,15 @@ function magnifierLayer(
   if (opacity <= 0.001) return null;
   // Centered on the pointer, but never past the frame's edges.
   const rect: Rect = {
-    x: Math.min(
-      frame.x + frame.w - size,
-      Math.max(frame.x, focus.x - size / 2),
-    ),
-    y: Math.min(
-      frame.y + frame.h - size,
-      Math.max(frame.y, focus.y - size / 2),
-    ),
+    x: Math.min(frame.x + frame.w - size, Math.max(frame.x, focus.x - size / 2)),
+    y: Math.min(frame.y + frame.h - size, Math.max(frame.y, focus.y - size / 2)),
     w: size,
     h: size,
   };
   return {
     focus,
     rect,
-    radius: m.shape === "circle" ? size / 2 : size * 0.18,
+    radius: m.shape === 'circle' ? size / 2 : size * 0.18,
     zoom: inRange(item.zoom, MAGNIFIER_LIMITS.zoom),
     border: {
       width: inRange(m.border.width, MAGNIFIER_LIMITS.border) * unit,
@@ -764,20 +610,14 @@ function magnifierLayer(
  * canvas pixel, and the uv range it may read (the recorded area only). The lens scales about
  * its focus, so the pointer stays where it is and everything around it grows by `zoom`.
  */
-export function magnifierSampling(
-  screen: ScreenLayer,
-  m: MagnifierLayer,
-): { uv0: Vec2; uvPerPx: Vec2; bounds: Rect } {
+export function magnifierSampling(screen: ScreenLayer, m: MagnifierLayer): { uv0: Vec2; uvPerPx: Vec2; bounds: Rect } {
   const { frame, viewport, crop } = screen;
   const toUV = (px: number, py: number): Vec2 => ({
     x: crop.x + (viewport.x + ((px - frame.x) / frame.w) * viewport.w) * crop.w,
     y: crop.y + (viewport.y + ((py - frame.y) / frame.h) * viewport.h) * crop.h,
   });
   return {
-    uv0: toUV(
-      m.focus.x + (m.rect.x - m.focus.x) / m.zoom,
-      m.focus.y + (m.rect.y - m.focus.y) / m.zoom,
-    ),
+    uv0: toUV(m.focus.x + (m.rect.x - m.focus.x) / m.zoom, m.focus.y + (m.rect.y - m.focus.y) / m.zoom),
     uvPerPx: {
       x: (viewport.w * crop.w) / (frame.w * m.zoom),
       y: (viewport.h * crop.h) / (frame.h * m.zoom),
@@ -789,11 +629,7 @@ export function magnifierSampling(
 // ─── Main entry ─────────────────────────────────────────────────────────────
 
 /** Pure function: everything the compositor needs to draw timeline time `t`. */
-export function evaluate(
-  project: Project,
-  t: Ticks,
-  opts: EvaluateOptions = {},
-): RenderPlan {
+export function evaluate(project: Project, t: Ticks, opts: EvaluateOptions = {}): RenderPlan {
   const variant = activeVariant(project, opts.variantId);
   const width = opts.size?.width ?? variant.width;
   const height = opts.size?.height ?? variant.height;
@@ -813,11 +649,7 @@ export function evaluate(
     privacy: [],
     texts: [],
   };
-  const pos = timelineToSource(
-    project,
-    t,
-    opts.placements ?? layoutSegments(project),
-  );
+  const pos = timelineToSource(project, t, opts.placements ?? layoutSegments(project));
   if (!pos) return plan;
   const rec = project.recordings[pos.recordingId];
   if (!rec) return plan;
@@ -834,7 +666,7 @@ export function evaluate(
     ? {
         ...styled,
         padding: 0,
-        aspectMode: "fill",
+        aspectMode: 'fill',
         radius: 0,
         shadow: { ...styled.shadow, opacity: 0 },
         border: { ...styled.border, width: 0 },
@@ -843,12 +675,7 @@ export function evaluate(
 
   const screenSrc = rec.sources.screen;
   if (screenSrc) {
-    const geom = frameGeometry(
-      width,
-      height,
-      frameStyle,
-      sourceAspect(rec, "screen", 16 / 10),
-    );
+    const geom = frameGeometry(width, height, frameStyle, sourceAspect(rec, 'screen', 16 / 10));
     const zooms = project.zooms.filter((z) => z.recordingId === rec.id);
     const view = zoomViewAt(zooms, s, geom, cursor, variant.zoomStrength ?? 1);
     plan.screen = {
@@ -884,23 +711,16 @@ export function evaluate(
     if (plan.magnifier && plan.cursor) {
       plan.cursor = {
         ...plan.cursor,
-        scale:
-          plan.cursor.scale *
-          lerp(1, plan.magnifier.zoom, plan.magnifier.opacity),
+        scale: plan.cursor.scale * lerp(1, plan.magnifier.zoom, plan.magnifier.opacity),
       };
     }
   }
 
   const camSrc = rec.sources.camera;
   if (camSrc) {
-    const camAspect = sourceAspect(rec, "camera", 16 / 9);
+    const camAspect = sourceAspect(rec, 'camera', 16 / 9);
     const items = project.cameraLayouts.filter((c) => c.recordingId === rec.id);
-    const c = cameraAt(
-      items,
-      s,
-      resolvedBaseCamera(project, variant),
-      camAspect,
-    );
+    const c = cameraAt(items, s, resolvedBaseCamera(project, variant), camAspect);
     if (c.opacity > 0.001) {
       const h = c.size * height;
       const w = h * c.aspect;
@@ -926,11 +746,7 @@ export function evaluate(
 }
 
 /** Maps a canvas pixel to normalized screen-source coordinates using a render plan. */
-export function canvasToSource(
-  plan: RenderPlan,
-  px: number,
-  py: number,
-): Vec2 | null {
+export function canvasToSource(plan: RenderPlan, px: number, py: number): Vec2 | null {
   const sc = plan.screen;
   if (!sc) return null;
   const u = (px - sc.frame.x) / sc.frame.w;

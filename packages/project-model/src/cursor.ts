@@ -12,8 +12,7 @@ const GRID_DT = TICKS_PER_SECOND / GRID_HZ;
 const SAMPLE_TIME_MIN = -60 * TICKS_PER_SECOND;
 const SAMPLE_TIME_MAX = 12 * 3600 * TICKS_PER_SECOND;
 
-const saneSample = (e: { t: number; x: number; y: number }) =>
-  e.t >= SAMPLE_TIME_MIN && e.t <= SAMPLE_TIME_MAX && Number.isFinite(e.x) && Number.isFinite(e.y);
+const saneSample = (e: { t: number; x: number; y: number }) => e.t >= SAMPLE_TIME_MIN && e.t <= SAMPLE_TIME_MAX && Number.isFinite(e.x) && Number.isFinite(e.y);
 
 /**
  * Cursor log resampled onto a uniform 120 Hz grid, plus a zero-phase smoothed copy
@@ -38,8 +37,13 @@ export function prepareCursor(track: CursorTrack, tauSeconds = 0.18): PreparedCu
   const clicks = track.clicks.filter((c) => c.kind === 'down' && saneSample(c)).sort((a, b) => a.t - b.t);
   if (samples.length === 0) {
     return {
-      start: 0, end: 0, hasSamples: false, clicks,
-      rawAt: () => null, smoothAt: () => null, lastMoveAt: () => null,
+      start: 0,
+      end: 0,
+      hasSamples: false,
+      clicks,
+      rawAt: () => null,
+      smoothAt: () => null,
+      lastMoveAt: () => null,
       lastClickBefore: (t) => lastBefore(clicks, t),
     };
   }
@@ -90,7 +94,10 @@ export function prepareCursor(track: CursorTrack, tauSeconds = 0.18): PreparedCu
   };
 
   return {
-    start, end, hasSamples: true, clicks,
+    start,
+    end,
+    hasSamples: true,
+    clicks,
     rawAt: (t) => sampleGrid(rx, ry, t),
     smoothAt: (t) => sampleGrid(sx, sy, t),
     lastMoveAt: (t) => {
@@ -121,7 +128,11 @@ export function parseCursorLog(text: string): CursorTrack {
   for (const line of text.split('\n')) {
     if (!line) continue;
     let parsed: unknown;
-    try { parsed = JSON.parse(line); } catch { continue; }
+    try {
+      parsed = JSON.parse(line);
+    } catch {
+      continue;
+    }
     if (typeof parsed !== 'object' || parsed === null) continue;
     const o = parsed as Record<string, unknown>;
     const t = Number(o.t);

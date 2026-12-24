@@ -19,4 +19,6 @@ if (problems.length) {
   console.error('License notices are missing or out of date; build stopped.');
   process.exit(1);
 }
-console.log(`License files: dist/licenses (${data.packages.length} packages + Electron ${data.electron.version}, ${data.electron.chromium.entries} Chromium entries)`);
+console.log(
+  `License files: dist/licenses (${data.packages.length} packages + Electron ${data.electron.version}, ${data.electron.chromium.entries} Chromium entries)`,
+);

@@ -16,7 +16,11 @@ describe('system probe problems (Windows facts, macOS rules)', () => {
   });
 
   it('rejects the old VP9 + Opus "MP4" the way AVFoundation does', () => {
-    const p = problemsOf({ duration: 1, video: { codec: 'VP90', decodedFrames: 0, error: 'ReadSample 0xc00d36b4' }, audio: { codec: 'Opus', decodedSeconds: 0 } });
+    const p = problemsOf({
+      duration: 1,
+      video: { codec: 'VP90', decodedFrames: 0, error: 'ReadSample 0xc00d36b4' },
+      audio: { codec: 'Opus', decodedSeconds: 0 },
+    });
     expect(p.some((x) => x.startsWith('video is not H.264'))).toBe(true);
     expect(p.some((x) => x.startsWith('video cannot be decoded'))).toBe(true);
     expect(p.some((x) => x.startsWith('audio is not AAC'))).toBe(true);

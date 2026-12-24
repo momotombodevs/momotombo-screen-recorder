@@ -1,5 +1,23 @@
 import type {
-  AppInfo, BackendInfo, CaptureConfig, CaptureResult, CaptureState, OpenedProject, PermissionInfo, ProjectSummary, RecoveryNotice, SourceInfo, ImportedVideo, PickedFile, ThirdPartyInfo, ExportTarget, EncoderInfo, RecorderPrefs, CliExportJob, CliExportReport, PeaksStamp,
+  AppInfo,
+  BackendInfo,
+  CaptureConfig,
+  CaptureResult,
+  CaptureState,
+  OpenedProject,
+  PermissionInfo,
+  ProjectSummary,
+  RecoveryNotice,
+  SourceInfo,
+  ImportedVideo,
+  PickedFile,
+  ThirdPartyInfo,
+  ExportTarget,
+  EncoderInfo,
+  RecorderPrefs,
+  CliExportJob,
+  CliExportReport,
+  PeaksStamp,
 } from '@momotombo/protocol';
 import type { LangSetting, SettingsInfo } from '../shared/i18n';
 import type { DiskEstimate } from '../shared/recording-budget';
@@ -19,7 +37,10 @@ declare global {
 const bridge = (): Bridge => window.momotombo;
 /** Electron wraps errors from the main process ("Error invoking remote method 'x': Error: …"); keep only the message. */
 const cleanError = (e: unknown): Error => new Error(String((e as Error)?.message ?? e).replace(/^Error invoking remote method '[^']*': (?:\w*Error: )?/, ''));
-const call = <T>(channel: string, payload?: unknown) => (bridge().invoke(channel, payload) as Promise<T>).catch((e: unknown) => { throw cleanError(e); });
+const call = <T>(channel: string, payload?: unknown) =>
+  (bridge().invoke(channel, payload) as Promise<T>).catch((e: unknown) => {
+    throw cleanError(e);
+  });
 
 /** Typed facade over the preload bridge. */
 export const api = {

@@ -114,21 +114,38 @@ describe('CliExports', () => {
   function fakeHost(slowRead = false): typeof host {
     const calls: string[] = [];
     let release = () => {};
-    const gate = slowRead ? new Promise<void>((r) => { release = r; }) : Promise.resolve();
+    const gate = slowRead
+      ? new Promise<void>((r) => {
+          release = r;
+        })
+      : Promise.resolve();
     let n = 0;
     return {
       calls,
-      get release() { return release; },
+      get release() {
+        return release;
+      },
       root,
       projectDirs: async () => [{ id: projectId, dir: projectDir }],
-      readProject: async () => { await gate; return project; },
+      readProject: async () => {
+        await gate;
+        return project;
+      },
       busy: () => ({ capturePhase: 'idle', exportsRunning: 0 }),
-      issueTarget: (path) => { calls.push(`issue ${path}`); return { token: `exp_${++n}`, name: 'a.mp4', folder: '~', chosen: true }; },
-      defaultTarget: async (_id, baseName, ext) => { calls.push(`default ${baseName}.${ext}`); return { token: `exp_${++n}`, name: `${baseName}.${ext}`, folder: '~', chosen: false }; },
+      issueTarget: (path) => {
+        calls.push(`issue ${path}`);
+        return { token: `exp_${++n}`, name: 'a.mp4', folder: '~', chosen: true };
+      },
+      defaultTarget: async (_id, baseName, ext) => {
+        calls.push(`default ${baseName}.${ext}`);
+        return { token: `exp_${++n}`, name: `${baseName}.${ext}`, folder: '~', chosen: false };
+      },
       mediaBase: (id) => `momotombo-media://${id}/`,
       showJob: () => calls.push('show'),
       restoreThrottling: () => calls.push('restore'),
-      cancelExport: async (id) => { calls.push(`cancel ${id}`); },
+      cancelExport: async (id) => {
+        calls.push(`cancel ${id}`);
+      },
       abortInRenderer: (id) => calls.push(`abort ${id}`),
       log: () => {},
       settled: () => calls.push('settled'),
@@ -137,7 +154,15 @@ describe('CliExports', () => {
 
   const statusOf = async (id = requestId) => JSON.parse(await readFile(join(projectDir, 'cache', `export-status-${id}.json`), 'utf8'));
   const report = (fields: Partial<CliExportReport>): CliExportReport => ({
-    requestId, state: 'running', progress: 0.5, phase: 'video', outFile: null, bytes: null, error: null, reason: null, ...fields,
+    requestId,
+    state: 'running',
+    progress: 0.5,
+    phase: 'video',
+    outFile: null,
+    bytes: null,
+    error: null,
+    reason: null,
+    ...fields,
   });
   async function requestFile(fields: Record<string, unknown> = {}, name = 'r.json'): Promise<string> {
     const file = join(base, name);
@@ -266,7 +291,7 @@ describe('CliExports', () => {
     expect(await readdir(join(projectDir, 'cache'))).not.toContain(`export-cancel-${requestId}`);
   });
 
-  it('keeps only the latest few requests\' files in the cache', async () => {
+  it("keeps only the latest few requests' files in the cache", async () => {
     await mkdir(join(projectDir, 'cache'), { recursive: true });
     for (let i = 0; i < 8; i++) await writeFile(join(projectDir, 'cache', `export-status-xr_${String(i).repeat(16)}.json`), '{}');
     await cli.accept(await requestFile());
@@ -281,9 +306,24 @@ describe('CliExports with a request it cannot place', () => {
   it('still says it is idle, so an app started only for it can quit', async () => {
     const calls: string[] = [];
     const cli = new CliExports({
-      root, projectDirs: async () => [], readProject: async () => { throw new Error('no'); }, busy: () => ({ capturePhase: 'idle', exportsRunning: 0 }),
-      issueTarget: () => { throw new Error('no'); }, defaultTarget: async () => { throw new Error('no'); }, mediaBase: () => '',
-      showJob: () => {}, restoreThrottling: () => {}, cancelExport: async () => {}, abortInRenderer: () => {}, log: () => {},
+      root,
+      projectDirs: async () => [],
+      readProject: async () => {
+        throw new Error('no');
+      },
+      busy: () => ({ capturePhase: 'idle', exportsRunning: 0 }),
+      issueTarget: () => {
+        throw new Error('no');
+      },
+      defaultTarget: async () => {
+        throw new Error('no');
+      },
+      mediaBase: () => '',
+      showJob: () => {},
+      restoreThrottling: () => {},
+      cancelExport: async () => {},
+      abortInRenderer: () => {},
+      log: () => {},
       settled: () => calls.push('settled'),
     });
     await cli.accept(join(base, 'missing.json'));

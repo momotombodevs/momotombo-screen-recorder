@@ -25,15 +25,15 @@ Several regions in one video are separated by `;` (`screen.webm:x,y,w,h;x,y,w,h`
 
 ## Scenarios
 
-| Name | What it measures |
-|---|---|
-| `region-60fps-all-sources` | Screen region at 60 fps, camera, microphone, system audio, pause, markers, clicks (6 targets) |
-| `system-audio-without-momotombo` | That with default settings Momotombo Record's own sound does not get into the system audio |
-| `window-30fps` | Single window recording |
-| `long-recording` | 3 minutes: time drift, CPU and memory |
-| `sync-opus` | Window recording (60 fps) + system audio + microphone, no camera, 90 s (`--sync-seconds`): picture-sound sync with Opus audio files. For the microphone measurement the beep must be heard from the speaker |
-| `crash-sigkill` | What is left on disk when the helper is killed during recording (after a marker and a pause), and that the app's recovery code adds the recording to a real project: loss, source alignment, markers, not added again on the second launch |
-| `app-closed` | That when the app closes during recording, the helper finishes the files itself and the recording is added to the project on the next launch |
+| Name                             | What it measures                                                                                                                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `region-60fps-all-sources`       | Screen region at 60 fps, camera, microphone, system audio, pause, markers, clicks (6 targets)                                                                                                                                              |
+| `system-audio-without-momotombo` | That with default settings Momotombo Record's own sound does not get into the system audio                                                                                                                                                 |
+| `window-30fps`                   | Single window recording                                                                                                                                                                                                                    |
+| `long-recording`                 | 3 minutes: time drift, CPU and memory                                                                                                                                                                                                      |
+| `sync-opus`                      | Window recording (60 fps) + system audio + microphone, no camera, 90 s (`--sync-seconds`): picture-sound sync with Opus audio files. For the microphone measurement the beep must be heard from the speaker                                |
+| `crash-sigkill`                  | What is left on disk when the helper is killed during recording (after a marker and a pause), and that the app's recovery code adds the recording to a real project: loss, source alignment, markers, not added again on the second launch |
+| `app-closed`                     | That when the app closes during recording, the helper finishes the files itself and the recording is added to the project on the next launch                                                                                               |
 
 The recovery scenarios record into a project folder in the temporary folder (`recordings/projects/…`) and run exactly the code the app runs on launch (`ProjectStore` + `recoverAbandoned`). The result is under `recovery.checks`. A `recording.json` is also written in the recovered folder; `MOMOTOMBO_REAL_RECORDING_DIR=<that folder> pnpm smoke` opens the recovered recording in the editor and exports it.
 

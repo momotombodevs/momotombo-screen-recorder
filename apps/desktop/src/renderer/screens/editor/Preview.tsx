@@ -1,9 +1,31 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { Compositor } from '@momotombo/compositor';
 import {
-  activeVariant, addCameraMoveAt, cameraFrameFor, cameraSecondLayout, canvasToSource, clampRectTo01, conflictsFor, evaluate,
-  layoutSegments, normalizeRect, privacyRegionAt, setCameraMovePosition, sourceToCanvas, suggestedSecondPosition, timelineToSource,
-  updateCameraLayout, updatePrivacy, updateText, updateVariant, updateZoom, setStyle, type ID, type Rect, type RenderPlan, type Vec2,
+  activeVariant,
+  addCameraMoveAt,
+  cameraFrameFor,
+  cameraSecondLayout,
+  canvasToSource,
+  clampRectTo01,
+  conflictsFor,
+  evaluate,
+  layoutSegments,
+  normalizeRect,
+  privacyRegionAt,
+  setCameraMovePosition,
+  sourceToCanvas,
+  suggestedSecondPosition,
+  timelineToSource,
+  updateCameraLayout,
+  updatePrivacy,
+  updateText,
+  updateVariant,
+  updateZoom,
+  setStyle,
+  type ID,
+  type Rect,
+  type RenderPlan,
+  type Vec2,
 } from '@momotombo/project-model';
 import { secondsToTicks } from '@momotombo/timing';
 import type { Player } from '../../playback/player';
@@ -13,7 +35,12 @@ import { useEditor, type EditorStore } from '../../state/editor-store';
 import { t } from '../../i18n';
 import { probe } from '../../perf-probe';
 
-interface Box { x: number; y: number; w: number; h: number }
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 type Drag =
   | { kind: 'draw'; start: Vec2; current: Vec2 }
@@ -23,7 +50,11 @@ type Drag =
   | { kind: 'possize'; id: string; which: 1 | 2; center: Vec2; dist0: number; size0: number }
   | { kind: 'text'; id: string; origin: Vec2; position: Vec2 };
 
-interface CamShape { rect: Rect; radius: number; cornerExponent: number }
+interface CamShape {
+  rect: Rect;
+  radius: number;
+  cornerExponent: number;
+}
 
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const;
 
@@ -60,7 +91,10 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
       const H = el.clientHeight - pad * 2;
       let w = W;
       let h = W / aspect;
-      if (h > H) { h = H; w = H * aspect; }
+      if (h > H) {
+        h = H;
+        w = H * aspect;
+      }
       setBox({ x: (el.clientWidth - w) / 2, y: (el.clientHeight - h) / 2, w: Math.max(0, w), h: Math.max(0, h) });
     });
     ro.observe(el);
@@ -77,7 +111,10 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     host.appendChild(canvas);
-    const onLost = (e: Event) => { e.preventDefault(); setGlGeneration((g) => g + 1); };
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      setGlGeneration((g) => g + 1);
+    };
     canvas.addEventListener('webglcontextlost', onLost);
     try {
       compRef.current = new Compositor(canvas);
@@ -109,8 +146,10 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
     const camera = m?.camera && m.camera.readyState >= 2 ? m.camera : null;
     try {
       comp.render(plan, {
-        screen, screenSize: screen ? { width: screen.videoWidth, height: screen.videoHeight } : undefined,
-        camera, cameraSize: camera ? { width: camera.videoWidth, height: camera.videoHeight } : undefined,
+        screen,
+        screenSize: screen ? { width: screen.videoWidth, height: screen.videoHeight } : undefined,
+        camera,
+        cameraSize: camera ? { width: camera.videoWidth, height: camera.videoHeight } : undefined,
       });
     } catch (e) {
       setError((e as Error).message);
@@ -120,7 +159,8 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
     const key = JSON.stringify([plan.camera?.rect, plan.screen?.frame, plan.screen?.viewport, plan.sourceTime, texts]);
     if (key !== overlayKey.current) {
       overlayKey.current = key;
-      if (s.tool === 'camera' || s.tool === 'text' || s.tool === 'select' || s.selection?.kind === 'privacy' || s.selection?.kind === 'camera') setOverlayVersion((v) => v + 1);
+      if (s.tool === 'camera' || s.tool === 'text' || s.tool === 'select' || s.selection?.kind === 'privacy' || s.selection?.kind === 'camera')
+        setOverlayVersion((v) => v + 1);
     }
     if (probe.on) probe.record('preview-draw', performance.now() - t0);
   }, [box, player, store, variant.width]);
@@ -129,17 +169,25 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
   const pending = useRef(0);
   const requestRender = useCallback(() => {
     if (pending.current) return;
-    pending.current = requestAnimationFrame(() => { pending.current = 0; render(); });
+    pending.current = requestAnimationFrame(() => {
+      pending.current = 0;
+      render();
+    });
   }, [render]);
 
-  useEffect(() => { requestRender(); }, [project, cursors, box, glGeneration, requestRender]);
+  useEffect(() => {
+    requestRender();
+  }, [project, cursors, box, glGeneration, requestRender]);
   // The playhead redraws the canvas only; the overlay around it is redrawn when its geometry
   // changes (overlayKey in render), not on every frame of playback.
   useEffect(() => {
     let last = store.getState().playhead;
     return store.subscribe(() => {
       const now = store.getState().playhead;
-      if (now !== last) { last = now; requestRender(); }
+      if (now !== last) {
+        last = now;
+        requestRender();
+      }
     });
   }, [store, requestRender]);
   useEffect(() => player.onFrame(requestRender), [player, requestRender]);
@@ -169,8 +217,12 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
   const activePrivacy = selection?.kind === 'privacy' ? project.privacy.find((p) => p.id === selection.id) : undefined;
   const plan = planRef.current;
   const sourceTime = plan?.sourceTime ?? null;
-  const privacyVisible = activePrivacy && sourceTime !== null && activePrivacy.recordingId === plan?.recordingId
-    && sourceTime >= activePrivacy.start && sourceTime < activePrivacy.end;
+  const privacyVisible =
+    activePrivacy &&
+    sourceTime !== null &&
+    activePrivacy.recordingId === plan?.recordingId &&
+    sourceTime >= activePrivacy.start &&
+    sourceTime < activePrivacy.end;
 
   const regionCss = (region: Rect): Box | null => {
     if (!plan) return null;
@@ -194,16 +246,22 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
   // ─── Dynamic camera: the move being edited and its two positions ──────────
   // The selected camera move or, with the camera tool, the one under the playhead.
   const selectedMove = selection?.kind === 'camera' ? project.cameraLayouts.find((c) => c.id === selection.id) : undefined;
-  const coveringMove = plan?.recordingId && sourceTime !== null
-    ? project.cameraLayouts.find((c) => c.recordingId === plan.recordingId && c.start <= sourceTime && sourceTime < c.end)
-    : undefined;
-  const activeMove = tool === 'camera' ? selectedMove ?? coveringMove : tool === 'select' ? selectedMove : undefined;
+  const coveringMove =
+    plan?.recordingId && sourceTime !== null
+      ? project.cameraLayouts.find((c) => c.recordingId === plan.recordingId && c.start <= sourceTime && sourceTime < c.end)
+      : undefined;
+  const activeMove = tool === 'camera' ? (selectedMove ?? coveringMove) : tool === 'select' ? selectedMove : undefined;
   const moveFrames = (() => {
     if (!activeMove || !plan || !activeMove.layout.visible) return null;
     const size = { width: plan.width, height: plan.height };
     const second = cameraSecondLayout(activeMove);
     const one = cameraFrameFor(project, activeMove.recordingId, activeMove.layout, size);
-    const two = cameraFrameFor(project, activeMove.recordingId, second ?? { ...activeMove.layout, position: suggestedSecondPosition(activeMove.layout.position) }, size);
+    const two = cameraFrameFor(
+      project,
+      activeMove.recordingId,
+      second ?? { ...activeMove.layout, position: suggestedSecondPosition(activeMove.layout.position) },
+      size,
+    );
     return one && two ? { id: activeMove.id, one, two, picked: !!second, p1: activeMove.layout.position, p2: activeMove.second?.position } : null;
   })();
 
@@ -221,7 +279,14 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
     const center = camCenterCss(f.rect);
     if (which === 2 && !moveFrames.picked) setPos(moveFrames.id, 2, { position: canvasPos(center) });
     const p = { x: e.clientX - r.left, y: e.clientY - r.top };
-    setDrag({ kind: 'possize', id: moveFrames.id, which, center, dist0: Math.max(4, Math.hypot(p.x - center.x, p.y - center.y)), size0: f.rect.h / plan.height });
+    setDrag({
+      kind: 'possize',
+      id: moveFrames.id,
+      which,
+      center,
+      dist0: Math.max(4, Math.hypot(p.x - center.x, p.y - center.y)),
+      size0: f.rect.h / plan.height,
+    });
   };
 
   const onPointerDown = (e: RPointerEvent) => {
@@ -256,7 +321,10 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
         const cam = plan.camera;
         const c = cam && inside(cam.rect, rp) ? camCenterCss(cam.rect) : p;
         const r = addCameraMoveAt(s.project, s.playhead, { position: canvasPos(c) });
-        if (!r) { store.notify(t("Aquí no hay espacio para un nuevo movimiento de cámara.")); return; }
+        if (!r) {
+          store.notify(t('Aquí no hay espacio para un nuevo movimiento de cámara.'));
+          return;
+        }
         store.apply(() => r.project);
         store.select({ kind: 'camera', id: r.id });
         setDrag({ kind: 'pos', id: r.id, which: 2, offset: { x: c.x - p.x, y: c.y - p.y } });
@@ -284,7 +352,9 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
       const pos = timelineToSource(s.project, s.playhead, layoutSegments(s.project));
       if (!src || !pos) return;
       const center = { x: Math.min(1, Math.max(0, src.x)), y: Math.min(1, Math.max(0, src.y)) };
-      const here = s.project.zooms.find((z) => z.origin === 'manual' && z.recordingId === pos.recordingId && z.start <= pos.sourceTime && pos.sourceTime < z.end);
+      const here = s.project.zooms.find(
+        (z) => z.origin === 'manual' && z.recordingId === pos.recordingId && z.start <= pos.sourceTime && pos.sourceTime < z.end,
+      );
       if (here) {
         store.apply((pr) => updateZoom(pr, here.id, { center, mode: 'region' }));
         store.select({ kind: 'zoom', id: here.id });
@@ -292,10 +362,20 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
       }
       const d = s.project.style.zoomDefaults;
       const end = Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3));
-      if (end - pos.sourceTime < secondsToTicks(0.2)) { store.notify(t("Aquí no hay espacio para un nuevo zoom.")); return; }
+      if (end - pos.sourceTime < secondsToTicks(0.2)) {
+        store.notify(t('Aquí no hay espacio para un nuevo zoom.'));
+        return;
+      }
       place(store, 'zooms', {
-        recordingId: pos.recordingId, start: pos.sourceTime, end, origin: 'manual', mode: 'region',
-        center, scale: d.scale, enter: d.enter, exit: d.exit,
+        recordingId: pos.recordingId,
+        start: pos.sourceTime,
+        end,
+        origin: 'manual',
+        mode: 'region',
+        center,
+        scale: d.scale,
+        enter: d.enter,
+        exit: d.exit,
       });
       return;
     }
@@ -307,9 +387,11 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
       const activeItem = sel && plan.sourceTime !== null && plan.sourceTime >= sel.start && plan.sourceTime < sel.end ? sel : undefined;
       const v = activeVariant(s.project);
       setDrag({
-        kind: 'camera', origin: p,
+        kind: 'camera',
+        origin: p,
         position: { x: (cam.rect.x + cam.rect.w / 2) / plan.width, y: (cam.rect.y + cam.rect.h / 2) / plan.height },
-        target: activeItem ? 'item' : v.cameraOverride ? 'variant' : 'style', itemId: activeItem?.id,
+        target: activeItem ? 'item' : v.cameraOverride ? 'variant' : 'style',
+        itemId: activeItem?.id,
       });
     }
   };
@@ -344,7 +426,8 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
       const dy = (p.y - drag.origin.y) / box.h;
       const position = { x: Math.min(1, Math.max(0, drag.position.x + dx)), y: Math.min(1, Math.max(0, drag.position.y + dy)) };
       if (drag.target === 'item' && drag.itemId) store.apply((pr) => updateCameraLayout(pr, drag.itemId!, { layout: { position } }), { coalesce: 'cam-drag' });
-      else if (drag.target === 'variant') store.apply((pr) => updateVariant(pr, pr.activeVariantId, { cameraOverride: { position } }), { coalesce: 'cam-drag' });
+      else if (drag.target === 'variant')
+        store.apply((pr) => updateVariant(pr, pr.activeVariantId, { cameraOverride: { position } }), { coalesce: 'cam-drag' });
       else store.apply((pr) => setStyle(pr, { camera: { position } }), { coalesce: 'cam-drag' });
       return;
     }
@@ -356,19 +439,29 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
       const dy = b.y - a.y;
       const r = { ...drag.region };
       const m = drag.mode;
-      if (m === 'move') { r.x += dx; r.y += dy; }
-      if (m.includes('w')) { r.x += dx; r.w -= dx; }
+      if (m === 'move') {
+        r.x += dx;
+        r.y += dy;
+      }
+      if (m.includes('w')) {
+        r.x += dx;
+        r.w -= dx;
+      }
       if (m.includes('e')) r.w += dx;
-      if (m.includes('n')) { r.y += dy; r.h -= dy; }
+      if (m.includes('n')) {
+        r.y += dy;
+        r.h -= dy;
+      }
       if (m.includes('s')) r.h += dy;
       const region = clampRectTo01(normalizeRect(r));
       const item = s.project.privacy.find((x) => x.id === drag.id);
       if (!item || plan?.sourceTime == null) return;
       const t = plan.sourceTime;
       // Do not let the area slide onto another area that is hidden at the same time.
-      const candidate = item.keyframes.length > 0
-        ? { ...item, keyframes: [...item.keyframes.filter((k) => Math.abs(k.t - t) > secondsToTicks(1 / 60)), { t, region }] }
-        : { ...item, region };
+      const candidate =
+        item.keyframes.length > 0
+          ? { ...item, keyframes: [...item.keyframes.filter((k) => Math.abs(k.t - t) > secondsToTicks(1 / 60)), { t, region }] }
+          : { ...item, region };
       if (conflictsFor(s.project, 'privacy', candidate).length > 0) return;
       if (item.keyframes.length > 0) {
         // Edit the keyframe at this time (or add one) so moving content can be followed.
@@ -393,8 +486,15 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
         const region = clampRectTo01(normalizeRect({ x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }));
         const end = Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3));
         place(store, 'privacy', {
-          recordingId: pos.recordingId, start: pos.sourceTime, end, origin: 'manual', region, keyframes: [],
-          effect: { kind: 'frosted' }, cornerRadius: 0.12, padFrames: 2,
+          recordingId: pos.recordingId,
+          start: pos.sourceTime,
+          end,
+          origin: 'manual',
+          region,
+          keyframes: [],
+          effect: { kind: 'frosted' },
+          cornerRadius: 0.12,
+          padFrames: 2,
         });
       }
     }
@@ -408,7 +508,13 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
     const overlay = (e.currentTarget as HTMLElement).closest('.preview-overlay') as HTMLElement;
     overlay.setPointerCapture(e.pointerId);
     const r = overlay.getBoundingClientRect();
-    setDrag({ kind: 'privacy', id: activePrivacy.id, mode, origin: { x: e.clientX - r.left, y: e.clientY - r.top }, region: privacyRegionAt(activePrivacy, plan.sourceTime) });
+    setDrag({
+      kind: 'privacy',
+      id: activePrivacy.id,
+      mode,
+      origin: { x: e.clientX - r.left, y: e.clientY - r.top },
+      region: privacyRegionAt(activePrivacy, plan.sourceTime),
+    });
   };
 
   const startTextDrag = (e: RPointerEvent, id: string) => {
@@ -422,18 +528,29 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
     const r = overlay.getBoundingClientRect();
     setDrag({ kind: 'text', id, origin: { x: e.clientX - r.left, y: e.clientY - r.top }, position: item.position });
   };
-  const textBoxes = tool === 'select' || tool === 'text'
-    ? [...textBoxesRef.current].map(([id, r]) => {
-      const a = toCss({ x: r.x, y: r.y });
-      const b = toCss({ x: r.x + r.w, y: r.y + r.h });
-      const text = project.texts.find((x) => x.id === id)?.text.replace(/\s+/g, ' ').trim() ?? '';
-      return { id, label: text.length > 60 ? `${text.slice(0, 59)}…` : text, left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y };
-    })
-    : [];
+  const textBoxes =
+    tool === 'select' || tool === 'text'
+      ? [...textBoxesRef.current].map(([id, r]) => {
+          const a = toCss({ x: r.x, y: r.y });
+          const b = toCss({ x: r.x + r.w, y: r.y + r.h });
+          const text =
+            project.texts
+              .find((x) => x.id === id)
+              ?.text.replace(/\s+/g, ' ')
+              .trim() ?? '';
+          return { id, label: text.length > 60 ? `${text.slice(0, 59)}…` : text, left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y };
+        })
+      : [];
 
-  const drawBox = drag?.kind === 'draw'
-    ? { x: Math.min(drag.start.x, drag.current.x), y: Math.min(drag.start.y, drag.current.y), w: Math.abs(drag.current.x - drag.start.x), h: Math.abs(drag.current.y - drag.start.y) }
-    : null;
+  const drawBox =
+    drag?.kind === 'draw'
+      ? {
+          x: Math.min(drag.start.x, drag.current.x),
+          y: Math.min(drag.start.y, drag.current.y),
+          w: Math.abs(drag.current.x - drag.start.x),
+          h: Math.abs(drag.current.y - drag.start.y),
+        }
+      : null;
   const selBox = privacyVisible && activePrivacy && sourceTime !== null ? regionCss(privacyRegionAt(activePrivacy, sourceTime)) : null;
   const empty = project.sequence.segments.length === 0;
 
@@ -448,67 +565,106 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          {tool === 'camera' && !moveFrames && plan?.camera && (() => {
-            const a = toCss({ x: plan.camera.rect.x, y: plan.camera.rect.y });
-            const b = toCss({ x: plan.camera.rect.x + plan.camera.rect.w, y: plan.camera.rect.y + plan.camera.rect.h });
-            return <div className="camera-box" style={{ left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y, borderRadius: camRadius(plan.camera) }} />;
-          })()}
-          {moveFrames && (() => {
-            const css = (r: Rect) => { const a = toCss({ x: r.x, y: r.y }); const b = toCss({ x: r.x + r.w, y: r.y + r.h }); return { left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y }; };
-            const one = css(moveFrames.one.rect);
-            const two = css(moveFrames.two.rect);
-            // Arrow from the edge of 1 to the edge of 2.
-            const c1 = { x: one.left + one.width / 2, y: one.top + one.height / 2 };
-            const c2 = { x: two.left + two.width / 2, y: two.top + two.height / 2 };
-            const len = Math.hypot(c2.x - c1.x, c2.y - c1.y);
-            const r1 = Math.min(one.width, one.height) / 2 + 4;
-            const r2 = Math.min(two.width, two.height) / 2 + 10;
-            const ux = (c2.x - c1.x) / (len || 1);
-            const uy = (c2.y - c1.y) / (len || 1);
-            const tagBelow = (top: number) => (top < 34 ? ' is-below' : '');
-            return (
-              <>
-                {len > r1 + r2 + 12 && (
-                  <svg className="cam-path" width={box.w} height={box.h} aria-hidden="true">
-                    <defs><marker id="cam-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" /></marker></defs>
-                    <line x1={c1.x + ux * r1} y1={c1.y + uy * r1} x2={c2.x - ux * r2} y2={c2.y - uy * r2} markerEnd="url(#cam-arrow)" />
-                  </svg>
-                )}
-                <div className="cam-frame is-one" style={{ ...one, borderRadius: camRadius(moveFrames.one) }}>
-                  <span className={`cam-frame-tag${tagBelow(one.top)}`}><b>1</b>{placeName(moveFrames.p1)}</span>
-                  <span className="camera-handle" title={t("Cambiar tamaño")} onPointerDown={(e) => startPosResize(e, 1)} />
-                </div>
-                <div className={`cam-frame is-two${moveFrames.picked ? '' : ' is-empty'}`} style={{ ...two, borderRadius: camRadius(moveFrames.two) }}>
-                  {moveFrames.picked && moveFrames.p2
-                    ? <span className={`cam-frame-tag${tagBelow(two.top)}`}><b>2</b>{placeName(moveFrames.p2)}</span>
-                    : <span className="cam-slot-text"><b>2</b><span>{t("Elige la posición 2")}</span></span>}
-                  <span className="camera-handle" title={t("Cambiar tamaño")} onPointerDown={(e) => startPosResize(e, 2)} />
-                </div>
-              </>
-            );
-          })()}
+          {tool === 'camera' &&
+            !moveFrames &&
+            plan?.camera &&
+            (() => {
+              const a = toCss({ x: plan.camera.rect.x, y: plan.camera.rect.y });
+              const b = toCss({ x: plan.camera.rect.x + plan.camera.rect.w, y: plan.camera.rect.y + plan.camera.rect.h });
+              return <div className="camera-box" style={{ left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y, borderRadius: camRadius(plan.camera) }} />;
+            })()}
+          {moveFrames &&
+            (() => {
+              const css = (r: Rect) => {
+                const a = toCss({ x: r.x, y: r.y });
+                const b = toCss({ x: r.x + r.w, y: r.y + r.h });
+                return { left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y };
+              };
+              const one = css(moveFrames.one.rect);
+              const two = css(moveFrames.two.rect);
+              // Arrow from the edge of 1 to the edge of 2.
+              const c1 = { x: one.left + one.width / 2, y: one.top + one.height / 2 };
+              const c2 = { x: two.left + two.width / 2, y: two.top + two.height / 2 };
+              const len = Math.hypot(c2.x - c1.x, c2.y - c1.y);
+              const r1 = Math.min(one.width, one.height) / 2 + 4;
+              const r2 = Math.min(two.width, two.height) / 2 + 10;
+              const ux = (c2.x - c1.x) / (len || 1);
+              const uy = (c2.y - c1.y) / (len || 1);
+              const tagBelow = (top: number) => (top < 34 ? ' is-below' : '');
+              return (
+                <>
+                  {len > r1 + r2 + 12 && (
+                    <svg className="cam-path" width={box.w} height={box.h} aria-hidden="true">
+                      <defs>
+                        <marker id="cam-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                          <path d="M0,0 L10,5 L0,10 z" />
+                        </marker>
+                      </defs>
+                      <line x1={c1.x + ux * r1} y1={c1.y + uy * r1} x2={c2.x - ux * r2} y2={c2.y - uy * r2} markerEnd="url(#cam-arrow)" />
+                    </svg>
+                  )}
+                  <div className="cam-frame is-one" style={{ ...one, borderRadius: camRadius(moveFrames.one) }}>
+                    <span className={`cam-frame-tag${tagBelow(one.top)}`}>
+                      <b>1</b>
+                      {placeName(moveFrames.p1)}
+                    </span>
+                    <span className="camera-handle" title={t('Cambiar tamaño')} onPointerDown={(e) => startPosResize(e, 1)} />
+                  </div>
+                  <div className={`cam-frame is-two${moveFrames.picked ? '' : ' is-empty'}`} style={{ ...two, borderRadius: camRadius(moveFrames.two) }}>
+                    {moveFrames.picked && moveFrames.p2 ? (
+                      <span className={`cam-frame-tag${tagBelow(two.top)}`}>
+                        <b>2</b>
+                        {placeName(moveFrames.p2)}
+                      </span>
+                    ) : (
+                      <span className="cam-slot-text">
+                        <b>2</b>
+                        <span>{t('Elige la posición 2')}</span>
+                      </span>
+                    )}
+                    <span className="camera-handle" title={t('Cambiar tamaño')} onPointerDown={(e) => startPosResize(e, 2)} />
+                  </div>
+                </>
+              );
+            })()}
           {drawBox && <div className="draw-box" style={{ left: drawBox.x, top: drawBox.y, width: drawBox.w, height: drawBox.h }} />}
           {textBoxes.map((b) => (
-            <div key={b.id} className={`text-box${selection?.kind === 'text' && selection.id === b.id ? ' is-selected' : ''}`}
+            <div
+              key={b.id}
+              className={`text-box${selection?.kind === 'text' && selection.id === b.id ? ' is-selected' : ''}`}
               style={{ left: b.left, top: b.top, width: b.width, height: b.height }}
-              role="button" tabIndex={0} aria-label={t("Texto: {text}", { text: b.label })} title={t("Arrastra para mover el texto")}
+              role="button"
+              tabIndex={0}
+              aria-label={t('Texto: {text}', { text: b.label })}
+              title={t('Arrastra para mover el texto')}
               onKeyDown={(e) => {
                 if (e.key !== 'Enter' && e.key !== ' ') return;
                 e.preventDefault();
                 e.stopPropagation();
                 store.select({ kind: 'text', id: b.id });
               }}
-              onPointerDown={(e) => startTextDrag(e, b.id)} />
+              onPointerDown={(e) => startTextDrag(e, b.id)}
+            />
           ))}
           {selBox && (
-            <div className="privacy-box" style={{ left: selBox.x, top: selBox.y, width: selBox.w, height: selBox.h }} onPointerDown={(e) => startPrivacyDrag(e, 'move')}>
-              {HANDLES.map((h) => <span key={h} className={`handle h-${h}`} onPointerDown={(e) => startPrivacyDrag(e, h)} />)}
+            <div
+              className="privacy-box"
+              style={{ left: selBox.x, top: selBox.y, width: selBox.w, height: selBox.h }}
+              onPointerDown={(e) => startPrivacyDrag(e, 'move')}
+            >
+              {HANDLES.map((h) => (
+                <span key={h} className={`handle h-${h}`} onPointerDown={(e) => startPrivacyDrag(e, h)} />
+              ))}
             </div>
           )}
         </div>
       </div>
-      {empty && <div className="preview-note">{t("Este proyecto aún no tiene grabaciones.")}</div>}
-      {error && <div className="preview-note is-error">{t("Error de la vista previa:")} {error}</div>}
+      {empty && <div className="preview-note">{t('Este proyecto aún no tiene grabaciones.')}</div>}
+      {error && (
+        <div className="preview-note is-error">
+          {t('Error de la vista previa:')} {error}
+        </div>
+      )}
     </div>
   );
 }

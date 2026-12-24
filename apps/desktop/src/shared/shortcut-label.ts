@@ -30,7 +30,10 @@ export function shortcutLabel(combo: string, platform: string): string {
     else key = p.length === 1 ? p.toUpperCase() : p;
   }
   // On other systems ctrl and mod are the same key: write it once.
-  if (!isMac(platform) && mods.has('mod')) { mods.delete('mod'); mods.add('ctrl'); }
+  if (!isMac(platform) && mods.has('mod')) {
+    mods.delete('mod');
+    mods.add('ctrl');
+  }
   const names = ORDER.filter((m) => mods.has(m)).map((m) => (isMac(platform) ? MAC : OTHER)[m]);
   if (isMac(platform)) return names.join('') + key;
   return [...names, ...(key ? [key] : [])].join('+');

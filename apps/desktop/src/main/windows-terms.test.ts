@@ -7,11 +7,29 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('electron', () => ({ app: {}, dialog: {}, shell: {} }));
 vi.mock('./settings', () => ({ tm: (s: string) => s }));
 
-const { DLL_NAME, DLL_PENDING, TERMS_ID, TERMS_VERSION, activateDll, dllFiles, microsoftDllPresent, recordAcceptance, startupAction, termsAccepted, termsNeeded } = await import('./windows-terms');
+const {
+  DLL_NAME,
+  DLL_PENDING,
+  TERMS_ID,
+  TERMS_VERSION,
+  activateDll,
+  dllFiles,
+  microsoftDllPresent,
+  recordAcceptance,
+  startupAction,
+  termsAccepted,
+  termsNeeded,
+} = await import('./windows-terms');
 
 const dirs: string[] = [];
-const temp = () => { const d = mkdtempSync(join(tmpdir(), 'momotombo-terms-')); dirs.push(d); return d; };
-afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+const temp = () => {
+  const d = mkdtempSync(join(tmpdir(), 'momotombo-terms-'));
+  dirs.push(d);
+  return d;
+};
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
 
 describe('Windows Microsoft terms', () => {
   it('asks only on Windows, only while the DLL ships, only until accepted', () => {
@@ -76,7 +94,8 @@ describe('Windows Microsoft terms', () => {
     // Windows ignores a folder's mode bits; there the same situation is a deny entry in the folder's
     // access list (icacls, part of Windows): nobody may add a file to it, so the rename fails.
     const win = process.platform === 'win32';
-    const icacls = (...args: string[]) => execFileSync(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'icacls.exe'), [d, ...args], { stdio: 'ignore' });
+    const icacls = (...args: string[]) =>
+      execFileSync(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'icacls.exe'), [d, ...args], { stdio: 'ignore' });
     if (win) icacls('/deny', '*S-1-1-0:(AD,WD)');
     else chmodSync(d, 0o555);
     try {

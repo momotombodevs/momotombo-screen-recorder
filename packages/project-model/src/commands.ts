@@ -1,9 +1,7 @@
 import { frameDuration, type Ticks } from '@momotombo/timing';
 import { TEXT_PRESETS, newId, type TextPresetId } from './factory';
 import { layoutSegments, timelineToSource } from './mapping';
-import type {
-  AudioMix, CameraLayoutItem, ID, MagnifierItem, PrivacyItem, Project, SourceKind, Style, TextItem, Variant, ZoomItem,
-} from './types';
+import type { AudioMix, CameraLayoutItem, ID, MagnifierItem, PrivacyItem, Project, SourceKind, Style, TextItem, Variant, ZoomItem } from './types';
 
 /**
  * Pure document commands. Each returns a new Project (structural sharing) and never
@@ -158,8 +156,9 @@ const OPTIONAL_TEXT_LOOK = ['background', 'stroke', 'shadow'] as const;
 type OptionalTextLook = (typeof OPTIONAL_TEXT_LOOK)[number];
 
 /** `null` removes background, stroke or shadow; a partial one is merged onto the current one. */
-export type TextLookPatch = Omit<DeepPartial<TextItem>, OptionalTextLook | 'id' | 'type' | 'recordingId' | 'start' | 'end' | 'origin'>
-  & { [K in OptionalTextLook]?: Partial<NonNullable<TextItem[K]>> | null };
+export type TextLookPatch = Omit<DeepPartial<TextItem>, OptionalTextLook | 'id' | 'type' | 'recordingId' | 'start' | 'end' | 'origin'> & {
+  [K in OptionalTextLook]?: Partial<NonNullable<TextItem[K]>> | null;
+};
 
 export function updateTextLook(p: Project, id: ID, patch: TextLookPatch): Project {
   const { background, stroke, shadow, ...rest } = patch;

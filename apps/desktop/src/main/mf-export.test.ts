@@ -8,16 +8,23 @@ vi.mock('./settings', () => ({ tm: (s: string, p?: Record<string, string>) => (p
 const { MfExports, packetHeader, PACKET_END, PACKET_VIDEO } = await import('./mf-export');
 
 const FAKE = resolve(import.meta.dirname, '__fixtures__', 'fake-mf-helper.mjs');
-const fake = (mode = 'ok') => () => {
-  process.env.FAKE_MF = mode;
-  return { command: process.execPath, args: [FAKE] };
-};
+const fake =
+  (mode = 'ok') =>
+  () => {
+    process.env.FAKE_MF = mode;
+    return { command: process.execPath, args: [FAKE] };
+  };
 const OPTS = { width: 4, height: 2, fps: 30, bitrate: 1e6, audio: true };
-const frame = (v: number) => new Uint8Array(4 * 2 * 3 / 2).fill(v);
+const frame = (v: number) => new Uint8Array((4 * 2 * 3) / 2).fill(v);
 
 let dir: string;
-beforeEach(async () => { dir = await mkdtemp(join(tmpdir(), 'momotombo-mf-')); });
-afterEach(async () => { delete process.env.FAKE_MF; await rm(dir, { recursive: true, force: true }); });
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'momotombo-mf-'));
+});
+afterEach(async () => {
+  delete process.env.FAKE_MF;
+  await rm(dir, { recursive: true, force: true });
+});
 
 describe('Media Foundation export bridge', () => {
   it('writes the packet header the helper reads (little endian, 100 ns units)', () => {
@@ -38,7 +45,7 @@ describe('Media Foundation export bridge', () => {
     await mf.write(exportId, 'audio', 0, 213_333, new Uint8Array([9, 9, 9, 9]));
     expect((await readdir(dir)).every((f) => f.endsWith('.momotombo-part.mp4'))).toBe(true);
     expect(await mf.end(exportId, false)).toEqual({ path: target, bytes: 16 });
-    expect([...await readFile(target)]).toEqual([...frame(1), 9, 9, 9, 9]);
+    expect([...(await readFile(target))]).toEqual([...frame(1), 9, 9, 9, 9]);
     expect(await readdir(dir)).toEqual(['Demo.mp4']);
     expect(mf.pending).toBe(0);
   });
@@ -86,7 +93,10 @@ describe('Media Foundation export bridge', () => {
     let error: Error | null = null;
     for (let i = 0; i < 50 && !error; i++) {
       await new Promise((r) => setTimeout(r, 20));
-      error = await mf.write(exportId, 'video', i, 1, frame(4)).then(() => null, (e: Error) => e);
+      error = await mf.write(exportId, 'video', i, 1, frame(4)).then(
+        () => null,
+        (e: Error) => e,
+      );
     }
     expect(error?.message).toContain('video-write 0x8007000e');
     await expect(mf.end(exportId, false)).rejects.toThrow('video-write');
@@ -108,7 +118,10 @@ describe('Media Foundation export bridge', () => {
     const missing = new MfExports(() => ({ command: join(dir, 'missing.exe'), args: [] }));
     expect(await missing.probe()).toEqual({ available: false, reason: 'no-helper' });
     let calls = 0;
-    const counted = new MfExports(() => { calls++; return fake()(); });
+    const counted = new MfExports(() => {
+      calls++;
+      return fake()();
+    });
     await counted.probe();
     await counted.probe();
     expect(calls).toBe(1);

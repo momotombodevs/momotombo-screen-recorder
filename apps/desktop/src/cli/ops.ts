@@ -1,13 +1,76 @@
 import {
-  BACKGROUND_PRESETS, activeVariant, addCameraMoveAt, applyZoomSuggestions, clearAutoZooms, conflictsFor, createProject,
-  deepMerge, defaultPrivacyLook, defaultStyle, defaultVariants, itemTimelineRanges, laneRange, layoutSegments, moveSegment,
-  newCameraMoveLayout, pictureAspect, placeItem, privacyBounds, presetTransition, removeCameraLayout, removeMagnifier, removePrivacy,
-  removeSegment, removeTimelineRange, removeZoom, renameProject, resolveCamera, sequenceDuration, setActiveVariant, setAudio,
-  setCameraMovePosition, setStyle, setZoomSensitivity, sourceToTimeline, splitAt, trimSegment, updateCameraLayout,
-  updateMagnifier, updatePrivacy, updateTextLook, updateVariant, updateZoom, removeText,
-  ProjectFormatError, TEXT_ALIGNS, TEXT_ANCHORS, validateProject, TEXT_ANIMATION_KINDS, TEXT_LIMITS, TEXT_PRESETS, TEXT_PRESET_IDS, TEXT_WEIGHTS,
-  type AudioMix, type Background, type FormatRule, type CameraLayout, type CameraShape, type CursorTrack, type DeepPartial, type ItemBase, type PlaceResult,
-  type Project, type Rect, type Style, type TextAnimation, type TextItem, type TextLookPatch, type TrackItem, type TrackKey, type Variant, type Vec2,
+  BACKGROUND_PRESETS,
+  activeVariant,
+  addCameraMoveAt,
+  applyZoomSuggestions,
+  clearAutoZooms,
+  conflictsFor,
+  createProject,
+  deepMerge,
+  defaultPrivacyLook,
+  defaultStyle,
+  defaultVariants,
+  itemTimelineRanges,
+  laneRange,
+  layoutSegments,
+  moveSegment,
+  newCameraMoveLayout,
+  pictureAspect,
+  placeItem,
+  privacyBounds,
+  presetTransition,
+  removeCameraLayout,
+  removeMagnifier,
+  removePrivacy,
+  removeSegment,
+  removeTimelineRange,
+  removeZoom,
+  renameProject,
+  resolveCamera,
+  sequenceDuration,
+  setActiveVariant,
+  setAudio,
+  setCameraMovePosition,
+  setStyle,
+  setZoomSensitivity,
+  sourceToTimeline,
+  splitAt,
+  trimSegment,
+  updateCameraLayout,
+  updateMagnifier,
+  updatePrivacy,
+  updateTextLook,
+  updateVariant,
+  updateZoom,
+  removeText,
+  ProjectFormatError,
+  TEXT_ALIGNS,
+  TEXT_ANCHORS,
+  validateProject,
+  TEXT_ANIMATION_KINDS,
+  TEXT_LIMITS,
+  TEXT_PRESETS,
+  TEXT_PRESET_IDS,
+  TEXT_WEIGHTS,
+  type AudioMix,
+  type Background,
+  type FormatRule,
+  type CameraLayout,
+  type CameraShape,
+  type CursorTrack,
+  type DeepPartial,
+  type ItemBase,
+  type PlaceResult,
+  type Project,
+  type Rect,
+  type Style,
+  type TextAnimation,
+  type TextItem,
+  type TextLookPatch,
+  type TrackItem,
+  type TrackKey,
+  type Variant,
+  type Vec2,
 } from '@momotombo/project-model';
 import { secondsToTicks, ticksToSeconds, type Ticks } from '@momotombo/timing';
 import { ENGINE_VERSION, suggestZooms, whyNoSuggestions } from '@momotombo/zoom-engine';
@@ -38,15 +101,25 @@ const TextAnim = z.strictObject({ kind: z.enum(TEXT_ANIMATION_KINDS), duration: 
 const TextBackground = z.strictObject({ color: Hex, opacity: Unit, padding: between(TL.padding), radius: between(TL.radius) });
 const TextStroke = z.strictObject({ color: Hex, width: between(TL.stroke) });
 const TextShadow = z.strictObject({ color: Hex, opacity: Unit, blur: between(TL.blur), offsetY: between(TL.offsetY) });
-const TextBody = z.string().max(TL.length).refine((s) => s.trim() !== '', 'must not be empty');
+const TextBody = z
+  .string()
+  .max(TL.length)
+  .refine((s) => s.trim() !== '', 'must not be empty');
 const TextWeight = z.number().refine((w) => (TEXT_WEIGHTS as readonly number[]).includes(w), `must be ${TEXT_WEIGHTS.join(' | ')}`);
 const TEXT_LOOK = {
-  position: Point, anchor: z.enum(TEXT_ANCHORS), align: z.enum(TEXT_ALIGNS), fontSize: between(TL.fontSize), fontWeight: TextWeight,
-  color: Hex, maxWidth: between(TL.maxWidth),
+  position: Point,
+  anchor: z.enum(TEXT_ANCHORS),
+  align: z.enum(TEXT_ALIGNS),
+  fontSize: between(TL.fontSize),
+  fontWeight: TextWeight,
+  color: Hex,
+  maxWidth: between(TL.maxWidth),
 };
 const TextPatch = z.strictObject({
   text: TextBody.optional(),
-  ...Object.fromEntries(Object.entries(TEXT_LOOK).map(([k, v]) => [k, v.optional()])) as { [K in keyof typeof TEXT_LOOK]: z.ZodOptional<(typeof TEXT_LOOK)[K]> },
+  ...(Object.fromEntries(Object.entries(TEXT_LOOK).map(([k, v]) => [k, v.optional()])) as {
+    [K in keyof typeof TEXT_LOOK]: z.ZodOptional<(typeof TEXT_LOOK)[K]>;
+  }),
   position: Point.partial().optional(),
   background: TextBackground.partial().nullable().optional(),
   stroke: TextStroke.partial().nullable().optional(),
@@ -56,7 +129,12 @@ const TextPatch = z.strictObject({
 });
 
 const CORNERS = {
-  'top-left': [-1, -1], 'top-right': [1, -1], 'bottom-left': [-1, 1], 'bottom-right': [1, 1], left: [-1, 0], right: [1, 0],
+  'top-left': [-1, -1],
+  'top-right': [1, -1],
+  'bottom-left': [-1, 1],
+  'bottom-right': [1, 1],
+  left: [-1, 0],
+  right: [1, 0],
 } as const;
 type Corner = keyof typeof CORNERS;
 const CAMERA_MARGIN = 0.04;
@@ -68,19 +146,32 @@ export const Op = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('moveSegment'), id: Id, toIndex: z.number().int().min(0) }),
   z.strictObject({ op: z.literal('trimSegment'), id: Id, start: Seconds.optional(), end: Seconds.optional() }),
   z.strictObject({
-    op: z.literal('addZoom'), ...range,
-    scale: z.number().optional(), center: Point.optional(), mode: z.enum(['region', 'follow']).optional(),
+    op: z.literal('addZoom'),
+    ...range,
+    scale: z.number().optional(),
+    center: Point.optional(),
+    mode: z.enum(['region', 'follow']).optional(),
   }),
   z.strictObject({
-    op: z.literal('addPrivacy'), ...range,
-    region: z.strictObject({ x: Unit, y: Unit, w: Unit, h: Unit }), effect: PrivacyEffect.optional(),
+    op: z.literal('addPrivacy'),
+    ...range,
+    region: z.strictObject({ x: Unit, y: Unit, w: Unit, h: Unit }),
+    effect: PrivacyEffect.optional(),
   }),
   z.strictObject({ op: z.literal('addMagnifier'), ...range, size: z.number().optional(), zoom: z.number().optional() }),
   z.strictObject({
-    op: z.literal('addText'), ...range, text: TextBody, preset: z.enum(TEXT_PRESET_IDS).optional(),
-    ...Object.fromEntries(Object.entries(TEXT_LOOK).map(([k, v]) => [k, v.optional()])) as { [K in keyof typeof TEXT_LOOK]: z.ZodOptional<(typeof TEXT_LOOK)[K]> },
-    background: TextBackground.nullable().optional(), stroke: TextStroke.nullable().optional(), shadow: TextShadow.nullable().optional(),
-    enter: TextAnim.optional(), exit: TextAnim.optional(),
+    op: z.literal('addText'),
+    ...range,
+    text: TextBody,
+    preset: z.enum(TEXT_PRESET_IDS).optional(),
+    ...(Object.fromEntries(Object.entries(TEXT_LOOK).map(([k, v]) => [k, v.optional()])) as {
+      [K in keyof typeof TEXT_LOOK]: z.ZodOptional<(typeof TEXT_LOOK)[K]>;
+    }),
+    background: TextBackground.nullable().optional(),
+    stroke: TextStroke.nullable().optional(),
+    shadow: TextShadow.nullable().optional(),
+    enter: TextAnim.optional(),
+    exit: TextAnim.optional(),
   }),
   z.strictObject({ op: z.literal('addCameraLayout'), ...range, layout: Patch.optional(), enter: z.enum(['smooth', 'fast']).optional() }),
   z.strictObject({ op: z.literal('addCameraMove'), at: Seconds, duration: Duration.optional(), first: CameraSpot.optional(), second: CameraSpot.optional() }),
@@ -89,8 +180,11 @@ export const Op = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('setStyle'), patch: Patch }),
   z.strictObject({ op: z.literal('setAudio'), patch: Patch }),
   z.strictObject({
-    op: z.literal('setCamera'), corner: z.enum(Object.keys(CORNERS) as [Corner, ...Corner[]]),
-    size: z.number().positive().max(1).optional(), shape: z.enum(CAMERA_SHAPES).optional(), visible: z.boolean().optional(),
+    op: z.literal('setCamera'),
+    corner: z.enum(Object.keys(CORNERS) as [Corner, ...Corner[]]),
+    size: z.number().positive().max(1).optional(),
+    shape: z.enum(CAMERA_SHAPES).optional(),
+    visible: z.boolean().optional(),
   }),
   z.strictObject({ op: z.literal('setVariant'), id: Id }),
   z.strictObject({ op: z.literal('updateVariant'), id: Id, patch: Patch }),
@@ -118,15 +212,18 @@ export function parseOps(raw: unknown): Op[] {
 }
 
 const BACKGROUND_FIELDS = {
-  solid: ['color'], gradient: ['from', 'to', 'angle'], aurora: ['colors', 'seed', 'grain'], image: ['file', 'blur'],
+  solid: ['color'],
+  gradient: ['from', 'to', 'angle'],
+  aurora: ['colors', 'seed', 'grain'],
+  image: ['file', 'blur'],
 } as const satisfies Record<Background['kind'], readonly string[]>;
 
 const kindShapes = (fields: Record<string, readonly string[]>) =>
   Object.entries(fields).map(([kind, keys]) => ({ kind, ...Object.fromEntries(keys.map((k) => [k, null])) }));
 const BACKGROUND_SHAPES = kindShapes(BACKGROUND_FIELDS);
-const PRIVACY_EFFECT_SHAPES = kindShapes(Object.fromEntries(
-  PrivacyEffect.options.map((o) => [o.shape.kind.value, Object.keys(o.shape).filter((k) => k !== 'kind')]),
-));
+const PRIVACY_EFFECT_SHAPES = kindShapes(
+  Object.fromEntries(PrivacyEffect.options.map((o) => [o.shape.kind.value, Object.keys(o.shape).filter((k) => k !== 'kind')])),
+);
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -186,13 +283,20 @@ function patchText(p: Project, item: TextItem, raw: Obj): Project {
 
 function patchItem(p: Project, track: TrackKey, item: TrackItem, patch: Obj): Project {
   const timed = ['start', 'end'].filter((k) => Object.hasOwn(patch, k));
-  if (timed.length) throw new OpError(`${timed.map((k) => `${track}.${k}`).join(', ')} cannot be changed with a patch; retime it with the op's start and end (timeline seconds)`);
+  if (timed.length)
+    throw new OpError(
+      `${timed.map((k) => `${track}.${k}`).join(', ')} cannot be changed with a patch; retime it with the op's start and end (timeline seconds)`,
+    );
   if (item.type === 'text') return patchText(p, item, patch);
   const clean = strictPatch<TrackItem>(patch, itemReferences(item), track, ITEM_LOCKED);
-  const next = track === 'zooms' ? updateZoom(p, item.id, clean as never)
-    : track === 'privacy' ? updatePrivacy(p, item.id, clean as never)
-      : track === 'magnifiers' ? updateMagnifier(p, item.id, clean as never)
-        : updateCameraLayout(p, item.id, clean as never);
+  const next =
+    track === 'zooms'
+      ? updateZoom(p, item.id, clean as never)
+      : track === 'privacy'
+        ? updatePrivacy(p, item.id, clean as never)
+        : track === 'magnifiers'
+          ? updateMagnifier(p, item.id, clean as never)
+          : updateCameraLayout(p, item.id, clean as never);
   const before = new Set(conflictsFor(p, track, item).map((c) => c.id));
   const overlap = conflictsFor(next, track, findItem(next, track, item.id)!).find((c) => !before.has(c.id));
   if (overlap) throw new OpError(`would overlap item ${overlap.id}`);
@@ -209,8 +313,7 @@ function updateItem(p: Project, op: Extract<Op, { op: 'updateItem' }>): Step {
   if (current.type === 'privacy' && current.keyframes.length > 0)
     throw new OpError('a privacy area with keyframes cannot be retimed (its keyframes are tied to recording time); remove it and add it again');
   const shown = shownRanges(next, current);
-  if ((op.start === undefined || op.end === undefined) && shown.length === 0)
-    throw new OpError('the item is not on the timeline; give both start and end');
+  if ((op.start === undefined || op.end === undefined) && shown.length === 0) throw new OpError('the item is not on the timeline; give both start and end');
   const asked = { start: op.start ?? shown[0]!.start, end: op.end ?? shown[shown.length - 1]!.end };
   const without = REMOVE_ITEM[op.track](next, op.id);
   const { type: _type, ...rest } = current;
@@ -297,16 +400,30 @@ function suggest(p: Project, recordingId: string | undefined, ctx: OpContext): S
   const reasons: string[] = [];
   for (const rec of recordingsFor(p, recordingId)) {
     const track = ctx.cursorTracks?.[rec.id] ?? null;
-    if (!track) { reasons.push(`${rec.id}: no cursor log`); continue; }
+    if (!track) {
+      reasons.push(`${rec.id}: no cursor log`);
+      continue;
+    }
     const items = suggestZooms({
-      recordingId: rec.id, duration: rec.duration, track, hasClicks: rec.capture.hasClicks, markers: rec.markers,
-      sensitivity: p.zoomEngine.sensitivity, defaults: p.style.zoomDefaults,
+      recordingId: rec.id,
+      duration: rec.duration,
+      track,
+      hasClicks: rec.capture.hasClicks,
+      markers: rec.markers,
+      sensitivity: p.zoomEngine.sensitivity,
+      defaults: p.style.zoomDefaults,
     });
-    if (items.length === 0) { reasons.push(`${rec.id}: ${whyNoSuggestions(track, rec.capture.hasClicks)}`); continue; }
+    if (items.length === 0) {
+      reasons.push(`${rec.id}: ${whyNoSuggestions(track, rec.capture.hasClicks)}`);
+      continue;
+    }
     const known = new Set(next.zooms.map((z) => z.id));
     const after = applyZoomSuggestions(next, rec.id, items);
     const fresh = after.zooms.filter((z) => !known.has(z.id)).length;
-    if (fresh === 0) { reasons.push(`${rec.id}: ${items.length} suggestions overlap manual zooms`); continue; }
+    if (fresh === 0) {
+      reasons.push(`${rec.id}: ${items.length} suggestions overlap manual zooms`);
+      continue;
+    }
     replaced += next.zooms.filter((z) => z.recordingId === rec.id && z.origin === 'auto').length;
     added += fresh;
     next = after;
@@ -332,8 +449,11 @@ function trim(p: Project, op: Extract<Op, { op: 'trimSegment' }>): Step {
   const off = (asked: number | undefined, real: number) => asked !== undefined && Math.abs(asked - real) > 0.002;
   const clamped = off(op.start, got.sourceStart) || off(op.end, got.sourceEnd);
   return {
-    project: next, note: got,
-    ...(clamped ? { warning: `trimmed to ${got.sourceStart}–${got.sourceEnd} s of the recording (kept inside the recording and at least one frame long)` } : {}),
+    project: next,
+    note: got,
+    ...(clamped
+      ? { warning: `trimmed to ${got.sourceStart}–${got.sourceEnd} s of the recording (kept inside the recording and at least one frame long)` }
+      : {}),
   };
 }
 
@@ -347,7 +467,8 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
       if (left === 0) throw new OpError('would remove the whole timeline');
       return { project: next };
     }
-    case 'split': return { project: splitAt(p, secondsToTicks(op.at)) };
+    case 'split':
+      return { project: splitAt(p, secondsToTicks(op.at)) };
     case 'removeSegment': {
       if (p.sequence.segments.length === 1 && p.sequence.segments[0]!.id === op.id) throw new OpError('would remove the whole timeline');
       return { project: removeSegment(p, op.id) };
@@ -356,17 +477,34 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
       const from = p.sequence.segments.findIndex((s) => s.id === op.id);
       return { project: from < 0 || from === Math.min(op.toIndex, p.sequence.segments.length - 1) ? p : moveSegment(p, op.id, op.toIndex) };
     }
-    case 'trimSegment': return trim(p, op);
+    case 'trimSegment':
+      return trim(p, op);
     case 'addZoom': {
       const d = p.style.zoomDefaults;
-      return placed(placeItem(p, 'zooms', {
-        ...freeRange(p, 'zooms', op), mode: op.mode ?? 'region', center: op.center ?? { x: 0.5, y: 0.5 }, scale: op.scale ?? d.scale, enter: d.enter, exit: d.exit,
-      }), 'zooms', op);
+      return placed(
+        placeItem(p, 'zooms', {
+          ...freeRange(p, 'zooms', op),
+          mode: op.mode ?? 'region',
+          center: op.center ?? { x: 0.5, y: 0.5 },
+          scale: op.scale ?? d.scale,
+          enter: d.enter,
+          exit: d.exit,
+        }),
+        'zooms',
+        op,
+      );
     }
     case 'addPrivacy':
-      return placed(placeItem(p, 'privacy', {
-        ...freeRange(p, 'privacy', op, op.region), ...defaultPrivacyLook(), region: op.region, ...(op.effect ? { effect: op.effect } : {}),
-      }), 'privacy', op);
+      return placed(
+        placeItem(p, 'privacy', {
+          ...freeRange(p, 'privacy', op, op.region),
+          ...defaultPrivacyLook(),
+          region: op.region,
+          ...(op.effect ? { effect: op.effect } : {}),
+        }),
+        'privacy',
+        op,
+      );
     case 'addMagnifier': {
       const m = p.style.magnifier;
       return placed(placeItem(p, 'magnifiers', { ...freeRange(p, 'magnifiers', op), size: op.size ?? m.size, zoom: op.zoom ?? m.zoom }), 'magnifiers', op);
@@ -374,18 +512,33 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
     case 'addText': {
       const { op: _op, start, end, preset, text, background, stroke, shadow, enter, exit, ...look } = op;
       const base = TEXT_PRESETS[preset ?? 'title'];
-      const step = placed(placeItem(p, 'texts', {
-        ...freeRange(p, 'texts', op), ...base, ...look, text, fontWeight: (look.fontWeight ?? base.fontWeight) as TextItem['fontWeight'],
-        ...(enter ? { enter: toTicks(enter) as TextAnimation } : {}), ...(exit ? { exit: toTicks(exit) as TextAnimation } : {}),
-      }), 'texts', { start, end });
+      const step = placed(
+        placeItem(p, 'texts', {
+          ...freeRange(p, 'texts', op),
+          ...base,
+          ...look,
+          text,
+          fontWeight: (look.fontWeight ?? base.fontWeight) as TextItem['fontWeight'],
+          ...(enter ? { enter: toTicks(enter) as TextAnimation } : {}),
+          ...(exit ? { exit: toTicks(exit) as TextAnimation } : {}),
+        }),
+        'texts',
+        { start, end },
+      );
       return { ...step, project: updateTextLook(step.project, step.added!.id, { background, stroke, shadow }) };
     }
     case 'addCameraLayout': {
       const base = newCameraMoveLayout(p);
       const look = op.layout ? strictPatch<CameraLayout>(op.layout, [base, p.style.camera], 'layout') : {};
-      return placed(placeItem(p, 'cameraLayouts', {
-        ...freeRange(p, 'cameraLayouts', op), layout: deepMerge<CameraLayout>(base, look as DeepPartial<CameraLayout>), enter: presetTransition(op.enter ?? 'smooth'),
-      }), 'cameraLayouts', op);
+      return placed(
+        placeItem(p, 'cameraLayouts', {
+          ...freeRange(p, 'cameraLayouts', op),
+          layout: deepMerge<CameraLayout>(base, look as DeepPartial<CameraLayout>),
+          enter: presetTransition(op.enter ?? 'smooth'),
+        }),
+        'cameraLayouts',
+        op,
+      );
     }
     case 'addCameraMove': {
       const duration = op.duration ?? 3;
@@ -396,17 +549,23 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
       if (op.second) next = setCameraMovePosition(next, added.id, 2, op.second);
       return { project: next, added: { track: 'cameraLayouts', id: added.id, asked: { start: op.at, end: op.at + duration } } };
     }
-    case 'updateItem': return updateItem(p, op);
-    case 'removeItem': return { project: REMOVE_ITEM[op.track](p, op.id) };
+    case 'updateItem':
+      return updateItem(p, op);
+    case 'removeItem':
+      return { project: REMOVE_ITEM[op.track](p, op.id) };
     case 'setStyle': {
       const references = [
-        p.style, defaultStyle(), ...BACKGROUND_PRESETS.map((b) => ({ background: b.background })), ...BACKGROUND_SHAPES.map((background) => ({ background })),
+        p.style,
+        defaultStyle(),
+        ...BACKGROUND_PRESETS.map((b) => ({ background: b.background })),
+        ...BACKGROUND_SHAPES.map((background) => ({ background })),
       ];
       return { project: setStyle(p, strictPatch<Style>(op.patch, references, 'style')) };
     }
     case 'setAudio':
       return { project: setAudio(p, strictPatch<AudioMix>(op.patch, [p.audio, createProject('').audio], 'audio')) };
-    case 'setCamera': return { project: setCamera(p, op) };
+    case 'setCamera':
+      return { project: setCamera(p, op) };
     case 'setVariant': {
       if (!p.variants.some((v) => v.id === op.id)) throw new OpError(`no variant with id ${op.id}; ids: ${p.variants.map((v) => v.id).join(', ')}`);
       return { project: setActiveVariant(p, op.id) };
@@ -420,10 +579,12 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
       const next = recordingsFor(p, op.recordingId).reduce((q, rec) => clearAutoZooms(q, rec.id), p);
       return { project: next.zooms.length === p.zooms.length ? p : next, note: { removed: p.zooms.length - next.zooms.length } };
     }
-    case 'applyZoomSuggestions': return suggest(p, op.recordingId, ctx);
+    case 'applyZoomSuggestions':
+      return suggest(p, op.recordingId, ctx);
     case 'setZoomSensitivity':
       return { project: op.sensitivity === p.zoomEngine.sensitivity ? p : setZoomSensitivity(p, op.sensitivity) };
-    case 'rename': return { project: op.name === p.name ? p : renameProject(p, op.name) };
+    case 'rename':
+      return { project: op.name === p.name ? p : renameProject(p, op.name) };
   }
 }
 
@@ -448,23 +609,39 @@ export interface Applied {
 }
 
 const TYPE_EN: Record<Extract<FormatRule, { kind: 'type' }>['expected'], string> = {
-  number: 'must be a finite number', integer: 'must be a whole number', text: 'must be text', boolean: 'must be true or false',
-  list: 'must be a list', object: 'must be an object', color: 'must be a #rrggbb color',
+  number: 'must be a finite number',
+  integer: 'must be a whole number',
+  text: 'must be text',
+  boolean: 'must be true or false',
+  list: 'must be a list',
+  object: 'must be an object',
+  color: 'must be a #rrggbb color',
 };
 
 function englishReason(rule: FormatRule): string {
   switch (rule.kind) {
-    case 'type': return TYPE_EN[rule.expected];
-    case 'min': return `must be ≥ ${rule.limit}`;
-    case 'max': return `must be ≤ ${rule.limit}`;
-    case 'above': return `must be > ${rule.limit}`;
-    case 'oneOf': return `must be one of ${rule.values.join(' | ')}`;
-    case 'fps': return `must be between ${rule.min} and ${rule.max} frames per second`;
-    case 'order': return `${rule.later} must be after ${rule.earlier}`;
-    case 'missingRecording': return 'names a recording that does not exist';
-    case 'count': return `must have ${rule.count} items`;
-    case 'empty': return 'must not be empty';
-    case 'tooLong': return `must be at most ${rule.limit} characters`;
+    case 'type':
+      return TYPE_EN[rule.expected];
+    case 'min':
+      return `must be ≥ ${rule.limit}`;
+    case 'max':
+      return `must be ≤ ${rule.limit}`;
+    case 'above':
+      return `must be > ${rule.limit}`;
+    case 'oneOf':
+      return `must be one of ${rule.values.join(' | ')}`;
+    case 'fps':
+      return `must be between ${rule.min} and ${rule.max} frames per second`;
+    case 'order':
+      return `${rule.later} must be after ${rule.earlier}`;
+    case 'missingRecording':
+      return 'names a recording that does not exist';
+    case 'count':
+      return `must have ${rule.count} items`;
+    case 'empty':
+      return 'must not be empty';
+    case 'tooLong':
+      return `must be at most ${rule.limit} characters`;
   }
 }
 
@@ -499,7 +676,9 @@ export function applyOps(project: Project, ops: readonly Op[], ctx: OpContext = 
       result.id = id;
       result.placed = got;
       if (Math.abs(got.start - asked.start) > 0.002 || Math.abs(got.end - asked.end) > 0.002)
-        warnings.push(`${where}: placed ${got.start}–${got.end} s instead of ${asked.start}–${asked.end} s (shortened to stay inside one clip section and clear of neighbouring items)`);
+        warnings.push(
+          `${where}: placed ${got.start}–${got.end} s instead of ${asked.start}–${asked.end} s (shortened to stay inside one clip section and clear of neighbouring items)`,
+        );
     }
     if (step.warning) warnings.push(`${where}: ${step.warning}`);
     results.push(result);
@@ -513,15 +692,26 @@ function sourceInfo(project: Project) {
     id: r.id,
     durationSeconds: seconds(r.duration),
     files: Object.fromEntries(Object.entries(r.sources).map(([kind, source]) => [kind, source.file])),
-    sources: Object.fromEntries(Object.entries(r.sources).map(([kind, s]) => [kind, {
-      file: s.file, mime: s.mime,
-      ...(s.width !== undefined ? { width: s.width } : {}), ...(s.height !== undefined ? { height: s.height } : {}),
-      ...(s.fps !== undefined ? { fps: s.fps } : {}), ...(s.sampleRate !== undefined ? { sampleRate: s.sampleRate } : {}),
-      ...(s.channels !== undefined ? { channels: s.channels } : {}),
-    }])),
+    sources: Object.fromEntries(
+      Object.entries(r.sources).map(([kind, s]) => [
+        kind,
+        {
+          file: s.file,
+          mime: s.mime,
+          ...(s.width !== undefined ? { width: s.width } : {}),
+          ...(s.height !== undefined ? { height: s.height } : {}),
+          ...(s.fps !== undefined ? { fps: s.fps } : {}),
+          ...(s.sampleRate !== undefined ? { sampleRate: s.sampleRate } : {}),
+          ...(s.channels !== undefined ? { channels: s.channels } : {}),
+        },
+      ]),
+    ),
     capture: r.capture,
     ...(r.cursorFile ? { cursorFile: r.cursorFile } : {}),
-    markers: r.markers.map((m) => sourceToTimeline(project, r.id, m, layoutSegments(project))).filter((t) => t !== null).map(seconds),
+    markers: r.markers
+      .map((m) => sourceToTimeline(project, r.id, m, layoutSegments(project)))
+      .filter((t) => t !== null)
+      .map(seconds),
   }));
 }
 
@@ -538,8 +728,12 @@ export function describeProject(project: Project) {
     activeVariantId: project.activeVariantId,
     variants: project.variants,
     segments: placements.map((pl) => ({
-      id: pl.segment.id, recordingId: pl.segment.recordingId, start: seconds(pl.timelineStart), end: seconds(pl.timelineEnd),
-      sourceStart: seconds(pl.segment.sourceStart), sourceEnd: seconds(pl.segment.sourceEnd),
+      id: pl.segment.id,
+      recordingId: pl.segment.recordingId,
+      start: seconds(pl.timelineStart),
+      end: seconds(pl.timelineEnd),
+      sourceStart: seconds(pl.segment.sourceStart),
+      sourceEnd: seconds(pl.segment.sourceEnd),
     })),
     zooms: project.zooms.map((z) => ({ id: z.id, shown: shown(z), origin: z.origin, mode: z.mode, scale: z.scale, center: z.center })),
     privacy: project.privacy.map((a) => ({ id: a.id, shown: shown(a), region: a.region, effect: a.effect })),
@@ -549,8 +743,13 @@ export function describeProject(project: Project) {
       return { id, shown: shown(item), ...look, enter: { ...enter, duration: seconds(enter.duration) }, exit: { ...exit, duration: seconds(exit.duration) } };
     }),
     cameraLayouts: project.cameraLayouts.map((c) => ({
-      id: c.id, shown: shown(c), origin: c.origin, layout: c.layout,
-      enterSeconds: seconds(c.enter.duration), ...(c.second ? { second: c.second } : {}), ...(c.split !== undefined ? { split: c.split } : {}),
+      id: c.id,
+      shown: shown(c),
+      origin: c.origin,
+      layout: c.layout,
+      enterSeconds: seconds(c.enter.duration),
+      ...(c.second ? { second: c.second } : {}),
+      ...(c.split !== undefined ? { split: c.split } : {}),
     })),
     recordings: sourceInfo(project),
     style: project.style,

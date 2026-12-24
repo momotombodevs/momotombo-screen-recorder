@@ -67,12 +67,17 @@ function parseMeta(v: unknown): SessionMeta | null {
   if (!t || !TARGET_KINDS.includes(t.kind as never) || typeof t.label !== 'string' || !finite(t.scaleFactor) || t.scaleFactor <= 0) return null;
   if (!b || ![b.x, b.y, b.w, b.h].every(finite)) return null;
   const c = m.crop as Record<string, unknown> | undefined;
-  const crop = c && [c.x, c.y, c.w, c.h].every((n) => finite(n) && n >= 0 && n <= 1) && (c.w as number) > 0 && (c.h as number) > 0
-    ? { x: c.x as number, y: c.y as number, w: c.w as number, h: c.h as number } : undefined;
+  const crop =
+    c && [c.x, c.y, c.w, c.h].every((n) => finite(n) && n >= 0 && n <= 1) && (c.w as number) > 0 && (c.h as number) > 0
+      ? { x: c.x as number, y: c.y as number, w: c.w as number, h: c.h as number }
+      : undefined;
   return {
-    recordingId: m.recordingId, backend: m.backend,
+    recordingId: m.recordingId,
+    backend: m.backend,
     target: {
-      kind: t.kind as CaptureInfo['target']['kind'], label: t.label.slice(0, 256), scaleFactor: t.scaleFactor,
+      kind: t.kind as CaptureInfo['target']['kind'],
+      label: t.label.slice(0, 256),
+      scaleFactor: t.scaleFactor,
       bounds: { x: b.x as number, y: b.y as number, w: b.w as number, h: b.h as number },
     },
     ...(crop ? { crop } : {}),
@@ -87,7 +92,11 @@ export function parseSessionLog(text: string): SessionLog | null {
   let log: SessionLog | null = null;
   for (const line of text.split('\n')) {
     let v: Record<string, unknown>;
-    try { v = JSON.parse(line) as Record<string, unknown>; } catch { continue; }
+    try {
+      v = JSON.parse(line) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
     if (!v || typeof v !== 'object') continue;
     if (v.e === 'session') {
       if (log) continue;
@@ -96,7 +105,10 @@ export function parseSessionLog(text: string): SessionLog | null {
         pid: finite(v.pid) && v.pid > 0 ? v.pid : null,
         cursor: typeof v.cursor === 'string' && FILE_NAME.test(v.cursor) ? v.cursor : null,
         meta: parseMeta(v.meta),
-        tracks: [], markers: [], endDurationMs: null, cancelled: false,
+        tracks: [],
+        markers: [],
+        endDurationMs: null,
+        cancelled: false,
         clicks: typeof v.clicks === 'boolean' ? v.clicks : null,
       };
       continue;
@@ -108,8 +120,15 @@ export function parseSessionLog(text: string): SessionLog | null {
         if (!KINDS.includes(kind) || typeof v.name !== 'string' || !FILE_NAME.test(v.name) || typeof v.mime !== 'string' || !finite(v.startOffsetMs)) break;
         if (log.tracks.some((x) => x.kind === kind)) break;
         log.tracks.push({
-          kind, name: v.name, mime: v.mime.slice(0, 120), startOffsetMs: v.startOffsetMs,
-          width: optNum(v.width), height: optNum(v.height), fps: optNum(v.fps), sampleRate: optNum(v.sampleRate), channels: optNum(v.channels),
+          kind,
+          name: v.name,
+          mime: v.mime.slice(0, 120),
+          startOffsetMs: v.startOffsetMs,
+          width: optNum(v.width),
+          height: optNum(v.height),
+          fps: optNum(v.fps),
+          sampleRate: optNum(v.sampleRate),
+          channels: optNum(v.channels),
           ...(kind === 'screen' && finite(v.displayAspect) && v.displayAspect > 0.1 && v.displayAspect < 10 ? { displayAspect: v.displayAspect } : {}),
         });
         break;
@@ -164,11 +183,18 @@ export function rebuildRecording(input: RebuildInput): Rebuilt | null {
     const p = probed.get(t.name);
     if (!p || p.error || !finite(p.durationMs) || p.durationMs <= 0 || !input.files.includes(t.name)) continue;
     sources[t.kind] = {
-      kind: t.kind, file: rel(t.name), mime: t.mime,
-      width: t.width ?? p.width, height: t.height ?? p.height, ...(t.displayAspect ? { displayAspect: t.displayAspect } : {}), fps: t.fps,
-      sampleRate: t.sampleRate ?? p.sampleRate, channels: t.channels ?? p.channels,
+      kind: t.kind,
+      file: rel(t.name),
+      mime: t.mime,
+      width: t.width ?? p.width,
+      height: t.height ?? p.height,
+      ...(t.displayAspect ? { displayAspect: t.displayAspect } : {}),
+      fps: t.fps,
+      sampleRate: t.sampleRate ?? p.sampleRate,
+      channels: t.channels ?? p.channels,
       // Negative: audio captured just before the clock started (browser path, track-start.ts).
-      startOffset: msToTicks(Math.max(-1000, t.startOffsetMs)), duration: msToTicks(p.durationMs),
+      startOffset: msToTicks(Math.max(-1000, t.startOffsetMs)),
+      duration: msToTicks(p.durationMs),
     };
   }
   const screen = sources.screen;
@@ -183,7 +209,12 @@ export function rebuildRecording(input: RebuildInput): Rebuilt | null {
     else s.duration = Math.min(s.duration, duration - s.startOffset);
   }
   const cursorFile = log.cursor && input.files.includes(log.cursor) ? rel(log.cursor) : undefined;
-  const target: CaptureInfo['target'] = log.meta?.target ?? { kind: 'display', label: input.fallbackLabel ?? '', bounds: { x: 0, y: 0, w: 0, h: 0 }, scaleFactor: 1 };
+  const target: CaptureInfo['target'] = log.meta?.target ?? {
+    kind: 'display',
+    label: input.fallbackLabel ?? '',
+    bounds: { x: 0, y: 0, w: 0, h: 0 },
+    scaleFactor: 1,
+  };
   const recording: Recording = {
     id: recordingId,
     createdAt: new Date(log.startedAtMs ?? Date.now()).toISOString(),
@@ -191,9 +222,12 @@ export function rebuildRecording(input: RebuildInput): Rebuilt | null {
     sources,
     cursorFile,
     capture: {
-      backend: log.meta?.backend ?? 'native-macos', platform: input.platform, target,
+      backend: log.meta?.backend ?? 'native-macos',
+      platform: input.platform,
+      target,
       // The browser path bakes the cursor into the video; native helpers record it separately.
-      cursorInFrames: log.meta?.backend === 'web', hasClicks: cursorFile !== undefined && (log.clicks ?? true),
+      cursorInFrames: log.meta?.backend === 'web',
+      hasClicks: cursorFile !== undefined && (log.clicks ?? true),
       ...(log.meta?.crop ? { crop: log.meta.crop } : {}),
     },
     syncOffsets: {},
@@ -238,7 +272,11 @@ export function pidAlive(pid: number): boolean {
 async function newestChange(dir: string, names: readonly string[]): Promise<number> {
   let newest = 0;
   for (const n of names) {
-    try { newest = Math.max(newest, (await stat(join(dir, n))).mtimeMs); } catch { /* vanished */ }
+    try {
+      newest = Math.max(newest, (await stat(join(dir, n))).mtimeMs);
+    } catch {
+      /* vanished */
+    }
   }
   return newest;
 }
@@ -251,25 +289,41 @@ export async function recoverFolder(projectId: string, dir: string, recordingId:
   const skipped = (reason: Extract<FolderResult, { status: 'skipped' }>['reason']): FolderResult => ({ status: 'skipped', projectId, recordingId, reason });
   if (deps.isBusy?.(dir)) return skipped('active');
   let text: string;
-  try { text = await readFile(join(dir, SESSION_FILE), 'utf8'); } catch { return skipped('no-log'); }
+  try {
+    text = await readFile(join(dir, SESSION_FILE), 'utf8');
+  } catch {
+    return skipped('no-log');
+  }
   const log = parseSessionLog(text);
   if (!log) return skipped('no-log');
   if (log.cancelled) return skipped('cancelled');
   const files = await readdir(dir);
   if (files.includes(RECOVERY_FILE)) return skipped('examined');
   if (await deps.hasRecording(projectId, recordingId)) return skipped('in-project');
-  if (log.endDurationMs === null && log.pid !== null && (deps.isAlive ?? pidAlive)(log.pid)
-    && (deps.now?.() ?? Date.now()) - (await newestChange(dir, files)) < ACTIVE_WITHIN_MS) return skipped('active');
+  if (
+    log.endDurationMs === null &&
+    log.pid !== null &&
+    (deps.isAlive ?? pidAlive)(log.pid) &&
+    (deps.now?.() ?? Date.now()) - (await newestChange(dir, files)) < ACTIVE_WITHIN_MS
+  )
+    return skipped('active');
 
   const probed = await deps.probe(dir);
   const rebuilt = rebuildRecording({ recordingId, log, probed, files, platform: deps.platform, fallbackLabel: deps.fallbackLabel });
   if (!rebuilt) {
-    await writeFileAtomic(join(dir, RECOVERY_FILE), JSON.stringify({ status: 'empty', at: new Date(deps.now?.() ?? Date.now()).toISOString(), probed }, null, 1));
+    await writeFileAtomic(
+      join(dir, RECOVERY_FILE),
+      JSON.stringify({ status: 'empty', at: new Date(deps.now?.() ?? Date.now()).toISOString(), probed }, null, 1),
+    );
     return { status: 'empty', projectId, recordingId };
   }
   await deps.appendRecording(projectId, rebuilt.recording);
   return {
-    status: 'recovered', projectId, recordingId, recoveredMs: rebuilt.recoveredMs, cleanEnd: rebuilt.cleanEnd,
+    status: 'recovered',
+    projectId,
+    recordingId,
+    recoveredMs: rebuilt.recoveredMs,
+    cleanEnd: rebuilt.cleanEnd,
     sources: KINDS.filter((k) => rebuilt.recording.sources[k]),
   };
 }
@@ -285,11 +339,19 @@ export interface ProjectEntry {
  * project, and rebuilds them. A folder that fails (unreadable file, probe error) is left for
  * the next start; the others go on.
  */
-export async function recoverAbandoned(projects: readonly ProjectEntry[], deps: RecoveryDeps, onError?: (dir: string, e: unknown) => void): Promise<FolderResult[]> {
+export async function recoverAbandoned(
+  projects: readonly ProjectEntry[],
+  deps: RecoveryDeps,
+  onError?: (dir: string, e: unknown) => void,
+): Promise<FolderResult[]> {
   const results: FolderResult[] = [];
   for (const p of projects) {
     let entries;
-    try { entries = await readdir(join(p.dir, 'media'), { withFileTypes: true }); } catch { continue; }
+    try {
+      entries = await readdir(join(p.dir, 'media'), { withFileTypes: true });
+    } catch {
+      continue;
+    }
     for (const e of entries) {
       if (!e.isDirectory() || !RECORDING_DIR.test(e.name) || p.recordingIds.has(e.name)) continue;
       const dir = join(p.dir, 'media', e.name);

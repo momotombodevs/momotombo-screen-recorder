@@ -15,8 +15,16 @@ const REAL = resolve(import.meta.dirname, '../../../../../native/recorder-macos/
 function args(target: Partial<CaptureConfig['target']> = {}, extra: Partial<CaptureConfig> = {}): BackendStartArgs {
   const config: CaptureConfig = {
     target: { kind: 'display', sourceId: 'screen:69733632:0', displayId: '69733632', label: 'Screen 1', ...target },
-    cameraDeviceId: 'cam-1', cameraLabel: 'Test camera', micDeviceId: 'mic-1', micLabel: 'Test microphone',
-    systemAudio: true, fps: 60, quality: 'high', countdown: 3, backend: 'native', ...extra,
+    cameraDeviceId: 'cam-1',
+    cameraLabel: 'Test camera',
+    micDeviceId: 'mic-1',
+    micLabel: 'Test microphone',
+    systemAudio: true,
+    fps: 60,
+    quality: 'high',
+    countdown: 3,
+    backend: 'native',
+    ...extra,
   };
   const displayBounds = { x: 0, y: 0, w: 1512, h: 982 };
   return { config, outDir: '/tmp/momotombo-test/rec_1', recordingId: 'rec_1', targetBounds: displayBounds, displayBounds, scaleFactor: 2 };
@@ -66,22 +74,29 @@ describe('helper protocol', () => {
 
   it('describes the recording for the session log, so it can be rebuilt after a crash', () => {
     expect(prepareCommand(args({ kind: 'region', region: { x: 100, y: 50, w: 800, h: 600 } }), 1).meta).toEqual({
-      recordingId: 'rec_1', backend: 'native-macos',
+      recordingId: 'rec_1',
+      backend: 'native-macos',
       target: { kind: 'region', label: 'Screen 1', bounds: { x: 0, y: 0, w: 1512, h: 982 }, scaleFactor: 2 },
     });
     expect((prepareCommand(args(), 1, 'native-windows').meta as { backend: string }).backend).toBe('native-windows');
   });
 
   it('reads the probe report and keeps per-file errors', () => {
-    const files = parseProbeOutput([
-      'log line',
-      JSON.stringify({ type: 'probe', dir: '/x', files: [
-        { name: 'screen.mp4', kind: 'video', durationMs: 5985, firstMs: 0, samples: 177, width: 1920, height: 1200, assetDurationMs: 6000 },
-        { name: 'mic.m4a', error: 'no-samples' },
-        { kind: 'video' }, // no name: dropped
-        { name: 'odd.mp4', kind: 'subtitle', durationMs: 'long' },
-      ] }),
-    ].join('\n'));
+    const files = parseProbeOutput(
+      [
+        'log line',
+        JSON.stringify({
+          type: 'probe',
+          dir: '/x',
+          files: [
+            { name: 'screen.mp4', kind: 'video', durationMs: 5985, firstMs: 0, samples: 177, width: 1920, height: 1200, assetDurationMs: 6000 },
+            { name: 'mic.m4a', error: 'no-samples' },
+            { kind: 'video' }, // no name: dropped
+            { name: 'odd.mp4', kind: 'subtitle', durationMs: 'long' },
+          ],
+        }),
+      ].join('\n'),
+    );
     expect(files).toHaveLength(3);
     expect(files[0]).toMatchObject({ name: 'screen.mp4', kind: 'video', durationMs: 5985, samples: 177, width: 1920 });
     expect(files[1]).toMatchObject({ name: 'mic.m4a', error: 'no-samples' });
@@ -91,15 +106,23 @@ describe('helper protocol', () => {
   });
 
   it('puts every file on the shared clock with its own offset and length', () => {
-    const r = recordingResult({
-      type: 'stopped', durationMs: 2000, cursor: 'cursor.jsonl', markers: [1], hasClicks: true,
-      files: [
-        { kind: 'screen', name: 'screen.mp4', mime: 'video/mp4', width: 1920, height: 1080, fps: 60, startOffsetMs: 0, durationMs: 2000 },
-        { kind: 'camera', name: 'camera.mp4', mime: 'video/mp4', startOffsetMs: 40, durationMs: 1960 },
-        { kind: 'mic', name: 'mic.m4a', mime: 'audio/mp4', startOffsetMs: 12.5 },
-        { kind: 'system', name: 'system.m4a', mime: 'audio/mp4', startOffsetMs: 0, error: 'x' },
-      ],
-    }, args(), 'native-macos');
+    const r = recordingResult(
+      {
+        type: 'stopped',
+        durationMs: 2000,
+        cursor: 'cursor.jsonl',
+        markers: [1],
+        hasClicks: true,
+        files: [
+          { kind: 'screen', name: 'screen.mp4', mime: 'video/mp4', width: 1920, height: 1080, fps: 60, startOffsetMs: 0, durationMs: 2000 },
+          { kind: 'camera', name: 'camera.mp4', mime: 'video/mp4', startOffsetMs: 40, durationMs: 1960 },
+          { kind: 'mic', name: 'mic.m4a', mime: 'audio/mp4', startOffsetMs: 12.5 },
+          { kind: 'system', name: 'system.m4a', mime: 'audio/mp4', startOffsetMs: 0, error: 'x' },
+        ],
+      },
+      args(),
+      'native-macos',
+    );
     expect(r.sources.screen).toMatchObject({ file: 'media/rec_1/screen.mp4', startOffset: 0, duration: msToTicks(2000), width: 1920 });
     expect(r.sources.camera).toMatchObject({ startOffset: msToTicks(40), duration: msToTicks(1960) });
     expect(r.sources.mic).toMatchObject({ startOffset: msToTicks(12.5), duration: msToTicks(1987.5) });
@@ -189,13 +212,17 @@ describe('helper process (stand-in)', () => {
     const r = await recoverFolder('prj_test0001', outDir, 'rec_crash0001', {
       probe: (dir) => probeFiles(process.execPath, dir, [FAKE]),
       hasRecording: async () => false,
-      appendRecording: async (_id, rec) => { added.push(rec); },
+      appendRecording: async (_id, rec) => {
+        added.push(rec);
+      },
       platform: 'test-arm64',
       isAlive: () => false,
     });
     expect(r).toMatchObject({ status: 'recovered', recoveredMs: 6000, cleanEnd: false, sources: ['screen', 'mic'] });
     expect(added[0]).toMatchObject({
-      id: 'rec_crash0001', duration: msToTicks(6000), cursorFile: 'media/rec_crash0001/cursor.jsonl',
+      id: 'rec_crash0001',
+      duration: msToTicks(6000),
+      cursorFile: 'media/rec_crash0001/cursor.jsonl',
       capture: { backend: 'native-macos', platform: 'test-arm64', target: { kind: 'display', label: 'Screen 1', scaleFactor: 2 }, hasClicks: true },
     });
     expect(added[0]!.sources.mic).toMatchObject({ startOffset: msToTicks(12.5), duration: msToTicks(5980) });
@@ -219,7 +246,11 @@ describe('helper process (stand-in)', () => {
   it('passes a system interruption on as a message', async () => {
     const c = fake('interrupt');
     await c.open();
-    const got = new Promise<HelperMessage>((r) => c.on('message', (m: HelperMessage) => { if (m.type === 'interrupted') r(m); }));
+    const got = new Promise<HelperMessage>((r) =>
+      c.on('message', (m: HelperMessage) => {
+        if (m.type === 'interrupted') r(m);
+      }),
+    );
     c.send({ cmd: 'go' });
     expect(await got).toMatchObject({ code: 'screen-stopped' });
   });

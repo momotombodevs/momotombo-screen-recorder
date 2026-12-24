@@ -7,19 +7,23 @@ This file lists notable changes in each Momotombo Record release (called Momotom
 macOS on Apple silicon only.
 
 ### Changes
+
 - The app is now called **Momotombo Record**. Settings from Momotombo are copied on the first start; projects stay in `Proyectos Momotombo`.
 - macOS packages can be signed with a Developer ID and notarized. macOS asks for the recording permissions once more after this update.
 - `momotombo-edit`, the command-line editor: list, describe, edit, analyze, open and export projects. It ships inside the app, so it no longer needs a source checkout.
 - Text overlays, voice enhancement and a recording quality analysis.
 
 ### Security
+
 - Each window can only call the app functions it needs, and recordings are served to the app with a token that changes on every start.
 
 ### Fixes
+
 - **Start recording** stays in view in the new recording screen; it was below the visible options in the default window.
 - `momotombo-edit analyze` no longer reports that the microphone track could not be analyzed for takes of some lengths.
 
 ### Removed
+
 - Moving projects and settings from names older than Momotombo.
 
 ## 0.1.0 — 2026-11-13
@@ -27,6 +31,7 @@ macOS on Apple silicon only.
 First release. macOS (Apple silicon and Intel) and Windows 10/11 x64. On Windows, the automated tests passed on GitHub's Windows machine, and the app was installed and used for recording on a real Windows PC; it has not been tried on every kind of hardware.
 
 ### Features
+
 - Screen, camera, microphone and system audio recording on separate tracks (macOS recording helper, ScreenCaptureKit).
 - Automatic zoom suggestions from clicks and pointer movement, editable by hand.
 - Timeline: trim, split, insert video (MP4, MOV, WebM).
@@ -39,8 +44,10 @@ First release. macOS (Apple silicon and Intel) and Windows 10/11 x64. On Windows
 - Spanish and English interface (Spanish is the main language).
 
 ### Fixes
+
 - Earlier development builds wrote VP9 + Opus as "MP4", which QuickTime and Windows' player opened as sound only. MP4 is now H.264 + AAC.
 
 ### Known limits
+
 - With the "Fallback" (browser) recording method, system audio is not recorded and the cursor is part of the video.
 - If the graphics card has no H.264 encoder: on Windows, Windows' software encoder is used (slower); otherwise the video is saved as WebM and the app says so.

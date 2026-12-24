@@ -5,7 +5,23 @@ import { localeOf, resolveLang, translate } from './i18n';
 import { EN } from './i18n-en';
 
 /** Strings that read the same in both languages (codec names, units). */
-const SAME = new Set(['Momotombo Record', 'H.264', 'VP9', 'VP8', '30 fps', '60 fps', '1080p', '4K', 'MP4 · H.264', 'MP4 · VP9', 'WebM · VP9', 'WebM · VP8', 'Formato', 'Zoom', 'V / Esc']);
+const SAME = new Set([
+  'Momotombo Record',
+  'H.264',
+  'VP9',
+  'VP8',
+  '30 fps',
+  '60 fps',
+  '1080p',
+  '4K',
+  'MP4 · H.264',
+  'MP4 · VP9',
+  'WebM · VP9',
+  'WebM · VP8',
+  'Formato',
+  'Zoom',
+  'V / Esc',
+]);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -59,7 +75,9 @@ describe('i18n', () => {
   });
 
   it('keeps the same placeholders in both languages', () => {
-    const broken = Object.entries(EN).filter(([es, en]) => params(es).join() !== params(en).join()).map(([es]) => es);
+    const broken = Object.entries(EN)
+      .filter(([es, en]) => params(es).join() !== params(en).join())
+      .map(([es]) => es);
     expect(broken).toEqual([]);
   });
 });

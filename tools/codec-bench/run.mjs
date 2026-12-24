@@ -15,9 +15,15 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
 const args = process.argv.slice(2);
-const opt = (name, def) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : def; };
+const opt = (name, def) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : def;
+};
 const out = args[0] && !args[0].startsWith('--') ? resolve(args[0]) : null;
-if (!out) { console.error('Usage: run.mjs <result.json> [--files <folder>] [--seconds 6] [--only 1080p30,4K60]'); process.exit(2); }
+if (!out) {
+  console.error('Usage: run.mjs <result.json> [--files <folder>] [--seconds 6] [--only 1080p30,4K60]');
+  process.exit(2);
+}
 const seconds = Number(opt('--seconds', '6'));
 const filesDir = resolve(opt('--files', join(root, 'apps', 'desktop', 'out', 'codec-bench')));
 
@@ -28,7 +34,12 @@ const appBitrate = (w, h, fps) => {
   const base = px >= 3840 * 2160 * 0.9 ? 40e6 : px >= 2560 * 1440 * 0.9 ? 22e6 : 12e6;
   return Math.round(base * (fps >= 50 ? 1.45 : 1) * 0.85);
 };
-const all = [[1920, 1080, 30], [1920, 1080, 60], [3840, 2160, 30], [3840, 2160, 60]];
+const all = [
+  [1920, 1080, 30],
+  [1920, 1080, 60],
+  [3840, 2160, 30],
+  [3840, 2160, 60],
+];
 const only = opt('--only', null)?.split(',');
 const targets = all
   .map(([W, H, fps]) => ({ W, H, fps, bitrate: appBitrate(W, H, fps), name: `${H >= 2000 ? '4K' : `${H}p`}${fps}` }))
@@ -45,7 +56,15 @@ const { build } = req('esbuild');
 const work = mkdtempSync(join(tmpdir(), 'momotombo-codec-bench-'));
 try {
   const appDir = join(work, 'app');
-  await build({ entryPoints: [join(here, 'page.mjs')], bundle: true, format: 'iife', platform: 'browser', target: 'chrome140', outfile: join(appDir, 'page.js'), logLevel: 'warning' });
+  await build({
+    entryPoints: [join(here, 'page.mjs')],
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: 'chrome140',
+    outfile: join(appDir, 'page.js'),
+    logLevel: 'warning',
+  });
   copyFileSync(join(here, 'app', 'main.cjs'), join(appDir, 'main.cjs'));
   writeFileSync(join(appDir, 'package.json'), JSON.stringify({ name: 'momotombo-codec-bench', private: true, main: 'main.cjs' }));
   writeFileSync(join(appDir, 'index.html'), '<!doctype html><meta charset="utf-8"><body style="margin:0"><script src="page.js"></script>');
@@ -53,10 +72,16 @@ try {
   const electronApp = join(dirname(req.resolve('electron/package.json')), 'dist', 'Electron.app');
   const { cached } = await import(join(root, 'tools', 'electron-artifacts.mjs'));
   const zip = cached(`ffmpeg:darwin:${process.arch}`);
-  if (!zip) { console.error(`First: node tools/electron-artifacts.mjs ffmpeg:darwin:${process.arch}`); process.exit(1); }
+  if (!zip) {
+    console.error(`First: node tools/electron-artifacts.mjs ffmpeg:darwin:${process.arch}`);
+    process.exit(1);
+  }
   execFileSync('cp', ['-cR', electronApp, join(work, 'Electron.app')]); // APFS clone
   execFileSync('ditto', ['-x', '-k', zip, join(work, 'ffmpeg')]);
-  execFileSync('cp', [join(work, 'ffmpeg', 'libffmpeg.dylib'), join(work, 'Electron.app', 'Contents', 'Frameworks', 'Electron Framework.framework', 'Versions', 'A', 'Libraries', 'libffmpeg.dylib')]);
+  execFileSync('cp', [
+    join(work, 'ffmpeg', 'libffmpeg.dylib'),
+    join(work, 'Electron.app', 'Contents', 'Frameworks', 'Electron Framework.framework', 'Versions', 'A', 'Libraries', 'libffmpeg.dylib'),
+  ]);
   execFileSync('codesign', ['--force', '--deep', '--sign', '-', join(work, 'Electron.app')], { stdio: 'ignore' });
   const exe = join(work, 'Electron.app', 'Contents', 'MacOS', 'Electron');
 
@@ -64,11 +89,20 @@ try {
   const code = await new Promise((res) => {
     const p = spawn(exe, [appDir, '--bench', JSON.stringify(config)], { stdio: ['ignore', 'pipe', 'pipe'] });
     p.stdout.on('data', (d) => process.stdout.write(d));
-    p.stderr.on('data', (d) => { const s = String(d); if (/error|fail/i.test(s) && !/GPU process|gles2|ContextResult/i.test(s)) process.stderr.write(s); });
+    p.stderr.on('data', (d) => {
+      const s = String(d);
+      if (/error|fail/i.test(s) && !/GPU process|gles2|ContextResult/i.test(s)) process.stderr.write(s);
+    });
     const timer = setTimeout(() => p.kill('SIGKILL'), 60 * 60_000);
-    p.on('exit', (c) => { clearTimeout(timer); res(c); });
+    p.on('exit', (c) => {
+      clearTimeout(timer);
+      res(c);
+    });
   });
-  if (code !== 0 || !existsSync(out)) { console.error(`codec-bench failed (exit ${code})`); process.exit(1); }
+  if (code !== 0 || !existsSync(out)) {
+    console.error(`codec-bench failed (exit ${code})`);
+    process.exit(1);
+  }
   console.log(`Result: ${out}\nFiles: ${filesDir}`);
 } finally {
   rmSync(work, { recursive: true, force: true });

@@ -19,7 +19,12 @@ function memorySink() {
   };
 }
 
-interface Box { type: string; start: number; size: number; header: number }
+interface Box {
+  type: string;
+  start: number;
+  size: number;
+  header: number;
+}
 
 function boxes(b: Uint8Array, start = 0, end = b.length): Box[] {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -29,7 +34,10 @@ function boxes(b: Uint8Array, start = 0, end = b.length): Box[] {
     let size = v.getUint32(p);
     const type = String.fromCharCode(b[p + 4]!, b[p + 5]!, b[p + 6]!, b[p + 7]!);
     let header = 8;
-    if (size === 1) { size = v.getUint32(p + 8) * 2 ** 32 + v.getUint32(p + 12); header = 16; }
+    if (size === 1) {
+      size = v.getUint32(p + 8) * 2 ** 32 + v.getUint32(p + 12);
+      header = 16;
+    }
     expect(size).toBeGreaterThanOrEqual(header);
     out.push({ type, start: p, size, header });
     p += size;

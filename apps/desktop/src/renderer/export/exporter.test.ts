@@ -5,10 +5,22 @@ class FakeEncoder {
   encodeQueueSize = 10;
   state = 'configured';
   private l = new Set<() => void>();
-  addEventListener(_: 'dequeue', fn: () => void) { this.l.add(fn); }
-  removeEventListener(_: 'dequeue', fn: () => void) { this.l.delete(fn); }
-  dequeue(n: number) { this.encodeQueueSize = n; for (const f of [...this.l]) { this.l.delete(f); f(); } }
-  get listeners() { return this.l.size; }
+  addEventListener(_: 'dequeue', fn: () => void) {
+    this.l.add(fn);
+  }
+  removeEventListener(_: 'dequeue', fn: () => void) {
+    this.l.delete(fn);
+  }
+  dequeue(n: number) {
+    this.encodeQueueSize = n;
+    for (const f of [...this.l]) {
+      this.l.delete(f);
+      f();
+    }
+  }
+  get listeners() {
+    return this.l.size;
+  }
 }
 
 describe('waitForEncodeQueue', () => {
@@ -73,19 +85,37 @@ describe('retryOnce', () => {
 
   it('succeeds on the second try', async () => {
     const attempt = vi.fn().mockRejectedValueOnce(new Error('timeout')).mockResolvedValue('frame');
-    await expect(retryOnce(attempt, () => undefined, (e) => e)).resolves.toBe('frame');
+    await expect(
+      retryOnce(
+        attempt,
+        () => undefined,
+        (e) => e,
+      ),
+    ).resolves.toBe('frame');
   });
 
   it('never retries an abort', async () => {
     const abort = Object.assign(new Error('x'), { name: 'AbortError' });
     const attempt = vi.fn().mockRejectedValue(abort);
-    await expect(retryOnce(attempt, () => undefined, () => new Error('wrapped'))).rejects.toBe(abort);
+    await expect(
+      retryOnce(
+        attempt,
+        () => undefined,
+        () => new Error('wrapped'),
+      ),
+    ).rejects.toBe(abort);
     expect(attempt).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('CompositorHolder', () => {
-  class FakeComp { lost = false; disposed = false; dispose() { this.disposed = true; } }
+  class FakeComp {
+    lost = false;
+    disposed = false;
+    dispose() {
+      this.disposed = true;
+    }
+  }
 
   it('keeps one compositor while its context lives', () => {
     const make = vi.fn(() => new FakeComp());
@@ -97,14 +127,21 @@ describe('CompositorHolder', () => {
 
   it('draws again on a new compositor when the context is lost during drawing', () => {
     const made: FakeComp[] = [];
-    const h = new CompositorHolder(() => { const c = new FakeComp(); made.push(c); return c; });
+    const h = new CompositorHolder(() => {
+      const c = new FakeComp();
+      made.push(c);
+      return c;
+    });
     const discarded: string[] = [];
     let calls = 0;
-    const out = h.draw((c) => {
-      calls++;
-      if (calls === 1) c.lost = true; // context taken away while this frame was drawn
-      return `frame${calls}`;
-    }, (r) => discarded.push(r));
+    const out = h.draw(
+      (c) => {
+        calls++;
+        if (calls === 1) c.lost = true; // context taken away while this frame was drawn
+        return `frame${calls}`;
+      },
+      (r) => discarded.push(r),
+    );
     expect(out).toBe('frame2');
     expect(discarded).toEqual(['frame1']);
     expect(made).toHaveLength(2);
@@ -113,6 +150,11 @@ describe('CompositorHolder', () => {
 
   it('gives up with an error instead of producing blank frames forever', () => {
     const h = new CompositorHolder(() => new FakeComp(), 2);
-    expect(() => h.draw((c) => { c.lost = true; return 0; })).toThrow();
+    expect(() =>
+      h.draw((c) => {
+        c.lost = true;
+        return 0;
+      }),
+    ).toThrow();
   });
 });

@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { addRecording, createProject, defaultAudio, layoutSegments, removeSegment, splitAt, type Project, type Recording } from '@momotombo/project-model';
 import { secondsToTicks as sec } from '@momotombo/timing';
 import {
-  FULL_SCALE, audioSlices, waveGain, waveHeight, columnLevel, computePeaks, decodePeaks, encodePeaks, peakDecodeRate, silentRanges, type Peaks,
+  FULL_SCALE,
+  audioSlices,
+  waveGain,
+  waveHeight,
+  columnLevel,
+  computePeaks,
+  decodePeaks,
+  encodePeaks,
+  peakDecodeRate,
+  silentRanges,
+  type Peaks,
 } from './peaks';
 
 const level = (v: number) => v / FULL_SCALE;
@@ -82,11 +92,18 @@ describe('columnLevel', () => {
 });
 
 describe('silentRanges', () => {
-  const peaks = (values: number[]): Peaks => ({ bucketsPerSecond: 10, peak: Uint16Array.from(values.map((v) => v * FULL_SCALE)), rms: new Uint16Array(values.length) });
+  const peaks = (values: number[]): Peaks => ({
+    bucketsPerSecond: 10,
+    peak: Uint16Array.from(values.map((v) => v * FULL_SCALE)),
+    rms: new Uint16Array(values.length),
+  });
 
   it('finds quiet stretches at least the minimum length, in seconds', () => {
     const p = peaks([0.5, 0, 0, 0, 0, 0, 0, 0.5, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0]);
-    expect(silentRanges(p, 0.01, 0.6)).toEqual([[0.1, 0.7], [1.1, 1.8]]);
+    expect(silentRanges(p, 0.01, 0.6)).toEqual([
+      [0.1, 0.7],
+      [1.1, 1.8],
+    ]);
   });
 
   it('judges quiet after the gain, so a boosted channel has fewer pauses', () => {
@@ -137,13 +154,22 @@ describe('peakDecodeRate', () => {
 
 function recording(id: string, seconds: number, micOffset = 0): Recording {
   return {
-    id, createdAt: '2026-10-16T00:00:00Z', duration: sec(seconds),
+    id,
+    createdAt: '2026-10-16T00:00:00Z',
+    duration: sec(seconds),
     sources: {
       screen: { kind: 'screen', file: `media/${id}/screen.mp4`, mime: 'video/mp4', width: 1920, height: 1080, fps: 30, startOffset: 0, duration: sec(seconds) },
       mic: { kind: 'mic', file: `media/${id}/mic.m4a`, mime: 'audio/mp4', startOffset: sec(micOffset), duration: sec(seconds) },
     },
-    capture: { backend: 'web', platform: 'test', target: { kind: 'display', label: 'P', bounds: { x: 0, y: 0, w: 10, h: 10 }, scaleFactor: 1 }, cursorInFrames: false, hasClicks: false },
-    syncOffsets: {}, markers: [],
+    capture: {
+      backend: 'web',
+      platform: 'test',
+      target: { kind: 'display', label: 'P', bounds: { x: 0, y: 0, w: 10, h: 10 }, scaleFactor: 1 },
+      cursorInFrames: false,
+      hasClicks: false,
+    },
+    syncOffsets: {},
+    markers: [],
   };
 }
 

@@ -21,14 +21,20 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_BYTES = 300 * 1024 * 1024;
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
+const arg = (n, d) => {
+  const i = process.argv.indexOf(n);
+  return i >= 0 ? process.argv[i + 1] : d;
+};
 const out = resolve(arg('--out', join(ROOT, 'apps', 'desktop', 'out', 'release-sources')));
 
 const req = createRequire(join(ROOT, 'apps', 'desktop', 'package.json'));
 const electronPkg = JSON.parse(readFileSync(req.resolve('electron/package.json'), 'utf8'));
 const electronVersion = electronPkg.version;
 const electronBin = req('electron'); // path to the Electron executable
-const chromeVersion = execFileSync(electronBin, ['-p', 'process.versions.chrome'], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8' }).trim();
+const chromeVersion = execFileSync(electronBin, ['-p', 'process.versions.chrome'], {
+  env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+  encoding: 'utf8',
+}).trim();
 
 async function get(url, { binary = false } = {}) {
   const res = await fetch(url);
@@ -45,7 +51,11 @@ async function download(url, file) {
   let n = 0;
   for await (const chunk of res.body) {
     n += chunk.length;
-    if (n > MAX_BYTES) { w.destroy(); rmSync(file, { force: true }); throw new Error(`${url}: exceeded ${MAX_BYTES} bytes, stopped`); }
+    if (n > MAX_BYTES) {
+      w.destroy();
+      rmSync(file, { force: true });
+      throw new Error(`${url}: exceeded ${MAX_BYTES} bytes, stopped`);
+    }
     hash.update(chunk);
     if (!w.write(chunk)) await new Promise((r) => w.once('drain', r));
   }
@@ -75,7 +85,9 @@ if (REBUNDLE) {
   mkdirSync(join(work, 'electron-patches'), { recursive: true });
 
   // 1) Revision pinned by Chromium for this Chromium version (only the ffmpeg_revision line).
-  const deps = Buffer.from(await get(`https://chromium.googlesource.com/chromium/src/+/refs/tags/${chromeVersion}/DEPS?format=TEXT`), 'base64').toString('utf8');
+  const deps = Buffer.from(await get(`https://chromium.googlesource.com/chromium/src/+/refs/tags/${chromeVersion}/DEPS?format=TEXT`), 'base64').toString(
+    'utf8',
+  );
   rev = /'ffmpeg_revision':\s*'([0-9a-f]{40})'/.exec(deps)?.[1];
   if (!rev) throw new Error('ffmpeg_revision not found in DEPS');
   commit = JSON.parse((await get(`https://chromium.googlesource.com/chromium/third_party/ffmpeg/+/${rev}?format=JSON`)).slice(4));
@@ -103,18 +115,35 @@ if (REBUNDLE) {
   info = {
     library: 'FFmpeg (Chromium fork) as shipped by Electron: libffmpeg.dylib (macOS) / ffmpeg.dll (Windows)',
     license: 'LGPL-2.1-or-later (full text: LICENSES.chromium.html, entry "ffmpeg")',
-    electron: electronVersion, chromium: chromeVersion,
+    electron: electronVersion,
+    chromium: chromeVersion,
     binaryVersionString: 'git-2026-07-15-6cfe2122b0',
     ffmpegRepository: 'https://chromium.googlesource.com/chromium/third_party/ffmpeg',
-    revision: rev, tree: commit.tree, revisionDate: commit.committer?.time, revisionSubject: commit.message.split('\n')[0],
+    revision: rev,
+    tree: commit.tree,
+    revisionDate: commit.committer?.time,
+    revisionSubject: commit.message.split('\n')[0],
     archive: { file: archiveName, ...archive, url: `https://chromium.googlesource.com/chromium/third_party/ffmpeg/+archive/${rev}.tar.gz` },
-    electronPatches: { source: `https://github.com/electron/electron/tree/${tag}/${entry?.patch_dir.replace(/^src\/electron\//, '') ?? 'patches/ffmpeg'}`, files: patches },
-    buildArgs: { file: `electron-${tag}-build-args-ffmpeg.gn`, source: `https://github.com/electron/electron/blob/${tag}/build/args/ffmpeg.gn`, sha256: createHash('sha256').update(gn).digest('hex') },
-    binaries: 'Electron official release assets ffmpeg-' + tag + '-<platform>-<arch>.zip (built without proprietary codecs), https://github.com/electron/electron/releases/tag/' + tag,
+    electronPatches: {
+      source: `https://github.com/electron/electron/tree/${tag}/${entry?.patch_dir.replace(/^src\/electron\//, '') ?? 'patches/ffmpeg'}`,
+      files: patches,
+    },
+    buildArgs: {
+      file: `electron-${tag}-build-args-ffmpeg.gn`,
+      source: `https://github.com/electron/electron/blob/${tag}/build/args/ffmpeg.gn`,
+      sha256: createHash('sha256').update(gn).digest('hex'),
+    },
+    binaries:
+      'Electron official release assets ffmpeg-' +
+      tag +
+      '-<platform>-<arch>.zip (built without proprietary codecs), https://github.com/electron/electron/releases/tag/' +
+      tag,
   };
   writeFileSync(join(work, 'SOURCE-INFO.json'), `${JSON.stringify(info, null, 1)}\n`);
 }
-writeFileSync(join(work, 'README.md'), `# FFmpeg source for Momotombo Record ${JSON.parse(readFileSync(join(ROOT, 'apps', 'desktop', 'package.json'), 'utf8')).version}
+writeFileSync(
+  join(work, 'README.md'),
+  `# FFmpeg source for Momotombo Record ${JSON.parse(readFileSync(join(ROOT, 'apps', 'desktop', 'package.json'), 'utf8')).version}
 
 Momotombo Record ships the FFmpeg library from Electron ${electronVersion} unchanged (Electron's release asset
 \`ffmpeg-${tag}-<platform>-<arch>.zip\`, built without proprietary codecs) as a separate, dynamically linked file.
@@ -131,7 +160,8 @@ Corresponding source (this folder):
 Momotombo Record distributes this FFmpeg library unchanged. You may replace it with an interface-compatible build
 (on macOS, re-sign the app afterwards). Momotombo Record's terms do not forbid modifying the library or reverse
 engineering for debugging such modifications.
-`);
+`,
+);
 const bundle = join(out, `momotombo-ffmpeg-lgpl-source-electron-${electronVersion}.tar.gz`);
 execFileSync('tar', ['-czf', bundle, '-C', out, `ffmpeg-source-electron-${electronVersion}`]);
 const bundleSha = createHash('sha256').update(readFileSync(bundle)).digest('hex');
@@ -139,8 +169,16 @@ writeFileSync(`${bundle}.sha256`, `${bundleSha}  ${bundle.split('/').pop()}\n`);
 // The archive is regenerated by the server on every download (same files, different bytes), so the
 // git tree id identifies the content; the bundle's SHA-256 identifies the exact file to publish.
 const record = {
-  electron: electronVersion, chromium: chromeVersion, binaryVersionString: info.binaryVersionString, revision: rev, tree: commit.tree, revisionDate: info.revisionDate,
-  archive: info.archive, electronPatches: patches, buildArgsSha256: info.buildArgs.sha256, bundle: { file: bundle.split('/').pop(), bytes: statSync(bundle).size, sha256: bundleSha }
+  electron: electronVersion,
+  chromium: chromeVersion,
+  binaryVersionString: info.binaryVersionString,
+  revision: rev,
+  tree: commit.tree,
+  revisionDate: info.revisionDate,
+  archive: info.archive,
+  electronPatches: patches,
+  buildArgsSha256: info.buildArgs.sha256,
+  bundle: { file: bundle.split('/').pop(), bytes: statSync(bundle).size, sha256: bundleSha },
 };
 // Kept in the repository: what each release must carry next to its packages (checked by codec-audit --release).
 writeFileSync(join(ROOT, 'docs', 'licenses', 'ffmpeg-source.json'), `${JSON.stringify(record, null, 1)}\n`);

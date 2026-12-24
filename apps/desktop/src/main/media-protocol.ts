@@ -10,9 +10,18 @@ import type { ProjectStore } from './projects';
 
 const TYPES: Record<string, string> = {
   // QuickTime files share the MP4 structure; Chromium plays them when served as MP4.
-  '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/mp4', '.webm': 'video/webm',
-  '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.weba': 'audio/webm', '.ogg': 'audio/ogg',
-  '.jsonl': 'application/x-ndjson', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png',
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.mov': 'video/mp4',
+  '.webm': 'video/webm',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+  '.weba': 'audio/webm',
+  '.ogg': 'audio/ogg',
+  '.jsonl': 'application/x-ndjson',
+  '.json': 'application/json',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
 };
 
 export function registerMediaScheme(): void {
@@ -36,13 +45,19 @@ export function handleMediaProtocol(store: ProjectStore): void {
       const range = req.headers.get('range');
       // The renderer (file://) uploads frames to WebGL, which requires CORS-approved media.
       const headers: Record<string, string> = {
-        'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*',
+        'Content-Type': type,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-store',
+        'Access-Control-Allow-Origin': '*',
       };
       if (range) {
         const m = /bytes=(\d*)-(\d*)/.exec(range);
         let start = m?.[1] ? Number(m[1]) : 0;
         let end = m?.[2] ? Number(m[2]) : size - 1;
-        if (!m?.[1] && m?.[2]) { start = Math.max(0, size - Number(m[2])); end = size - 1; }
+        if (!m?.[1] && m?.[2]) {
+          start = Math.max(0, size - Number(m[2]));
+          end = size - 1;
+        }
         if (start >= size || end < start) {
           return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
         }

@@ -10,11 +10,24 @@ const recording: Recording = {
   id: 'r1',
   createdAt: '2026-11-17T00:00:00Z',
   duration: secondsToTicks(60),
-  sources: { screen: { kind: 'screen', file: 'media/r1/screen.mp4', mime: 'video/mp4', width: 1920, height: 1080, fps: 30, startOffset: 0, duration: secondsToTicks(60) } },
+  sources: {
+    screen: {
+      kind: 'screen',
+      file: 'media/r1/screen.mp4',
+      mime: 'video/mp4',
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      startOffset: 0,
+      duration: secondsToTicks(60),
+    },
+  },
   capture: {
-    backend: 'web', platform: 'test',
+    backend: 'web',
+    platform: 'test',
     target: { kind: 'display', label: 'Display', bounds: { x: 0, y: 0, w: 1920, h: 1080 }, scaleFactor: 1 },
-    cursorInFrames: true, hasClicks: false,
+    cursorInFrames: true,
+    hasClicks: false,
   },
   syncOffsets: {},
   markers: [],
@@ -33,7 +46,16 @@ async function saveProject(folder: string, name: string, updatedAt: string): Pro
 async function cli(args: string[], stdin = async () => '') {
   let out = '';
   let err = '';
-  const code = await run([...args, '--root', root], { out: (t) => { out += t; }, err: (t) => { err += t; }, stdin, env: {} });
+  const code = await run([...args, '--root', root], {
+    out: (t) => {
+      out += t;
+    },
+    err: (t) => {
+      err += t;
+    },
+    stdin,
+    env: {},
+  });
   return { code, out, err, json: () => JSON.parse(out) };
 }
 
@@ -102,9 +124,21 @@ describe('apply', () => {
 
   it('applies ops from stdin, writes them and reports each op', async () => {
     const { dir } = await saveProject('a', 'Demo', '2026-11-01T00:00:00.000Z');
-    const { code, json } = await cli(['apply', 'latest', '-'], ops([{ op: 'cut', start: 0, end: 10 }, { op: 'addZoom', start: 1, end: 3 }]));
+    const { code, json } = await cli(
+      ['apply', 'latest', '-'],
+      ops([
+        { op: 'cut', start: 0, end: 10 },
+        { op: 'addZoom', start: 1, end: 3 },
+      ]),
+    );
     expect(code).toBe(EXIT.ok);
-    expect(json()).toMatchObject({ applied: 2, written: true, durationSeconds: { before: 60, after: 50 }, ops: [{ op: 'cut' }, { op: 'addZoom', placed: { start: 1, end: 3 } }], warnings: [] });
+    expect(json()).toMatchObject({
+      applied: 2,
+      written: true,
+      durationSeconds: { before: 60, after: 50 },
+      ops: [{ op: 'cut' }, { op: 'addZoom', placed: { start: 1, end: 3 } }],
+      warnings: [],
+    });
     expect(JSON.parse(await readFile(join(dir, 'project.json'), 'utf8')).zooms).toHaveLength(1);
     expect(await readFile(join(dir, 'project.json.bak'), 'utf8')).toContain('"zooms": []');
   });
@@ -141,7 +175,13 @@ describe('apply', () => {
 
   it('names the op and field of each invalid op, one per line', async () => {
     await saveProject('a', 'Demo', '2026-11-01T00:00:00.000Z');
-    const { code, err } = await cli(['apply', 'latest', '-'], ops([{ op: 'addZoom', start: 1, end: 2, zoom: 3 }, { op: 'cut', start: -1, end: 2 }]));
+    const { code, err } = await cli(
+      ['apply', 'latest', '-'],
+      ops([
+        { op: 'addZoom', start: 1, end: 2, zoom: 3 },
+        { op: 'cut', start: -1, end: 2 },
+      ]),
+    );
     expect(code).toBe(EXIT.invalid);
     expect(err.trim().split('\n')).toEqual([
       expect.stringMatching(/^momotombo-edit: op 0 \(addZoom\): .*zoom/),
@@ -211,7 +251,15 @@ describe('export', () => {
     let err = '';
     const launched: string[] = [];
     const io: Io = {
-      out: (t) => { out += t; }, err: (t) => { err += t; }, stdin: async () => '', env: { MOMOTOMBO_TEST_HOME: dirname(root) }, pollMs: 10,
+      out: (t) => {
+        out += t;
+      },
+      err: (t) => {
+        err += t;
+      },
+      stdin: async () => '',
+      env: { MOMOTOMBO_TEST_HOME: dirname(root) },
+      pollMs: 10,
       run: async () => ffprobe,
       launchApp: async (flag) => {
         launched.push(flag);
@@ -226,9 +274,20 @@ describe('export', () => {
     return { code, out, err, launched, json: () => JSON.parse(out) };
   }
 
-  const status = (requestId: string, fields: Record<string, unknown>) => JSON.stringify({
-    requestId, state: 'running', progress: 0, phase: null, outFile: null, bytes: null, error: null, reason: null, startedAt: '2026-11-17T00:00:00Z', finishedAt: null, ...fields,
-  });
+  const status = (requestId: string, fields: Record<string, unknown>) =>
+    JSON.stringify({
+      requestId,
+      state: 'running',
+      progress: 0,
+      phase: null,
+      outFile: null,
+      bytes: null,
+      error: null,
+      reason: null,
+      startedAt: '2026-11-17T00:00:00Z',
+      finishedAt: null,
+      ...fields,
+    });
 
   beforeEach(async () => {
     root = join(root, 'projects');
@@ -246,7 +305,11 @@ describe('export', () => {
     expect(code).toBe(EXIT.ok);
     expect(launched[0]).toMatch(/^--export-request=.*cache\/export-request-xr_[0-9a-f]{16}\.json$/);
     expect(json()).toMatchObject({
-      outFile: out, bytes: 11, format: 'mp4', timelineSeconds: 60, privacyAreas: 0,
+      outFile: out,
+      bytes: 11,
+      format: 'mp4',
+      timelineSeconds: 60,
+      privacyAreas: 0,
       media: { durationSeconds: 60.016, video: { codec: 'h264', width: 1920, height: 1080, fps: 60 }, audio: { codec: 'aac', sampleRate: 48000, channels: 2 } },
     });
     expect((await readdir(join(dir, 'cache'))).filter((f) => f.startsWith('export-'))).toEqual([]);
@@ -254,7 +317,9 @@ describe('export', () => {
 
   it('exits 6 when the app refuses and 7 when the export fails', async () => {
     await saveProject('a', 'Demo', '2026-11-01T00:00:00.000Z');
-    const refused = await exportCli(['latest'], async (r, file) => writeFile(file, status(r.requestId, { state: 'refused', reason: 'recording', error: 'Momotombo Record is recording.' })));
+    const refused = await exportCli(['latest'], async (r, file) =>
+      writeFile(file, status(r.requestId, { state: 'refused', reason: 'recording', error: 'Momotombo Record is recording.' })),
+    );
     expect(refused.code).toBe(EXIT.refused);
     expect(refused.err).toMatch(/refused the export \(recording\): Momotombo Record is recording/);
     const failed = await exportCli(['latest'], async (r, file) => writeFile(file, status(r.requestId, { state: 'failed', error: 'disk full' })));
@@ -262,10 +327,13 @@ describe('export', () => {
     expect(failed.err).toMatch(/disk full/);
   });
 
-  it('never takes another request\'s status for this one, and fails fast when the app never answers', async () => {
+  it("never takes another request's status for this one, and fails fast when the app never answers", async () => {
     await saveProject('a', 'Demo', '2026-11-01T00:00:00.000Z');
-    const { code, err } = await exportCli(['latest'], async (_r, file) =>
-      writeFile(file, status('xr_ffffffffffffffff', { state: 'done', outFile: '/old.mp4', bytes: 1 })), { takeDeadlineMs: 150 });
+    const { code, err } = await exportCli(
+      ['latest'],
+      async (_r, file) => writeFile(file, status('xr_ffffffffffffffff', { state: 'done', outFile: '/old.mp4', bytes: 1 })),
+      { takeDeadlineMs: 150 },
+    );
     expect(code).toBe(EXIT.usage);
     expect(err).toMatch(/did not acknowledge the export request within 0 s/);
   });
@@ -275,7 +343,13 @@ describe('export', () => {
     const { code, err } = await exportCli(['latest', '--timeout', '0.2'], async (r, file) => {
       await writeFile(file, status(r.requestId, { progress: 0.4 }));
       const cancel = join(dirname(file), `export-cancel-${r.requestId}`);
-      while (!(await readFile(cancel).then(() => true, () => false))) await new Promise((x) => setTimeout(x, 10));
+      while (
+        !(await readFile(cancel).then(
+          () => true,
+          () => false,
+        ))
+      )
+        await new Promise((x) => setTimeout(x, 10));
       await writeFile(file, status(r.requestId, { state: 'failed', progress: 0.4, error: 'Cancelled by momotombo-edit' }));
     });
     expect(code).toBe(EXIT.timeout);
@@ -284,7 +358,9 @@ describe('export', () => {
 
   it('says when the app does not confirm a cancellation', async () => {
     await saveProject('a', 'Demo', '2026-11-01T00:00:00.000Z');
-    const { code, err } = await exportCli(['latest', '--timeout', '0.2'], async (r, file) => writeFile(file, status(r.requestId, { progress: 0.4 })), { cancelWaitMs: 50 });
+    const { code, err } = await exportCli(['latest', '--timeout', '0.2'], async (r, file) => writeFile(file, status(r.requestId, { progress: 0.4 })), {
+      cancelWaitMs: 50,
+    });
     expect(code).toBe(EXIT.timeout);
     expect(err).toMatch(/did not confirm the cancellation \(.*export-status-xr_[0-9a-f]{16}\.json\)/);
   });
@@ -292,10 +368,14 @@ describe('export', () => {
   it('cancels the export when interrupted', async () => {
     await saveProject('a', 'Demo', '2026-11-01T00:00:00.000Z');
     const interrupt = new AbortController();
-    const { code, err } = await exportCli(['latest'], async (r, file) => {
-      await writeFile(file, status(r.requestId, { progress: 0.1 }));
-      interrupt.abort();
-    }, { interrupt: interrupt.signal, cancelWaitMs: 50 });
+    const { code, err } = await exportCli(
+      ['latest'],
+      async (r, file) => {
+        await writeFile(file, status(r.requestId, { progress: 0.1 }));
+        interrupt.abort();
+      },
+      { interrupt: interrupt.signal, cancelWaitMs: 50 },
+    );
     expect(code).toBe(EXIT.interrupted);
     expect(err).toMatch(/Interrupted \(it was running at 10%\)/);
   });
@@ -303,7 +383,8 @@ describe('export', () => {
   it('exits 3 when the app rejects the request as invalid', async () => {
     await saveProject('a', 'Demo', '2026-11-01T00:00:00.000Z');
     const { code } = await exportCli(['latest'], async (r, file) =>
-      writeFile(file, status(r.requestId, { state: 'refused', reason: 'invalid-request', error: 'bad --out' })));
+      writeFile(file, status(r.requestId, { state: 'refused', reason: 'invalid-request', error: 'bad --out' })),
+    );
     expect(code).toBe(EXIT.invalid);
   });
 
@@ -360,15 +441,26 @@ describe('export', () => {
 
 describe('launching the app', () => {
   it('starts an export in the background and passes the test home along', () => {
-    expect(openArgs('/A.app', '--export-request=/r.json', { MOMOTOMBO_TEST_HOME: '/tmp/h' }, true, '/dir')).toEqual(
-      ['-n', '-g', '--env', 'MOMOTOMBO_TEST_HOME=/tmp/h', '/A.app', '--args', '/dir', '--export-request=/r.json'],
-    );
+    expect(openArgs('/A.app', '--export-request=/r.json', { MOMOTOMBO_TEST_HOME: '/tmp/h' }, true, '/dir')).toEqual([
+      '-n',
+      '-g',
+      '--env',
+      'MOMOTOMBO_TEST_HOME=/tmp/h',
+      '/A.app',
+      '--args',
+      '/dir',
+      '--export-request=/r.json',
+    ]);
     expect(openArgs('/A.app', '--open-project=prj_1', {}, false)).toEqual(['-n', '/A.app', '--args', '--open-project=prj_1']);
   });
 
   it('summarises what ffprobe says about a file', () => {
-    expect(mediaSummary(JSON.stringify({ streams: [{ codec_type: 'video', codec_name: 'vp9', width: 1080, height: 1920, avg_frame_rate: '30000/1001' }] }))).toEqual({
-      durationSeconds: null, video: { codec: 'vp9', width: 1080, height: 1920, fps: 29.97 }, audio: null,
+    expect(
+      mediaSummary(JSON.stringify({ streams: [{ codec_type: 'video', codec_name: 'vp9', width: 1080, height: 1920, avg_frame_rate: '30000/1001' }] })),
+    ).toEqual({
+      durationSeconds: null,
+      video: { codec: 'vp9', width: 1080, height: 1920, fps: 29.97 },
+      audio: null,
     });
   });
 });

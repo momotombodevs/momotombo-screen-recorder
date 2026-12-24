@@ -2,9 +2,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  BACKUPS_KEPT, WriteConflictError, backupDir, writeProjectTextIfUnchanged, writeProjectTextKeepingBackup,
-} from '../main/project-file';
+import { BACKUPS_KEPT, WriteConflictError, backupDir, writeProjectTextIfUnchanged, writeProjectTextKeepingBackup } from '../main/project-file';
 
 let dir: string;
 const file = () => join(dir, 'project.json');

@@ -21,7 +21,22 @@ import { ExportMedia } from '../export/exporter';
 import { t } from '../i18n';
 import { synthesizeRecording, type FixtureLang } from '../smoke-fixtures';
 import { GifWriter, medianCutPalette } from './gif';
-import { all, button, click, createSampleProject, currentEditor, invoke, option, q, sleep, text, until, type Check, type OpenEditor, type SampleProject } from './harness';
+import {
+  all,
+  button,
+  click,
+  createSampleProject,
+  currentEditor,
+  invoke,
+  option,
+  q,
+  sleep,
+  text,
+  until,
+  type Check,
+  type OpenEditor,
+  type SampleProject,
+} from './harness';
 
 /** File names are fixed: the README links to them. The Spanish set adds "-es". */
 export const DOC_SHOTS = ['hero', 'project-list', 'editor', 'zoom-selected', 'privacy-area', 'vertical-9x16', 'export'] as const;
@@ -40,8 +55,21 @@ export async function runDocShots(): Promise<unknown> {
   const shots: string[] = [];
   const info = await api.appInfo();
   // Text that must never be on a published picture.
-  const forbidden = [info.projectsRoot, '/Users/', '/home/', '/private/', '/var/folders/', '/tmp/', 'momotombo-smoke', 'momotombo-docs', 'C:\\Users\\', 'AppData'].filter(Boolean);
-  const expect = (cond: unknown, message: string): void => { if (!cond) throw new Error(message); };
+  const forbidden = [
+    info.projectsRoot,
+    '/Users/',
+    '/home/',
+    '/private/',
+    '/var/folders/',
+    '/tmp/',
+    'momotombo-smoke',
+    'momotombo-docs',
+    'C:\\Users\\',
+    'AppData',
+  ].filter(Boolean);
+  const expect = (cond: unknown, message: string): void => {
+    if (!cond) throw new Error(message);
+  };
   const step = async (name: string, fn: () => Promise<string | void>): Promise<boolean> => {
     try {
       const detail = await fn();
@@ -70,11 +98,11 @@ export async function runDocShots(): Promise<unknown> {
     if (!sample) return done();
     if (lang === 'en') {
       const ed = currentEditor(sample.id);
-      const ok = ed && await step('Demo recording (GIF): from the compositor, automatic zoom moves in on the click', () => demoGif(ed));
+      const ok = ed && (await step('Demo recording (GIF): from the compositor, automatic zoom moves in on the click', () => demoGif(ed)));
       if (!ok) return done();
     }
     // The next language starts from an empty list again.
-    click(button(t("Volver a proyectos")), 'Back to projects');
+    click(button(t('Volver a proyectos')), 'Back to projects');
     await until(() => q('.project-card'), 8000);
     await api.trashProject(sample.id);
   }
@@ -106,7 +134,7 @@ export async function runDocShots(): Promise<unknown> {
 
     // The list shows a thumbnail once the editor has saved one, so the project is opened first.
     const ready = await step(`${L}: sample project opened, automatic zoom suggestions created`, async () => {
-      click(button(t("Actualizar")), 'Refresh button');
+      click(button(t('Actualizar')), 'Refresh button');
       const card = await until(() => all('.project-card').find((c) => text(q('.project-meta strong', c)) === name), 8000);
       expect(card, 'sample project not in the list');
       click(q('.project-thumb', card!), 'project card');
@@ -119,7 +147,7 @@ export async function runDocShots(): Promise<unknown> {
     if (!ready) return null;
 
     await step(`${L}: project list, only the sample project, with its thumbnail`, async () => {
-      click(button(t("Volver a proyectos")), 'Back to projects');
+      click(button(t('Volver a proyectos')), 'Back to projects');
       const card = await until(() => all('.project-card').find((c) => text(q('.project-meta strong', c)) === name && q('.project-thumb img', c)), 10_000);
       expect(card, 'sample project with thumbnail not in the list');
       const names = all('.project-card').map((c) => text(q('.project-meta strong', c)));
@@ -132,7 +160,10 @@ export async function runDocShots(): Promise<unknown> {
       if (card) click(q('.project-thumb', card), 'project card');
       return until(() => (q('.editor') ? currentEditor(sample.id) : null), 10_000);
     })();
-    if (!ed) { checks.push({ name: `${L}: editor reopened`, ok: false }); return null; }
+    if (!ed) {
+      checks.push({ name: `${L}: editor reopened`, ok: false });
+      return null;
+    }
     const { store } = ed;
     const zooms = () => [...store.project.zooms].sort((a, b) => a.start - b.start);
     const middle = (z: { start: number; end: number }) => z.start + Math.round((z.end - z.start) / 2);
@@ -155,7 +186,10 @@ export async function runDocShots(): Promise<unknown> {
       const id = addSampleEdits(ed, sample);
       store.select({ kind: 'privacy', id });
       store.setPlayhead(secondsToTicks(3.8));
-      expect(await until(() => q('.tl-item.tl-privacy') && q('.tl-item.tl-magnifier') && store.getState().selection?.kind === 'privacy', 3000), 'privacy area or magnifier missing from the timeline');
+      expect(
+        await until(() => q('.tl-item.tl-privacy') && q('.tl-item.tl-magnifier') && store.getState().selection?.kind === 'privacy', 3000),
+        'privacy area or magnifier missing from the timeline',
+      );
       return shoot('privacy-area');
     });
 
@@ -173,27 +207,33 @@ export async function runDocShots(): Promise<unknown> {
 
     await step(`${L}: vertical format (9:16)`, async () => {
       store.select(null);
-      click(option(t("Formato de video"), '9:16'), '9:16 format');
+      click(option(t('Formato de video'), '9:16'), '9:16 format');
       expect(await until(() => store.project.activeVariantId === 'v_9x16', 3000), '9:16 not selected');
       store.setPlayhead(secondsToTicks(1.2));
       const detail = await shoot('vertical-9x16');
-      click(option(t("Formato de video"), '16:9'), '16:9 format');
+      click(option(t('Formato de video'), '16:9'), '16:9 format');
       expect(await until(() => store.project.activeVariantId === 'v_16x9', 3000), 'did not return to 16:9');
       return detail;
     });
 
     await step(`${L}: export window, save location and encoder visible`, async () => {
       store.setPlayhead(middle(zooms()[0]!));
-      click(button(t("Exportar"), q('.topbar-right')!), 'Export in the top bar');
+      click(button(t('Exportar'), q('.topbar-right')!), 'Export in the top bar');
       const dialog = await until(() => q('.export-modal'), 3000);
       expect(dialog, 'export window did not open');
       // The privacy check pictures are drawn in the background; encoder and target arrive by IPC.
-      expect(await until(() => all('.privacy-check figure').length > 0 && all('.privacy-check .thumb-wait').length === 0, 10_000), 'privacy check frames not drawn');
+      expect(
+        await until(() => all('.privacy-check figure').length > 0 && all('.privacy-check .thumb-wait').length === 0, 10_000),
+        'privacy check frames not drawn',
+      );
       expect(await until(() => q('.export-encoder', dialog!), 10_000), 'encoder line not shown');
-      expect(await until(() => text(q('.export-target', dialog!)).includes('~/Movies/Momotombo'), 5000), `save location: "${text(q('.export-target', dialog!))}"`);
+      expect(
+        await until(() => text(q('.export-target', dialog!)).includes('~/Movies/Momotombo'), 5000),
+        `save location: "${text(q('.export-target', dialog!))}"`,
+      );
       const detail = await shoot('export');
       const encoder = text(q('.export-encoder', dialog!));
-      click(button(t("Cerrar"), dialog!), 'close the window');
+      click(button(t('Cerrar'), dialog!), 'close the window');
       expect(await until(() => !q('.export-modal'), 3000), 'window did not close');
       return `${detail} · ${encoder}`;
     });
@@ -210,12 +250,26 @@ export async function runDocShots(): Promise<unknown> {
     let id = '';
     store.apply((p) => {
       const r = addPrivacy(p, {
-        recordingId: pos!.recordingId, start: at, end: secondsToTicks(5.5), origin: 'manual',
-        region: rec.secretRegion, keyframes: [], effect: { kind: 'frosted' }, cornerRadius: 0.12, padFrames: 2,
+        recordingId: pos!.recordingId,
+        start: at,
+        end: secondsToTicks(5.5),
+        origin: 'manual',
+        region: rec.secretRegion,
+        keyframes: [],
+        effect: { kind: 'frosted' },
+        cornerRadius: 0.12,
+        padFrames: 2,
       });
       id = r.id;
       // The magnifier over the pointer resting on the sidebar after its last click (6.6–7.6 s).
-      return addMagnifier(r.project, { recordingId: pos!.recordingId, start: secondsToTicks(6.6), end: secondsToTicks(7.6), origin: 'manual', size: 280, zoom: 2 }).project;
+      return addMagnifier(r.project, {
+        recordingId: pos!.recordingId,
+        start: secondsToTicks(6.6),
+        end: secondsToTicks(7.6),
+        origin: 'manual',
+        size: 280,
+        zoom: 2,
+      }).project;
     });
     return id;
   }
@@ -251,8 +305,10 @@ export async function runDocShots(): Promise<unknown> {
         const screen = rec?.sources.screen && plan.screen ? await media.frameAt(rec.sources.screen.file, plan.screen.mediaTime / TICKS_PER_SECOND) : null;
         const camera = rec?.sources.camera && plan.camera ? await media.frameAt(rec.sources.camera.file, plan.camera.mediaTime / TICKS_PER_SECOND) : null;
         comp.render(plan, {
-          screen, screenSize: screen ? { width: screen.videoWidth, height: screen.videoHeight } : undefined,
-          camera, cameraSize: camera ? { width: camera.videoWidth, height: camera.videoHeight } : undefined,
+          screen,
+          screenSize: screen ? { width: screen.videoWidth, height: screen.videoHeight } : undefined,
+          camera,
+          cameraSize: camera ? { width: camera.videoWidth, height: camera.videoHeight } : undefined,
         });
         expect(!comp.lost, 'WebGL context lost');
         g.drawImage(gl, 0, 0, DEMO.width, DEMO.height);
@@ -292,7 +348,12 @@ export async function runDocShots(): Promise<unknown> {
           for (let c = 0; c < 3; c++) {
             let a = 0;
             let b = 0;
-            for (let y = by; y < by + 4; y++) for (let x = bx; x < bx + 4; x++) { const k = (y * DEMO.width + x) * 4 + c; a += src[k]!; b += back[k]!; }
+            for (let y = by; y < by + 4; y++)
+              for (let x = bx; x < bx + 4; x++) {
+                const k = (y * DEMO.width + x) * 4 + c;
+                a += src[k]!;
+                b += back[k]!;
+              }
             sum += Math.abs(a - b) / 16;
           }
           blocks++;

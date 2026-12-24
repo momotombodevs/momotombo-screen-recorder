@@ -17,27 +17,50 @@ class FakeMedia {
   preload = '';
   playsInline = false;
   released = false;
-  addEventListener() { return undefined; }
-  pause() { this.paused = true; }
-  removeAttribute(name: string) { if (name === 'src') this.src = ''; }
-  load() { if (!this.src) this.released = true; }
+  addEventListener() {
+    return undefined;
+  }
+  pause() {
+    this.paused = true;
+  }
+  removeAttribute(name: string) {
+    if (name === 'src') this.src = '';
+  }
+  load() {
+    if (!this.src) this.released = true;
+  }
 }
 
 function recording(id: string): Recording {
   return {
-    id, createdAt: '2026-10-16T00:00:00Z', duration: sec(5),
+    id,
+    createdAt: '2026-10-16T00:00:00Z',
+    duration: sec(5),
     sources: {
       screen: { kind: 'screen', file: `${id}/screen.webm`, mime: 'video/webm', width: 1920, height: 1080, fps: 30, startOffset: 0, duration: sec(5) },
       mic: { kind: 'mic', file: `${id}/mic.webm`, mime: 'audio/webm', startOffset: 0, duration: sec(5) },
     },
-    capture: { backend: 'web', platform: 'test', target: { kind: 'display', label: 'Pantalla', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 2 }, cursorInFrames: false, hasClicks: false },
-    syncOffsets: {}, markers: [],
+    capture: {
+      backend: 'web',
+      platform: 'test',
+      target: { kind: 'display', label: 'Pantalla', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 2 },
+      cursorInFrames: false,
+      hasClicks: false,
+    },
+    syncOffsets: {},
+    markers: [],
   };
 }
 
 function setup() {
   const created: FakeMedia[] = [];
-  vi.stubGlobal('document', { createElement: () => { const el = new FakeMedia(); created.push(el); return el; } });
+  vi.stubGlobal('document', {
+    createElement: () => {
+      const el = new FakeMedia();
+      created.push(el);
+      return el;
+    },
+  });
   vi.stubGlobal('window', { momotombo: { platform: 'test', on: () => () => undefined, invoke: async () => undefined } });
   vi.stubGlobal('cancelAnimationFrame', () => undefined);
   vi.useFakeTimers();
@@ -48,21 +71,60 @@ function setup() {
 
 function suspendedOutput() {
   const output = { start: () => undefined as void };
-  class Node { connect(n: unknown) { return n; } disconnect() { return undefined; } }
-  vi.stubGlobal('AudioContext', class {
-    state = 'suspended'; currentTime = 0; baseLatency = 0; outputLatency = 0; destination = new Node();
-    createGain() { return Object.assign(new Node(), { gain: { value: 1, setTargetAtTime() { return undefined; } } }); }
-    createWaveShaper() { return Object.assign(new Node(), { curve: null }); }
-    createMediaElementSource() { return new Node(); }
-    resume() { return new Promise<void>((r) => { output.start = () => { this.state = 'running'; r(); }; }); }
-    close() { return Promise.resolve(); }
-  });
+  class Node {
+    connect(n: unknown) {
+      return n;
+    }
+    disconnect() {
+      return undefined;
+    }
+  }
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'suspended';
+      currentTime = 0;
+      baseLatency = 0;
+      outputLatency = 0;
+      destination = new Node();
+      createGain() {
+        return Object.assign(new Node(), {
+          gain: {
+            value: 1,
+            setTargetAtTime() {
+              return undefined;
+            },
+          },
+        });
+      }
+      createWaveShaper() {
+        return Object.assign(new Node(), { curve: null });
+      }
+      createMediaElementSource() {
+        return new Node();
+      }
+      resume() {
+        return new Promise<void>((r) => {
+          output.start = () => {
+            this.state = 'running';
+            r();
+          };
+        });
+      }
+      close() {
+        return Promise.resolve();
+      }
+    },
+  );
   vi.stubGlobal('requestAnimationFrame', () => 0);
   return output;
 }
 
 describe('Player', () => {
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it('releases the media of a recording that left the project', () => {
     const { store, player, created } = setup();
@@ -94,7 +156,8 @@ describe('Player', () => {
     player.play();
     expect(store.getState().playing).toBe(false);
     output.start();
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     expect(store.getState().playing).toBe(true);
     player.pause();
     player.dispose();
@@ -106,7 +169,8 @@ describe('Player', () => {
     player.play();
     player.pause();
     output.start();
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     expect(store.getState().playing).toBe(false);
     player.dispose();
   });

@@ -26,8 +26,29 @@ export function buildAvCheck() {
   if (existsSync(bin)) return bin;
   mkdirSync(dirname(bin), { recursive: true });
   const sdk = execFileSync('xcrun', ['--show-sdk-path'], { encoding: 'utf8' }).trim();
-  execFileSync('xcrun', ['swiftc', '-O', '-swift-version', '5', '-sdk', sdk, '-target', `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macos13.0`,
-    '-framework', 'AVFoundation', '-framework', 'CoreMedia', '-framework', 'CoreVideo', SOURCE, '-o', bin], { stdio: ['ignore', 'ignore', 'pipe'] });
+  execFileSync(
+    'xcrun',
+    [
+      'swiftc',
+      '-O',
+      '-swift-version',
+      '5',
+      '-sdk',
+      sdk,
+      '-target',
+      `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macos13.0`,
+      '-framework',
+      'AVFoundation',
+      '-framework',
+      'CoreMedia',
+      '-framework',
+      'CoreVideo',
+      SOURCE,
+      '-o',
+      bin,
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe'] },
+  );
   return bin;
 }
 
@@ -61,13 +82,24 @@ export function problemsOf(report, { require = 'h264-aac', duration } = {}) {
 
 function mfCheck(file, opts) {
   const ps1 = join(here, 'mf-check.ps1');
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-File', resolve(file)], { encoding: 'utf8', timeout: 180_000, windowsHide: true });
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-File', resolve(file)], {
+    encoding: 'utf8',
+    timeout: 180_000,
+    windowsHide: true,
+  });
   const line = (r.stdout ?? '').trim().split(/\r?\n/).pop() ?? '';
   let report;
   try {
     report = JSON.parse(line);
   } catch {
-    return { ok: false, engine: 'Media Foundation', problems: [`probe gave no output (${r.status ?? r.signal ?? r.error?.message}): ${(r.stderr ?? '').slice(0, 300)}`], duration: 0, video: null, audio: null };
+    return {
+      ok: false,
+      engine: 'Media Foundation',
+      problems: [`probe gave no output (${r.status ?? r.signal ?? r.error?.message}): ${(r.stderr ?? '').slice(0, 300)}`],
+      duration: 0,
+      video: null,
+      audio: null,
+    };
   }
   const problems = problemsOf(report, opts);
   return { ...report, video: report.video ?? null, audio: report.audio ?? null, engine: 'Media Foundation', problems, ok: problems.length === 0 };
@@ -76,22 +108,36 @@ function mfCheck(file, opts) {
 /** @returns {{ ok: boolean, skipped?: boolean, engine?: string, problems: string[], duration: number, video: object | null, audio: object | null }} */
 export function avCheck(file, { require = 'h264-aac', duration } = {}) {
   if (process.platform === 'win32') return mfCheck(file, { require, duration });
-  if (process.platform !== 'darwin') return { ok: false, skipped: true, problems: [`no probe for this system (${process.platform})`], duration: 0, video: null, audio: null };
+  if (process.platform !== 'darwin')
+    return { ok: false, skipped: true, problems: [`no probe for this system (${process.platform})`], duration: 0, video: null, audio: null };
   const args = [resolve(file), ...(require ? ['--require', require] : []), ...(duration != null ? ['--duration', String(duration)] : [])];
   const r = spawnSync(buildAvCheck(), args, { encoding: 'utf8', timeout: 120_000 });
   const line = r.stdout.trim().split('\n').pop() ?? '';
   try {
     return { engine: 'AVFoundation', ...JSON.parse(line) };
   } catch {
-    return { ok: false, engine: 'AVFoundation', problems: [`probe gave no output (${r.status ?? r.signal}): ${r.stderr.slice(0, 300)}`], duration: 0, video: null, audio: null };
+    return {
+      ok: false,
+      engine: 'AVFoundation',
+      problems: [`probe gave no output (${r.status ?? r.signal}): ${r.stderr.slice(0, 300)}`],
+      duration: 0,
+      video: null,
+      audio: null,
+    };
   }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const file = args.find((a, i) => !a.startsWith('--') && !['--require', '--duration'].includes(args[i - 1]));
-  if (!file) { console.error('Usage: node tests/media-check/av-check.mjs <file> [--require h264-aac] [--duration s]'); process.exit(2); }
-  const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
+  if (!file) {
+    console.error('Usage: node tests/media-check/av-check.mjs <file> [--require h264-aac] [--duration s]');
+    process.exit(2);
+  }
+  const opt = (n) => {
+    const i = args.indexOf(n);
+    return i >= 0 ? args[i + 1] : undefined;
+  };
   const r = avCheck(file, { require: opt('--require') ?? 'h264-aac', duration: opt('--duration') != null ? Number(opt('--duration')) : undefined });
   console.log(JSON.stringify(r, null, 1));
   console.log(r.ok ? `✓ ${r.engine}: playable (H.264 video + AAC audio)` : `✗ ${r.engine ?? 'probe'}: ${r.problems.join('; ')}`);

@@ -9,7 +9,9 @@ vi.mock('./settings', () => ({ tm: (s: string, p?: Record<string, string>) => (p
 const { ExportTargets, ExportWriter, displayFolder, safeBaseName, uniquePath, writableFolder, writeErrorMessage } = await import('./export-writer');
 
 let dir: string;
-beforeEach(async () => { dir = await mkdtemp(join(tmpdir(), 'momotombo-export-writer-')); });
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'momotombo-export-writer-'));
+});
 afterEach(async () => {
   await chmod(dir, 0o755).catch(() => undefined);
   await rm(dir, { recursive: true, force: true });
@@ -28,7 +30,7 @@ describe('ExportWriter', () => {
     // While writing only the partial file exists.
     expect((await readdir(dir)).every((f) => f.endsWith('.momotombo-part'))).toBe(true);
     expect(await w.end(exportId, false)).toEqual({ path: target, bytes: 6 });
-    expect([...await readFile(target)]).toEqual([1, 9, 9, 4, 5, 6]);
+    expect([...(await readFile(target))]).toEqual([1, 9, 9, 4, 5, 6]);
     expect(await readdir(dir)).toEqual(['Demo 16x9.webm']);
     expect(w.pending).toBe(0);
   });
@@ -51,7 +53,7 @@ describe('ExportWriter', () => {
     await w.write(exportId, null, bytes(1, 2));
     expect(await readFile(target, 'utf8')).toBe('old');
     expect((await w.end(exportId, false))!.path).toBe(target);
-    expect([...await readFile(target)]).toEqual([1, 2]);
+    expect([...(await readFile(target))]).toEqual([1, 2]);
   });
 
   it('cancel deletes the partial file, keeps a file it would have replaced, and refuses later writes', async () => {
@@ -107,7 +109,8 @@ describe('ExportWriter', () => {
     // Windows ignores the mode bits of a folder; the same situation there is a deny entry in its
     // access list (icacls, part of Windows), here for everyone (S-1-1-0), administrators included.
     const win = process.platform === 'win32';
-    const icacls = (...args: string[]) => execFileSync(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'icacls.exe'), [locked, ...args], { stdio: 'ignore' });
+    const icacls = (...args: string[]) =>
+      execFileSync(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'icacls.exe'), [locked, ...args], { stdio: 'ignore' });
     if (win) icacls('/deny', '*S-1-1-0:(OI)(CI)(W)');
     else await chmod(locked, 0o555);
     try {

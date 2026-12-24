@@ -56,7 +56,7 @@ export class MicMeter {
   push(r: MeterReading, now: number): MeterView {
     const db = toDbfs(r.rms);
     const peakDb = toDbfs(r.peak);
-    const fallen = this.holdDb - Math.max(0, now - this.holdAt - HOLD_MS) / 1000 * HOLD_FALL_DB_PER_S;
+    const fallen = this.holdDb - (Math.max(0, now - this.holdAt - HOLD_MS) / 1000) * HOLD_FALL_DB_PER_S;
     if (peakDb >= fallen) {
       this.holdDb = peakDb;
       this.holdAt = now;

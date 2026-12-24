@@ -20,22 +20,48 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const argv = process.argv.slice(2);
-const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
+const opt = (n) => {
+  const i = argv.indexOf(n);
+  return i >= 0 ? argv[i + 1] : null;
+};
 const home = opt('--home');
 const patternFile = opt('--pattern');
-if (!home || !patternFile) { console.error('Usage: analyze.mjs --home <folder> --pattern <pattern.jsonl> [--probe <probe.json>] [--recording <id>] [--pause <s>:<length s>] [--out <result.json>] | --probe-args'); process.exit(2); }
+if (!home || !patternFile) {
+  console.error(
+    'Usage: analyze.mjs --home <folder> --pattern <pattern.jsonl> [--probe <probe.json>] [--recording <id>] [--pause <s>:<length s>] [--out <result.json>] | --probe-args',
+  );
+  process.exit(2);
+}
 const TICKS = 705_600_000;
-const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
+const median = (xs) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null;
+};
 const r3 = (x) => (x == null ? null : Math.round(x * 1000) / 1000);
 const r1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
-const jsonl = (f) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
+const jsonl = (f) =>
+  existsSync(f)
+    ? readFileSync(f, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => JSON.parse(l))
+    : [];
 
 // The newest web recording in the test home (or the one asked for).
-const projects = readdirSync(join(home, 'projects'), { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(home, 'projects', d.name, 'project.json')))
+const projects = readdirSync(join(home, 'projects'), { withFileTypes: true })
+  .filter((d) => d.isDirectory() && existsSync(join(home, 'projects', d.name, 'project.json')))
   .map((d) => ({ dir: join(home, 'projects', d.name), project: JSON.parse(readFileSync(join(home, 'projects', d.name, 'project.json'), 'utf8')) }));
 const all = projects.flatMap(({ dir, project }) => Object.values(project.recordings).map((rec) => ({ dir, project, rec })));
-const pick = opt('--recording') ? all.find((x) => x.rec.id === opt('--recording')) : all.filter((x) => x.rec.capture?.backend === 'web').sort((a, b) => a.rec.createdAt.localeCompare(b.rec.createdAt)).pop();
-if (!pick) { console.error('Recording not found'); process.exit(1); }
+const pick = opt('--recording')
+  ? all.find((x) => x.rec.id === opt('--recording'))
+  : all
+      .filter((x) => x.rec.capture?.backend === 'web')
+      .sort((a, b) => a.rec.createdAt.localeCompare(b.rec.createdAt))
+      .pop();
+if (!pick) {
+  console.error('Recording not found');
+  process.exit(1);
+}
 const { dir, project, rec } = pick;
 const mediaDir = join(dir, dirname(rec.sources.screen.file));
 
@@ -50,18 +76,34 @@ const startOffset = (k) => (rec.sources[k]?.startOffset ?? 0) / TICKS;
 // Fractions of the pattern's content area: the sync square, and for each target a box above and
 // left of its center (the cursor, baked into the video, sits at the center and below it).
 const boundsAt = (ms) => [...pattern].filter((e) => e.type === 'bounds' && e.epochMs <= ms).pop() ?? pattern.find((e) => e.type === 'bounds');
-const TARGETS = [[0.2, 0.42], [0.5, 0.42], [0.8, 0.42], [0.2, 0.72], [0.5, 0.72], [0.8, 0.72]];
+const TARGETS = [
+  [0.2, 0.42],
+  [0.5, 0.42],
+  [0.8, 0.42],
+  [0.2, 0.72],
+  [0.5, 0.72],
+  [0.8, 0.72],
+];
 function videoRegions() {
   const b = boundsAt(startedAt ?? Infinity);
   const c = b.content;
   // A window recording shows the window (title bar included) wherever it is; a display or region
   // recording shows the whole display (the region is a crop of it).
-  const frame = isWindow ? { x: b.window.x, y: b.window.y, w: b.window.width, h: b.window.height } : { x: b.display.bounds.x, y: b.display.bounds.y, w: b.display.bounds.width, h: b.display.bounds.height };
+  const frame = isWindow
+    ? { x: b.window.x, y: b.window.y, w: b.window.width, h: b.window.height }
+    : { x: b.display.bounds.x, y: b.display.bounds.y, w: b.display.bounds.width, h: b.display.bounds.height };
   const box = (x, y, w, h) => [(c.x + x - frame.x) / frame.w, (c.y + y - frame.y) / frame.h, w / frame.w, h / frame.h].map((v) => Math.round(v * 1e5) / 1e5);
-  return [box(0.89 * c.width, 0.05 * c.height, 0.08 * c.width, 0.12 * c.height), ...TARGETS.map(([tx, ty]) => box(tx * c.width - 30, ty * c.height - 30, 18, 18))];
+  return [
+    box(0.89 * c.width, 0.05 * c.height, 0.08 * c.width, 0.12 * c.height),
+    ...TARGETS.map(([tx, ty]) => box(tx * c.width - 30, ty * c.height - 30, 18, 18)),
+  ];
 }
 if (argv.includes('--probe-args')) {
-  const files = [`${join(dir, rec.sources.screen.file)}:${videoRegions().map((r) => r.join(',')).join(';')}`];
+  const files = [
+    `${join(dir, rec.sources.screen.file)}:${videoRegions()
+      .map((r) => r.join(','))
+      .join(';')}`,
+  ];
   if (rec.sources.mic) files.push(join(dir, rec.sources.mic.file));
   console.log(files.map((f) => JSON.stringify(f)).join(' '));
   process.exit(0);
@@ -91,9 +133,19 @@ const sessionOf = (ms) => {
 
 const result = {
   recording: {
-    id: rec.id, project: project.name, target: rec.capture.target.kind, region, durationS: r3(rec.duration / TICKS), hasClicks: rec.capture.hasClicks,
+    id: rec.id,
+    project: project.name,
+    target: rec.capture.target.kind,
+    region,
+    durationS: r3(rec.duration / TICKS),
+    hasClicks: rec.capture.hasClicks,
     pauses: pauses.map((p) => ({ atS: r3(sessionOf(p.from - 0.001) ?? 0), lengthS: p.to === null ? null : r3((p.to - p.from) / 1000) })),
-    sources: Object.fromEntries(Object.entries(rec.sources).map(([k, s]) => [k, { file: s.file, mime: s.mime, w: s.width, h: s.height, fps: s.fps, startOffsetS: r3(s.startOffset / TICKS), durationS: r3(s.duration / TICKS) }])),
+    sources: Object.fromEntries(
+      Object.entries(rec.sources).map(([k, s]) => [
+        k,
+        { file: s.file, mime: s.mime, w: s.width, h: s.height, fps: s.fps, startOffsetS: r3(s.startOffset / TICKS), durationS: r3(s.duration / TICKS) },
+      ]),
+    ),
     tracks: session.filter((e) => e.e === 'track').map(({ e: _e, ...t }) => t),
   },
   checks: [],
@@ -115,8 +167,11 @@ const pairs = pClicks.map((c, i) => {
   const d = s === null ? (startedAt === null ? downs[i] : undefined) : downs.find((x) => Math.abs(x.t / TICKS - s) < 0.1);
   return d ? { c, d } : null;
 });
-check('Every click the pattern saw is in the cursor log (count and button)', pairs.every((p) => p && (p.d.b === 'r') === (p.c.button === 2)) && downs.length === pClicks.length,
-  `pattern ${pClicks.length} (${pClicks.filter((c) => c.button === 2).length} right), recording ${downs.length} (${downs.filter((d) => d.b === 'r').length} right), matched ${pairs.filter(Boolean).length}`);
+check(
+  'Every click the pattern saw is in the cursor log (count and button)',
+  pairs.every((p) => p && (p.d.b === 'r') === (p.c.button === 2)) && downs.length === pClicks.length,
+  `pattern ${pClicks.length} (${pClicks.filter((c) => c.button === 2).length} right), recording ${downs.length} (${downs.filter((d) => d.b === 'r').length} right), matched ${pairs.filter(Boolean).length}`,
+);
 const matched = pairs.filter(Boolean);
 
 // Place: the pattern's click (fraction of its content area) mapped into the recorded area. For a
@@ -132,7 +187,11 @@ if (matched.length) {
   });
   if (isWindow) result.windowPositions = [...new Set(errs.map((e) => `${e.area.x},${e.area.y}`))].length;
   const worst = Math.max(...errs.map((e) => e.px));
-  check(isWindow ? 'Click position correct (relative to the window at that moment)' : 'Click position correct (relative to the region)', worst <= 2, `largest error ${worst.toFixed(2)} pt, median ${median(errs.map((e) => e.px)).toFixed(2)} pt`);
+  check(
+    isWindow ? 'Click position correct (relative to the window at that moment)' : 'Click position correct (relative to the region)',
+    worst <= 2,
+    `largest error ${worst.toFixed(2)} pt, median ${median(errs.map((e) => e.px)).toFixed(2)} pt`,
+  );
   result.clickPlaces = errs.map((e) => ({ dxPt: r3(e.dx * e.area.w), dyPt: r3(e.dy * e.area.h) }));
 }
 
@@ -141,15 +200,31 @@ const probe = opt('--probe') ? JSON.parse(readFileSync(opt('--probe'), 'utf8')) 
 const screenProbe = probe?.results?.find((x) => x.kind === 'video' && x.file.includes(rec.sources.screen?.file?.split('/').pop() ?? '\0'));
 const micProbe = probe?.results?.find((x) => x.kind === 'audio' && rec.sources.mic && x.file.includes(rec.sources.mic.file.split('/').pop()));
 const near = (x, xs) => xs.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
-const flashes = pattern.filter((e) => e.type === 'flash').map((e) => ({ s: sessionOf(e.frameEpochMs ?? e.epochMs), beep: e.beepEpochMs != null ? sessionOf(e.beepEpochMs) : null })).filter((f) => f.s !== null);
+const flashes = pattern
+  .filter((e) => e.type === 'flash')
+  .map((e) => ({ s: sessionOf(e.frameEpochMs ?? e.epochMs), beep: e.beepEpochMs != null ? sessionOf(e.beepEpochMs) : null }))
+  .filter((f) => f.s !== null);
 
 // Flashes: when the video shows each one against when the pattern drew it (its drawing time included).
 let flashLate = null;
 if (screenProbe?.rises?.length && flashes.length) {
-  const res = screenProbe.rises.map((v) => { const s = v + startOffset('screen'); return s - near(s, flashes.map((f) => f.s)); });
+  const res = screenProbe.rises.map((v) => {
+    const s = v + startOffset('screen');
+    return (
+      s -
+      near(
+        s,
+        flashes.map((f) => f.s),
+      )
+    );
+  });
   flashLate = median(res);
   const spread = Math.max(...res) - Math.min(...res);
-  check('Flashes in the video match the pattern (frame times do not drift)', spread < 0.05, `${res.length} flashes, error range ${(spread * 1000).toFixed(1)} ms; video median ${(flashLate * 1000).toFixed(1)} ms after the pattern drew (pattern drawing time included)`);
+  check(
+    'Flashes in the video match the pattern (frame times do not drift)',
+    spread < 0.05,
+    `${res.length} flashes, error range ${(spread * 1000).toFixed(1)} ms; video median ${(flashLate * 1000).toFixed(1)} ms after the pattern drew (pattern drawing time included)`,
+  );
   result.flashLateMs = res.map((x) => r1(x * 1000));
 }
 
@@ -160,7 +235,8 @@ const targetRises = screenProbe?.regions?.slice(1);
 if (matched.length && targetRises?.length === 6) {
   // A click without its own entry (Chromium logs none for a right click) gets the others' drawing time.
   const ORDER = ['mousedown', 'pointerdown', 'contextmenu'];
-  const timingOf = (c) => timings.filter((e) => ORDER.includes(e.name) && Math.abs(e.inputEpochMs - c.epochMs) < 50).sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name))[0];
+  const timingOf = (c) =>
+    timings.filter((e) => ORDER.includes(e.name) && Math.abs(e.inputEpochMs - c.epochMs) < 50).sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name))[0];
   const typicalDraw = median(matched.map(({ c }) => timingOf(c)?.durationMs).filter((x) => x != null));
   const rows = matched.map(({ c, d }) => {
     const et = timingOf(c);
@@ -171,28 +247,54 @@ if (matched.length && targetRises?.length === 6) {
     if (!seen.length) return { target: c.target, error: 'white target not found in the video' };
     // The same, from the pattern's own clock: when its frame reached the screen.
     const present = et ? sessionOf(et.presentEpochMs) : null;
-    return { target: c.target, drawMs: r1(drawMs), ...(et ? {} : { drawFromOtherClicks: true }), ms: r1((seen[0] - expected) * 1000), vsPatternMs: present === null ? null : r1((seen[0] - present) * 1000), inputVsLogMs: et && sessionOf(et.inputEpochMs) !== null ? r1((sessionOf(et.inputEpochMs) - d.t / TICKS) * 1000) : null };
+    return {
+      target: c.target,
+      drawMs: r1(drawMs),
+      ...(et ? {} : { drawFromOtherClicks: true }),
+      ms: r1((seen[0] - expected) * 1000),
+      vsPatternMs: present === null ? null : r1((seen[0] - present) * 1000),
+      inputVsLogMs: et && sessionOf(et.inputEpochMs) !== null ? r1((sessionOf(et.inputEpochMs) - d.t / TICKS) * 1000) : null,
+    };
   });
   result.clickVsVideo = rows;
   const ok = rows.filter((r) => r.ms != null);
-  check('Click to its response in the video ±20 ms (pattern drawing time excluded)', ok.length === rows.length && ok.every((r) => Math.abs(r.ms) <= 20),
-    ok.length ? `${ok.length}/${rows.length} clicks (${ok.filter((r) => r.drawFromOtherClicks).length} with drawing time taken from the others); median ${median(ok.map((r) => r.ms)).toFixed(1)} ms, largest ${Math.max(...ok.map((r) => Math.abs(r.ms))).toFixed(1)} ms (plus: video late); pattern drawing time ${median(ok.map((r) => r.drawMs))} ms` : rows.map((r) => r.error).join(', '));
+  check(
+    'Click to its response in the video ±20 ms (pattern drawing time excluded)',
+    ok.length === rows.length && ok.every((r) => Math.abs(r.ms) <= 20),
+    ok.length
+      ? `${ok.length}/${rows.length} clicks (${ok.filter((r) => r.drawFromOtherClicks).length} with drawing time taken from the others); median ${median(ok.map((r) => r.ms)).toFixed(1)} ms, largest ${Math.max(...ok.map((r) => Math.abs(r.ms))).toFixed(1)} ms (plus: video late); pattern drawing time ${median(ok.map((r) => r.drawMs))} ms`
+      : rows.map((r) => r.error).join(', '),
+  );
 }
 
 // The same against the flashes, as before Event Timing was logged (drawing time included).
 if (matched.length && flashLate !== null) {
-  const errs = matched.map(({ c, d }) => { const s = sessionOf(c.epochMs); return s === null ? null : (d.t / TICKS - (s + flashLate)) * 1000; }).filter((x) => x !== null);
+  const errs = matched
+    .map(({ c, d }) => {
+      const s = sessionOf(c.epochMs);
+      return s === null ? null : (d.t / TICKS - (s + flashLate)) * 1000;
+    })
+    .filter((x) => x !== null);
   result.clickTimesMs = errs.map((e) => Math.round(e));
-  check('Click time against the flashes ±50 ms (pattern drawing time included)', errs.every((e) => Math.abs(e) <= 50), `median ${median(errs).toFixed(1)} ms, largest ${Math.max(...errs.map(Math.abs)).toFixed(1)} ms (plus: late in the recording)`);
+  check(
+    'Click time against the flashes ±50 ms (pattern drawing time included)',
+    errs.every((e) => Math.abs(e) <= 50),
+    `median ${median(errs).toFixed(1)} ms, largest ${Math.max(...errs.map(Math.abs)).toFixed(1)} ms (plus: late in the recording)`,
+  );
 }
 
 // ─── Automatic zoom from the clicks ─────────────────────────────────────────
 const zooms = project.zooms.filter((z) => z.recordingId === rec.id);
 const lefts = downs.filter((d) => d.b !== 'r');
-const inView = lefts.filter((c) => zooms.some((z) => z.start <= c.t && c.t < z.end && Math.abs(z.center.x - c.x) < 0.4 / z.scale && Math.abs(z.center.y - c.y) < 0.4 / z.scale)).length;
+const inView = lefts.filter((c) =>
+  zooms.some((z) => z.start <= c.t && c.t < z.end && Math.abs(z.center.x - c.x) < 0.4 / z.scale && Math.abs(z.center.y - c.y) < 0.4 / z.scale),
+).length;
 const fullView = lefts.filter((c) => !zooms.some((z) => z.start <= c.t && c.t < z.end)).length;
-check('Auto zoom: suggestions from left clicks, every click stays visible', zooms.length > 0 && inView > 0 && inView + fullView === lefts.length,
-  `${zooms.length} zooms (${zooms.filter((z) => z.origin === 'auto').length} automatic); of ${lefts.length} left clicks ${inView} inside a zoom, ${fullView} in full view`);
+check(
+  'Auto zoom: suggestions from left clicks, every click stays visible',
+  zooms.length > 0 && inView > 0 && inView + fullView === lefts.length,
+  `${zooms.length} zooms (${zooms.filter((z) => z.origin === 'auto').length} automatic); of ${lefts.length} left clicks ${inView} inside a zoom, ${fullView} in full view`,
+);
 result.zooms = zooms.map((z) => ({ startS: r3(z.start / TICKS), endS: r3(z.end / TICKS), center: z.center, scale: z.scale, origin: z.origin, mode: z.mode }));
 
 // ─── Microphone ─────────────────────────────────────────────────────────────
@@ -200,11 +302,19 @@ if (screenProbe?.rises?.length && micProbe?.toneOnsets?.length) {
   // Against the picture: each tone the mic heard vs the flash shown with it.
   const shown = screenProbe.rises.map((v) => v + startOffset('screen'));
   const tones = micProbe.toneOnsets.map((a) => a + startOffset('mic'));
-  const pairs = tones.map((a) => { const f = near(a, shown); return { at: f, ms: (a - f) * 1000 }; }).filter((p) => Math.abs(p.ms) < 500);
+  const pairs = tones
+    .map((a) => {
+      const f = near(a, shown);
+      return { at: f, ms: (a - f) * 1000 };
+    })
+    .filter((p) => Math.abs(p.ms) < 500);
   if (pairs.length >= 2) {
     const drift = pairs[pairs.length - 1].ms - pairs[0].ms;
-    check('Microphone in sync with the video (±45 ms, drift < 20 ms)', pairs.every((p) => Math.abs(p.ms) <= 45) && Math.abs(drift) < 20,
-      `${pairs.length} tones; median ${median(pairs.map((p) => p.ms)).toFixed(1)} ms, range ${Math.min(...pairs.map((p) => p.ms)).toFixed(1)}…${Math.max(...pairs.map((p) => p.ms)).toFixed(1)} ms, drift start to end ${drift.toFixed(1)} ms (plus: audio late)`);
+    check(
+      'Microphone in sync with the video (±45 ms, drift < 20 ms)',
+      pairs.every((p) => Math.abs(p.ms) <= 45) && Math.abs(drift) < 20,
+      `${pairs.length} tones; median ${median(pairs.map((p) => p.ms)).toFixed(1)} ms, range ${Math.min(...pairs.map((p) => p.ms)).toFixed(1)}…${Math.max(...pairs.map((p) => p.ms)).toFixed(1)} ms, drift start to end ${drift.toFixed(1)} ms (plus: audio late)`,
+    );
     result.micSync = pairs.map((p) => ({ atS: r3(p.at), ms: r1(p.ms) }));
   } else check('Microphone in sync with the video', false, `only ${micProbe.toneOnsets.length} tones found in the microphone (speaker may be muted)`);
   // Against the app's clock: each tone vs when the pattern's beep left the speaker.
@@ -212,7 +322,11 @@ if (screenProbe?.rises?.length && micProbe?.toneOnsets?.length) {
   if (beeps.length) {
     const errs = tones.map((a) => (a - near(a, beeps)) * 1000).filter((e) => Math.abs(e) < 500);
     if (errs.length) {
-      check('Microphone in sync with the recording clock (±45 ms; when the beep left the speaker)', errs.every((e) => Math.abs(e) <= 45), `${errs.length} tones; median ${median(errs).toFixed(1)} ms, range ${Math.min(...errs).toFixed(1)}…${Math.max(...errs).toFixed(1)} ms (plus: audio late)`);
+      check(
+        'Microphone in sync with the recording clock (±45 ms; when the beep left the speaker)',
+        errs.every((e) => Math.abs(e) <= 45),
+        `${errs.length} tones; median ${median(errs).toFixed(1)} ms, range ${Math.min(...errs).toFixed(1)}…${Math.max(...errs).toFixed(1)} ms (plus: audio late)`,
+      );
       result.micVsClockMs = errs.map(r1);
     }
   }
@@ -221,7 +335,11 @@ if (screenProbe?.rises?.length && micProbe?.toneOnsets?.length) {
 // ─── Sources cover the recording ────────────────────────────────────────────
 for (const [k, s] of Object.entries(rec.sources)) {
   const end = (s.startOffset + s.duration) / TICKS;
-  check(`Source "${k}" lasts until the end of the recording`, Math.abs(end - rec.duration / TICKS) < 0.3, `start ${(s.startOffset / TICKS).toFixed(3)} s, end ${end.toFixed(3)} s, recording ${(rec.duration / TICKS).toFixed(3)} s`);
+  check(
+    `Source "${k}" lasts until the end of the recording`,
+    Math.abs(end - rec.duration / TICKS) < 0.3,
+    `start ${(s.startOffset / TICKS).toFixed(3)} s, end ${end.toFixed(3)} s, recording ${(rec.duration / TICKS).toFixed(3)} s`,
+  );
 }
 
 result.ok = result.checks.every((c) => c.ok);

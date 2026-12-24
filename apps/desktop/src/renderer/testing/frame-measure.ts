@@ -10,12 +10,28 @@
  * area of colour (Windows CI run 8) or a shape of a test pattern on a coloured ground (run 9:
  * Chromium's fake capture device) is not taken for it.
  */
-export interface Pixels { data: Uint8ClampedArray; width: number; height: number }
+export interface Pixels {
+  data: Uint8ClampedArray;
+  width: number;
+  height: number;
+}
 /** Box as fractions of the frame. */
-export interface Box { fx: number; fy: number; fw: number; fh: number }
-export interface SquareFound extends Box { rgb: [number, number, number]; fill: number; ring: number }
+export interface Box {
+  fx: number;
+  fy: number;
+  fw: number;
+  fh: number;
+}
+export interface SquareFound extends Box {
+  rgb: [number, number, number];
+  fill: number;
+  ring: number;
+}
 /** Why no square was taken (for the report). */
-export interface SquareMissing { reason: string; rgb?: [number, number, number] }
+export interface SquareMissing {
+  reason: string;
+  rgb?: [number, number, number];
+}
 
 /** Mean RGB of the size×size pixels around (cx, cy), given as fractions of the frame. */
 export function meanColor(p: Pixels, cx: number, cy: number, size = 8): [number, number, number] {
@@ -27,7 +43,9 @@ export function meanColor(p: Pixels, cx: number, cy: number, size = 8): [number,
     for (let x = mx - size / 2; x < mx + size / 2; x++) {
       if (x < 0 || y < 0 || x >= p.width || y >= p.height) continue;
       const i = (y * p.width + x) * 4;
-      sum[0] += p.data[i]!; sum[1] += p.data[i + 1]!; sum[2] += p.data[i + 2]!;
+      sum[0] += p.data[i]!;
+      sum[1] += p.data[i + 1]!;
+      sum[2] += p.data[i + 2]!;
       n++;
     }
   }
@@ -35,7 +53,8 @@ export function meanColor(p: Pixels, cx: number, cy: number, size = 8): [number,
 }
 
 /** Sum of the absolute differences of the RGB channels (0…765). */
-export const colorDistance = (a: readonly number[], b: readonly number[]): number => Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!) + Math.abs(a[2]! - b[2]!);
+export const colorDistance = (a: readonly number[], b: readonly number[]): number =>
+  Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!) + Math.abs(a[2]! - b[2]!);
 
 /**
  * The square around an expected place: `near` gives its expected middle and size (fractions of the
@@ -52,9 +71,22 @@ export function findSquare(p: Pixels, near: { cx: number; cy: number; fw: number
   const xb = Math.min(w - 1, Math.ceil((near.cx + near.fw) * w));
   const ya = Math.max(0, Math.floor((near.cy - near.fh) * h));
   const yb = Math.min(h - 1, Math.ceil((near.cy + near.fh) * h));
-  const like = (x: number, y: number) => { const i = (y * w + x) * 4; return Math.abs(d[i]! - rgb[0]) + Math.abs(d[i + 1]! - rgb[1]) + Math.abs(d[i + 2]! - rgb[2]) < 90; };
-  let x0 = w; let y0 = h; let x1 = -1; let y1 = -1;
-  for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) if (like(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const like = (x: number, y: number) => {
+    const i = (y * w + x) * 4;
+    return Math.abs(d[i]! - rgb[0]) + Math.abs(d[i + 1]! - rgb[1]) + Math.abs(d[i + 2]! - rgb[2]) < 90;
+  };
+  let x0 = w;
+  let y0 = h;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = ya; y <= yb; y++)
+    for (let x = xa; x <= xb; x++)
+      if (like(x, y)) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
   if (x1 < 0) return { reason: 'color not found', rgb };
   // Reaching the search window's edge: a plain area of that colour, not the square.
   if (x0 <= xa || x1 >= xb || y0 <= ya || y1 >= yb) return { reason: 'the same color runs to the edge of the search window (flat area)', rgb };
@@ -92,12 +124,25 @@ export const isFound = (x: SquareFound | SquareMissing | null | undefined): x is
 /** Uniform dark columns or rows at the frame's edges (letterbox/pillarbox), in pixels. */
 export function darkBands(p: Pixels): { left: number; right: number; top: number; bottom: number } {
   const { width: w, height: h, data: d } = p;
-  const dark = (x: number, y: number) => { const i = (y * w + x) * 4; return d[i]! + d[i + 1]! + d[i + 2]! < 24; };
-  const col = (x: number) => { for (let y = 0; y < h; y += 4) if (!dark(x, y)) return false; return true; };
-  const row = (y: number) => { for (let x = 0; x < w; x += 4) if (!dark(x, y)) return false; return true; };
-  let left = 0; while (left < w / 2 && col(left)) left++;
-  let right = 0; while (right < w / 2 && col(w - 1 - right)) right++;
-  let top = 0; while (top < h / 2 && row(top)) top++;
-  let bottom = 0; while (bottom < h / 2 && row(h - 1 - bottom)) bottom++;
+  const dark = (x: number, y: number) => {
+    const i = (y * w + x) * 4;
+    return d[i]! + d[i + 1]! + d[i + 2]! < 24;
+  };
+  const col = (x: number) => {
+    for (let y = 0; y < h; y += 4) if (!dark(x, y)) return false;
+    return true;
+  };
+  const row = (y: number) => {
+    for (let x = 0; x < w; x += 4) if (!dark(x, y)) return false;
+    return true;
+  };
+  let left = 0;
+  while (left < w / 2 && col(left)) left++;
+  let right = 0;
+  while (right < w / 2 && col(w - 1 - right)) right++;
+  let top = 0;
+  while (top < h / 2 && row(top)) top++;
+  let bottom = 0;
+  while (bottom < h / 2 && row(h - 1 - bottom)) bottom++;
   return { left, right, top, bottom };
 }

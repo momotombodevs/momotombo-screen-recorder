@@ -93,9 +93,15 @@ export class RasterCache<T> {
 }
 
 const ANCHOR_FRACTION: Record<TextAnchor, [number, number]> = {
-  'top-left': [0, 0], top: [0.5, 0], 'top-right': [1, 0],
-  left: [0, 0.5], center: [0.5, 0.5], right: [1, 0.5],
-  'bottom-left': [0, 1], bottom: [0.5, 1], 'bottom-right': [1, 1],
+  'top-left': [0, 0],
+  top: [0.5, 0],
+  'top-right': [1, 0],
+  left: [0, 0.5],
+  center: [0.5, 0.5],
+  right: [1, 0.5],
+  'bottom-left': [0, 1],
+  bottom: [0.5, 1],
+  'bottom-right': [1, 1],
 };
 
 export function anchoredBox(anchor: TextAnchor, at: { x: number; y: number }, w: number, h: number): Rect {
@@ -112,9 +118,7 @@ export interface TextRaster {
 }
 
 function newCanvas(w: number, h: number): HTMLCanvasElement | OffscreenCanvas {
-  return typeof OffscreenCanvas !== 'undefined'
-    ? new OffscreenCanvas(w, h)
-    : Object.assign(document.createElement('canvas'), { width: w, height: h });
+  return typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
 }
 
 let measureCtx: Ctx2D | null = null;
@@ -209,7 +213,13 @@ export function rasterKey(l: TextLayer): string {
   const st = l.stroke;
   const sh = l.shadow;
   return [
-    l.text, l.visibleGraphemes, l.align, l.fontSize, l.fontWeight, l.color, l.maxWidth,
+    l.text,
+    l.visibleGraphemes,
+    l.align,
+    l.fontSize,
+    l.fontWeight,
+    l.color,
+    l.maxWidth,
     bg ? `${bg.color}/${bg.opacity}/${bg.padding}/${bg.radius}` : '',
     st ? `${st.color}/${st.width}` : '',
     sh ? `${sh.color}/${sh.opacity}/${sh.blur}/${sh.offsetY}` : '',

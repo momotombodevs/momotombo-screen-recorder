@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  NOTICES_PATH, ROOT, collect, inventoryGaps, renderJson, renderMarkdown, shippedPackages, shippedProblems,
+  NOTICES_PATH,
+  ROOT,
+  collect,
+  inventoryGaps,
+  renderJson,
+  renderMarkdown,
+  shippedPackages,
+  shippedProblems,
 } from '../../../../tools/third-party-notices.mjs';
 
 const data = collect();
@@ -60,7 +67,7 @@ describe('third-party licenses', () => {
     ]);
   });
 
-  it('gives the app screen the same packages and the app\'s own license with its required notices', () => {
+  it("gives the app screen the same packages and the app's own license with its required notices", () => {
     const json = JSON.parse(renderJson(data)) as { ownLicense: string | null; ownNotice: string[]; packages: { name: string }[] };
     expect(json.ownLicense).toBe('PolyForm Shield License 1.0.0');
     expect(json.ownNotice.some((l) => l.startsWith('Required Notice:'))).toBe(true);

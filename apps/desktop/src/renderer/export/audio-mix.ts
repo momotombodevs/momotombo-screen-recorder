@@ -1,19 +1,13 @@
-import {
-  layoutSegments,
-  sequenceDuration,
-  type Project,
-  type SegmentPlacement,
-  type SourceKind,
-} from "@momotombo/project-model";
-import { TICKS_PER_SECOND } from "@momotombo/timing";
-import { LoudnessMeter } from "../audio/loudness";
-import { VoiceChain, channelGain, softLimit } from "../audio/voice-chain";
-import { t } from "../i18n";
+import { layoutSegments, sequenceDuration, type Project, type SegmentPlacement, type SourceKind } from '@momotombo/project-model';
+import { TICKS_PER_SECOND } from '@momotombo/timing';
+import { LoudnessMeter } from '../audio/loudness';
+import { VoiceChain, channelGain, softLimit } from '../audio/voice-chain';
+import { t } from '../i18n';
 
 export const SAMPLE_RATE = 48_000;
 const FADE_SECONDS = 0.008;
 
-export const AUDIO_KINDS = ["mic", "system"] as const satisfies readonly SourceKind[];
+export const AUDIO_KINDS = ['mic', 'system'] as const satisfies readonly SourceKind[];
 export type AudioKind = (typeof AUDIO_KINDS)[number];
 
 export interface DecodedAudio {
@@ -27,31 +21,25 @@ export const sourceKey = (recordingId: string, kind: AudioKind) => `${recordingI
 
 /** An audio source the export needs could not be read; the export stops instead of leaving it out. */
 export class AudioReadError extends Error {
-  override name = "AudioReadError";
+  override name = 'AudioReadError';
 }
 
-async function decodeSource(
-  file: string,
-  url: string,
-  ctx: BaseAudioContext,
-): Promise<AudioBuffer> {
+async function decodeSource(file: string, url: string, ctx: BaseAudioContext): Promise<AudioBuffer> {
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await ctx.decodeAudioData(await res.arrayBuffer());
   } catch {
-    const name = file.split("/").pop() ?? file;
+    const name = file.split('/').pop() ?? file;
     throw new AudioReadError(
-      t(
-        "No se pudo leer el audio de origen: {file}. Puede que el archivo esté dañado o falte. Puedes desactivar el audio e intentarlo de nuevo.",
-        { file: name },
-      ),
+      t('No se pudo leer el audio de origen: {file}. Puede que el archivo esté dañado o falte. Puedes desactivar el audio e intentarlo de nuevo.', {
+        file: name,
+      }),
     );
   }
 }
 
-const audible = (project: Project, k: AudioKind) =>
-  !project.audio[k].muted && project.audio[k].gain > 0;
+const audible = (project: Project, k: AudioKind) => !project.audio[k].muted && project.audio[k].gain > 0;
 
 export async function decodeTimelineAudio(
   project: Project,
@@ -71,23 +59,20 @@ export async function decodeTimelineAudio(
     return p;
   };
   const decoded: DecodedSources = new Map();
-  const url = (file: string) =>
-    mediaBase + file.split("/").map(encodeURIComponent).join("/");
+  const url = (file: string) => mediaBase + file.split('/').map(encodeURIComponent).join('/');
   const used = new Set(project.sequence.segments.map((s) => s.recordingId));
   for (const rec of Object.values(project.recordings)) {
     if (!used.has(rec.id)) continue;
     for (const k of kinds) {
       const src = rec.sources[k];
-      if (src)
-        decoded.set(sourceKey(rec.id, k), await decode(src.file));
+      if (src) decoded.set(sourceKey(rec.id, k), await decode(src.file));
       if (signal?.aborted) return null;
     }
   }
   return decoded;
 }
 
-const timelineLength = (project: Project) =>
-  Math.ceil((sequenceDuration(project) / TICKS_PER_SECOND) * SAMPLE_RATE);
+const timelineLength = (project: Project) => Math.ceil((sequenceDuration(project) / TICKS_PER_SECOND) * SAMPLE_RATE);
 
 const continues = (a: SegmentPlacement | undefined, b: SegmentPlacement | undefined) =>
   !!a && !!b && a.segment.recordingId === b.segment.recordingId && a.segment.sourceEnd === b.segment.sourceStart;
@@ -198,10 +183,7 @@ function runToEnd<T>(steps: Generator<void, T>): T {
   }
 }
 
-export function mixDecoded(
-  project: Project,
-  decoded: DecodedSources,
-): [Float32Array, Float32Array] | null {
+export function mixDecoded(project: Project, decoded: DecodedSources): [Float32Array, Float32Array] | null {
   const length = timelineLength(project);
   if (length === 0) return null;
   const L = new Float32Array(length);
@@ -231,11 +213,7 @@ export function mixDecoded(
  * the timeline has audible sound. A source that would be heard but cannot be decoded throws
  * AudioReadError: an export with audio never silently drops a track.
  */
-export async function mixTimelineAudio(
-  project: Project,
-  mediaBase: string,
-  signal?: AbortSignal,
-): Promise<[Float32Array, Float32Array] | null> {
+export async function mixTimelineAudio(project: Project, mediaBase: string, signal?: AbortSignal): Promise<[Float32Array, Float32Array] | null> {
   if (timelineLength(project) === 0) return null;
   const kinds = AUDIO_KINDS.filter((k) => audible(project, k));
   const decoded = await decodeTimelineAudio(project, mediaBase, kinds, signal);

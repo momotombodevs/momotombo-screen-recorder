@@ -38,8 +38,14 @@ export type HelperMessage =
   | { type: 'status'; elapsedMs: number; micLevel: number; micPeak?: number; dropped: number }
   | { type: 'interrupted'; code: string; message: string }
   | {
-      type: 'stopped'; durationMs: number; files: HelperFile[]; cursor: string | null; markers: number[];
-      hasClicks: boolean; clicks?: number; cursorSamples?: number;
+      type: 'stopped';
+      durationMs: number;
+      files: HelperFile[];
+      cursor: string | null;
+      markers: number[];
+      hasClicks: boolean;
+      clicks?: number;
+      cursorSamples?: number;
     }
   | { type: 'cancelled' }
   | { type: 'access'; screen?: string; camera?: string; mic?: string }
@@ -50,7 +56,11 @@ const TYPES = new Set(['hello', 'ready', 'started', 'status', 'interrupted', 'st
 /** One stdout line → message, or null for anything that is not a known message. */
 export function parseHelperLine(line: string): HelperMessage | null {
   let v: unknown;
-  try { v = JSON.parse(line); } catch { return null; }
+  try {
+    v = JSON.parse(line);
+  } catch {
+    return null;
+  }
   if (!v || typeof v !== 'object' || !TYPES.has((v as { type?: unknown }).type as string)) return null;
   const m = v as HelperMessage;
   if (m.type === 'stopped' && (!Array.isArray(m.files) || typeof m.durationMs !== 'number')) return null;
@@ -60,7 +70,10 @@ export function parseHelperLine(line: string): HelperMessage | null {
 
 /** An error reported by the helper, with its machine-readable code. */
 export class HelperError extends Error {
-  constructor(readonly code: string, message: string) {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -101,7 +114,7 @@ export function prepareCommand(args: BackendStartArgs, ownPid: number, backend: 
     outDir: args.outDir,
     display: isWindow ? null : displayId,
     window: isWindow ? numericId(t.sourceId) : null,
-    region: t.kind === 'region' ? t.region ?? null : null,
+    region: t.kind === 'region' ? (t.region ?? null) : null,
     // Area the cursor log is relative to; for windows the helper follows the window itself.
     bounds: isWindow ? null : args.targetBounds,
     fps: args.config.fps,
@@ -122,8 +135,15 @@ export function recordingResult(m: Extract<HelperMessage, { type: 'stopped' }>, 
     if (f.error) continue;
     const startOffsetMs = Math.max(0, f.startOffsetMs);
     sources[f.kind] = {
-      kind: f.kind, file: rel(f.name), mime: f.mime, width: f.width, height: f.height, fps: f.fps,
-      sampleRate: f.sampleRate, channels: f.channels, startOffset: msToTicks(startOffsetMs),
+      kind: f.kind,
+      file: rel(f.name),
+      mime: f.mime,
+      width: f.width,
+      height: f.height,
+      fps: f.fps,
+      sampleRate: f.sampleRate,
+      channels: f.channels,
+      startOffset: msToTicks(startOffsetMs),
       duration: msToTicks(Math.max(0, f.durationMs ?? m.durationMs - startOffsetMs)),
     };
   }
@@ -165,7 +185,11 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' && Number
 export function parseProbeOutput(stdout: string): ProbedFile[] {
   for (const line of stdout.split('\n')) {
     let v: unknown;
-    try { v = JSON.parse(line); } catch { continue; }
+    try {
+      v = JSON.parse(line);
+    } catch {
+      continue;
+    }
     if (!v || typeof v !== 'object' || (v as { type?: unknown }).type !== 'probe') continue;
     const r = v as { files?: unknown; error?: unknown };
     if (typeof r.error === 'string') throw new HelperError('probe', r.error);
@@ -174,11 +198,21 @@ export function parseProbeOutput(stdout: string): ProbedFile[] {
       if (!f || typeof f !== 'object' || typeof (f as { name?: unknown }).name !== 'string') return [];
       const o = f as Record<string, unknown>;
       const kind = o.kind === 'video' || o.kind === 'audio' ? o.kind : undefined;
-      return [{
-        name: o.name as string, kind, durationMs: num(o.durationMs), firstMs: num(o.firstMs), samples: num(o.samples),
-        assetDurationMs: num(o.assetDurationMs), width: num(o.width), height: num(o.height),
-        sampleRate: num(o.sampleRate), channels: num(o.channels), error: typeof o.error === 'string' ? o.error : undefined,
-      }];
+      return [
+        {
+          name: o.name as string,
+          kind,
+          durationMs: num(o.durationMs),
+          firstMs: num(o.firstMs),
+          samples: num(o.samples),
+          assetDurationMs: num(o.assetDurationMs),
+          width: num(o.width),
+          height: num(o.height),
+          sampleRate: num(o.sampleRate),
+          channels: num(o.channels),
+          error: typeof o.error === 'string' ? o.error : undefined,
+        },
+      ];
     });
   }
   throw new HelperError('probe-output', 'no probe report');
@@ -211,7 +245,10 @@ export class HelperClient extends EventEmitter {
   private stderr = '';
   exitCode: number | null | undefined = undefined;
 
-  constructor(private readonly path: string, private readonly argv: string[] = []) {
+  constructor(
+    private readonly path: string,
+    private readonly argv: string[] = [],
+  ) {
     super();
   }
 
@@ -230,7 +267,9 @@ export class HelperClient extends EventEmitter {
     const hello = this.waitFor('hello', timeoutMs);
     proc.on('error', (e) => this.rejectAll(e));
     proc.stdin.on('error', () => undefined);
-    proc.stderr.on('data', (d: Buffer) => { this.stderr = (this.stderr + d.toString()).slice(-4000); });
+    proc.stderr.on('data', (d: Buffer) => {
+      this.stderr = (this.stderr + d.toString()).slice(-4000);
+    });
     createInterface({ input: proc.stdout }).on('line', (line) => {
       const m = parseHelperLine(line);
       if (m) this.dispatch(m);
@@ -260,8 +299,14 @@ export class HelperClient extends EventEmitter {
         reject(new HelperError('timeout', type));
       }, timeoutMs);
       this.waiters.set(type, {
-        resolve: (m) => { clearTimeout(timer); resolve(m); },
-        reject: (e) => { clearTimeout(timer); reject(e); },
+        resolve: (m) => {
+          clearTimeout(timer);
+          resolve(m);
+        },
+        reject: (e) => {
+          clearTimeout(timer);
+          reject(e);
+        },
       });
     });
   }
@@ -292,6 +337,8 @@ export class HelperClient extends EventEmitter {
     const proc = this.proc;
     if (!proc) return;
     proc.stdin.end();
-    setTimeout(() => { if (this.proc === proc) proc.kill(); }, killAfterMs).unref();
+    setTimeout(() => {
+      if (this.proc === proc) proc.kill();
+    }, killAfterMs).unref();
   }
 }

@@ -12,5 +12,7 @@ out({ e: 'd', b: 'l', at: 1000.25, now, gx: 300, gy: 200 });
 out({ e: 'u', b: 'l', at: 1000.31, now, gx: 300, gy: 200 });
 if (window) out({ type: 'window', at: 1000.4, now, gx: 150, gy: 50, w: 800, h: 600 });
 out({ e: 's', dy: -3, at: 1000.5, now, gx: 310, gy: 210 });
-process.stdin.on('data', (d) => { if (String(d).includes('stop')) process.exit(0); });
+process.stdin.on('data', (d) => {
+  if (String(d).includes('stop')) process.exit(0);
+});
 process.stdin.on('end', () => process.exit(0));

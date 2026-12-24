@@ -110,7 +110,8 @@ export const VP8_PROFILE: DistributionProfile = {
   nativeRecorder: false,
 };
 
-export const DIST: DistributionId = typeof __MOMOTOMBO_DIST__ === 'string' && (__MOMOTOMBO_DIST__ === 'webm' || __MOMOTOMBO_DIST__ === 'webm-vp8') ? __MOMOTOMBO_DIST__ : 'mp4';
+export const DIST: DistributionId =
+  typeof __MOMOTOMBO_DIST__ === 'string' && (__MOMOTOMBO_DIST__ === 'webm' || __MOMOTOMBO_DIST__ === 'webm-vp8') ? __MOMOTOMBO_DIST__ : 'mp4';
 /** False only in the experimental VP8 build; code behind it is dropped by the bundler there. */
 export const PATENT_POOL_CODECS: boolean = DIST === 'mp4' || DIST === 'webm';
 export const PROFILE: DistributionProfile = DIST === 'mp4' ? MP4_PROFILE : DIST === 'webm' ? WEBM_PROFILE : VP8_PROFILE;
@@ -121,8 +122,14 @@ function avcCodecString(width: number, height: number, fps: number): string {
   const mbps = fs * fps;
   // [MaxMBPS, MaxFS, level_idc]: 4.0, 4.2, 5.0, 5.1, 5.2, 6.0, 6.1, 6.2
   const levels: [number, number, number][] = [
-    [245_760, 8_192, 0x28], [522_240, 8_704, 0x2a], [589_824, 22_080, 0x32], [983_040, 36_864, 0x33],
-    [2_073_600, 36_864, 0x34], [4_177_920, 139_264, 0x3c], [8_355_840, 139_264, 0x3d], [16_711_680, 139_264, 0x3e],
+    [245_760, 8_192, 0x28],
+    [522_240, 8_704, 0x2a],
+    [589_824, 22_080, 0x32],
+    [983_040, 36_864, 0x33],
+    [2_073_600, 36_864, 0x34],
+    [4_177_920, 139_264, 0x3c],
+    [8_355_840, 139_264, 0x3d],
+    [16_711_680, 139_264, 0x3e],
   ];
   const lvl = levels.find(([maxMbps, maxFs]) => mbps <= maxMbps && fs <= maxFs)?.[2] ?? 0x3e;
   return `avc1.6400${lvl.toString(16).padStart(2, '0')}`;

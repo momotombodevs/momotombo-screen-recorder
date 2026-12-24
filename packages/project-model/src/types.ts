@@ -142,11 +142,7 @@ export interface CameraLayoutItem extends ItemBase {
   split?: number;
 }
 
-export type PrivacyEffect =
-  | { kind: 'solid'; color: Hex }
-  | { kind: 'frosted' }
-  | { kind: 'blur'; strength: number }
-  | { kind: 'pixelate'; block: number };
+export type PrivacyEffect = { kind: 'solid'; color: Hex } | { kind: 'frosted' } | { kind: 'blur'; strength: number } | { kind: 'pixelate'; block: number };
 
 export interface PrivacyKeyframe {
   t: Ticks;

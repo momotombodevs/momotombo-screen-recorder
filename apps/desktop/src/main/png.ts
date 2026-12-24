@@ -53,11 +53,12 @@ export function circleIcon(size: number, rgb: [number, number, number], ring = f
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const d = Math.hypot(x - c, y - c);
-      const a = ring
-        ? Math.max(0, Math.min(1, 1.2 - Math.abs(d - r) / (size * 0.06)))
-        : Math.max(0, Math.min(1, r - d + 0.5));
+      const a = ring ? Math.max(0, Math.min(1, 1.2 - Math.abs(d - r) / (size * 0.06))) : Math.max(0, Math.min(1, r - d + 0.5));
       const i = (y * size + x) * 4;
-      px[i] = rgb[0]; px[i + 1] = rgb[1]; px[i + 2] = rgb[2]; px[i + 3] = Math.round(a * 255);
+      px[i] = rgb[0];
+      px[i + 1] = rgb[1];
+      px[i + 2] = rgb[2];
+      px[i + 3] = Math.round(a * 255);
     }
   }
   return encodePng(size, size, px);
@@ -82,7 +83,7 @@ function polygonSdf(px: number, py: number, poly: readonly Point[]): number {
     const ey = by - ay;
     const t = Math.max(0, Math.min(1, ((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey)));
     d = Math.min(d, Math.hypot(px - ax - ex * t, py - ay - ey * t));
-    if ((ay > py) !== (by > py) && px < ax + ((py - ay) * ex) / ey) inside = !inside;
+    if (ay > py !== by > py && px < ax + ((py - ay) * ex) / ey) inside = !inside;
   }
   return inside ? -d : d;
 }
@@ -95,8 +96,17 @@ const ISOTYPE_SCALE = 96 / 2792;
 const ISOTYPE_ORIGIN: Point = [27, 52];
 const toIconSpace = (points: readonly Point[]): Point[] =>
   points.map(([x, y]) => [ISOTYPE_ORIGIN[0] + x * ISOTYPE_SCALE, ISOTYPE_ORIGIN[1] + y * ISOTYPE_SCALE]);
-const BACK_PEAK = toIconSpace([[1324.695, 520.395], [2016.987, 1340.695], [2644.329, 1340.695], [1638.43, 148.69]]);
-const FRONT_PEAK = toIconSpace([[185.39, 1340.695], [1815.76, 1340.695], [1000.581, 366.29]]);
+const BACK_PEAK = toIconSpace([
+  [1324.695, 520.395],
+  [2016.987, 1340.695],
+  [2644.329, 1340.695],
+  [1638.43, 148.69],
+]);
+const FRONT_PEAK = toIconSpace([
+  [185.39, 1340.695],
+  [1815.76, 1340.695],
+  [1000.581, 366.29],
+]);
 const ERUPTION: Point = [103, 42];
 const ERUPTION_RADIUS = 10;
 
@@ -132,7 +142,10 @@ export function appIcon(size: number): Buffer {
       paint(ICON_LAVA, cov(polygonSdf(u, v, FRONT_PEAK)));
       paint(ICON_LAVA, cov(Math.hypot(u - ERUPTION[0], v - ERUPTION[1]) - ERUPTION_RADIUS));
       const i = (y * size + x) * 4;
-      px[i] = Math.round(color[0]); px[i + 1] = Math.round(color[1]); px[i + 2] = Math.round(color[2]); px[i + 3] = Math.round(aTile * 255);
+      px[i] = Math.round(color[0]);
+      px[i + 1] = Math.round(color[1]);
+      px[i + 2] = Math.round(color[2]);
+      px[i + 3] = Math.round(aTile * 255);
     }
   }
   return encodePng(size, size, px);

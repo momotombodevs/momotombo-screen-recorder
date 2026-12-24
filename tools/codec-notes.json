@@ -5,11 +5,7 @@
       "id": "ffmpeg",
       "name": "FFmpeg (libffmpeg, la compilación de Electron sin códecs propietarios)",
       "nameEn": "FFmpeg (libffmpeg, Electron's build without proprietary codecs)",
-      "profiles": [
-        "mp4",
-        "webm",
-        "webm-vp8"
-      ],
+      "profiles": ["mp4", "webm", "webm-vp8"],
       "chromiumTitle": "ffmpeg",
       "where": {
         "es": "Biblioteca aparte, enlazada dinámicamente (macOS: libffmpeg.dylib, Windows: ffmpeg.dll). Es la compilación oficial de Electron sin códecs propietarios (configuración de compilación de Electron: ffmpeg_branding \"Chromium\", proprietary_codecs false); decodificadores medidos: FLAC, MP3, Vorbis, Opus, PCM. No tiene decodificadores H.264 ni AAC, ni codificadores.",
@@ -29,11 +25,7 @@
       "id": "openh264",
       "name": "OpenH264 (dentro de Electron)",
       "nameEn": "OpenH264 (inside Electron)",
-      "profiles": [
-        "mp4",
-        "webm",
-        "webm-vp8"
-      ],
+      "profiles": ["mp4", "webm", "webm-vp8"],
       "chromiumTitle": "OpenH264",
       "where": {
         "es": "Compilado de forma estática en el binario principal de Electron (medido). Momotombo Record no lo pide en ninguna distribución: H.264 solo se pide al codificador de hardware (del sistema operativo); en la prueba smoke completa OpenH264 no se inició ni una vez. No se puede quitar de los binarios oficiales de Electron.",
@@ -53,10 +45,7 @@
       "id": "h264-encode",
       "name": "Codificación H.264 (exportación MP4)",
       "nameEn": "H.264 encoding (MP4 export)",
-      "profiles": [
-        "mp4",
-        "webm"
-      ],
+      "profiles": ["mp4", "webm"],
       "chromiumTitle": null,
       "where": {
         "es": "El codificador del sistema operativo: primero el codificador de la tarjeta gráfica (hardware) mediante WebCodecs: VideoToolbox en macOS (medido), Media Foundation en Windows (no probado en Windows). En Windows sin codificador de hardware se usa el codificador de software del propio Windows (\"H264 Encoder MFT\", mfh264enc.dll) mediante el Sink Writer del asistente de Windows (visto en el inventario del runner de Windows de GitHub; aún no medido desde la app). Nunca se pide el codificador H.264 de software de Electron (OpenH264). Si no hay ninguno, el video se guarda como WebM y la app lo dice claramente; no se escribe otro códec en MP4. En la distribución A, el asistente de grabación de macOS también escribe la pantalla y la cámara en H.264 con VideoToolbox.",
@@ -76,11 +65,7 @@
       "id": "h264-decode",
       "name": "Decodificación H.264 (grabaciones y videos importados)",
       "nameEn": "H.264 decoding (recordings and imported videos)",
-      "profiles": [
-        "mp4",
-        "webm",
-        "webm-vp8"
-      ],
+      "profiles": ["mp4", "webm", "webm-vp8"],
       "chromiumTitle": null,
       "where": {
         "es": "El paquete no tiene decodificador H.264; H.264 solo lo decodifica el decodificador del sistema operativo (VideoToolbox en macOS, medido; en Windows, Media Foundation o el decodificador de hardware, no probado). En la distribución B, solo para los videos H.264 que importas.",
@@ -100,10 +85,7 @@
       "id": "aac-encode",
       "name": "Codificación AAC (exportación MP4)",
       "nameEn": "AAC encoding (MP4 export)",
-      "profiles": [
-        "mp4",
-        "webm"
-      ],
+      "profiles": ["mp4", "webm"],
       "chromiumTitle": null,
       "where": {
         "es": "El codificador del sistema operativo (el audio de las exportaciones MP4): libffmpeg no tiene codificadores (medido); AudioToolbox en macOS, Media Foundation en Windows (WebCodecs o, en la ruta H.264 por software, \"Microsoft AAC Audio Encoder MFT\", mfaacenc.dll, dentro del Sink Writer del asistente de Windows; no probado desde la app en Windows). Si no hay codificador, el video se guarda como WebM; nunca se escribe Opus en MP4. Las grabaciones se escriben con Opus, no con AAC.",
@@ -123,11 +105,7 @@
       "id": "aac-decode",
       "name": "Decodificación AAC (audio de videos importados)",
       "nameEn": "AAC decoding (sound of imported videos)",
-      "profiles": [
-        "mp4",
-        "webm",
-        "webm-vp8"
-      ],
+      "profiles": ["mp4", "webm", "webm-vp8"],
       "chromiumTitle": null,
       "where": {
         "es": "El paquete no tiene decodificador AAC. Cuando agregas un video con audio AAC, el audio se decodifica con el decodificador propio del sistema operativo: AVFoundation en macOS (bin/momotombo-audio, lo reescribe como Opus), Media Foundation en Windows (resources/bin/momotombo-win.exe, escribe WAV PCM de 16 bits; no probado en Windows). Si no se puede decodificar, el video se agrega sin audio y se te avisa.",
@@ -147,11 +125,7 @@
       "id": "libvpx",
       "name": "VP9 / VP8 (libvpx)",
       "nameEn": "VP9 / VP8 (libvpx)",
-      "profiles": [
-        "mp4",
-        "webm",
-        "webm-vp8"
-      ],
+      "profiles": ["mp4", "webm", "webm-vp8"],
       "chromiumTitle": "libvpx",
       "where": {
         "es": "Electron (exportación WebM, ruta de grabación de Chromium, decodificación)",
@@ -171,11 +145,7 @@
       "id": "opus",
       "name": "Opus (libopus; en macOS, el codificador Opus del sistema)",
       "nameEn": "Opus (libopus; on macOS the system's Opus encoder)",
-      "profiles": [
-        "mp4",
-        "webm",
-        "webm-vp8"
-      ],
+      "profiles": ["mp4", "webm", "webm-vp8"],
       "chromiumTitle": "opus",
       "where": {
         "es": "Electron (codificación y decodificación de audio WebM/MP4). El asistente de grabación de macOS escribe el micrófono y el audio del sistema en MP4 con el codificador Opus de macOS.",
@@ -195,11 +165,7 @@
       "id": "av1",
       "name": "AV1 (codificador libaom, decodificador dav1d; dentro de Electron)",
       "nameEn": "AV1 (libaom encoder, dav1d decoder; inside Electron)",
-      "profiles": [
-        "mp4",
-        "webm",
-        "webm-vp8"
-      ],
+      "profiles": ["mp4", "webm", "webm-vp8"],
       "chromiumTitle": "Alliance for Open Media Video Codec",
       "where": {
         "es": "En el binario principal de Electron (medido). Momotombo Record todavía no exporta en AV1; los videos AV1 importados se decodifican.",
@@ -219,11 +185,7 @@
       "id": "containers",
       "name": "Escritores de contenedores MP4 y WebM",
       "nameEn": "MP4 and WebM container writers",
-      "profiles": [
-        "mp4",
-        "webm",
-        "webm-vp8"
-      ],
+      "profiles": ["mp4", "webm", "webm-vp8"],
       "chromiumTitle": null,
       "where": {
         "es": "Código propio de Momotombo Record (packages/media-web). MP4 solo lleva H.264 + AAC; WebM lleva VP9 (VP8 en la compilación experimental) + Opus.",

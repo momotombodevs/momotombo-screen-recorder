@@ -5,7 +5,14 @@ const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 
 const input = (extra: Partial<BudgetInput> = {}): BudgetInput => ({
-  backend: 'web', quality: 'high', fps: 60, pixels: 2880 * 1800, camera: false, mic: false, systemAudio: false, ...extra,
+  backend: 'web',
+  quality: 'high',
+  fps: 60,
+  pixels: 2880 * 1800,
+  camera: false,
+  mic: false,
+  systemAudio: false,
+  ...extra,
 });
 
 describe('recordingBytesPerSecond', () => {

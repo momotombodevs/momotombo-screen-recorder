@@ -1,11 +1,7 @@
 import type { Project } from '@momotombo/project-model';
 import { AUDIO_KINDS, decodeTimelineAudio, measureSteps, type AudioKind, type DecodedAudio } from '../export/audio-mix';
 
-export type Loudness =
-  | { state: 'off' }
-  | { state: 'measuring' }
-  | { state: 'measured'; lufs: number | null }
-  | { state: 'failed' };
+export type Loudness = { state: 'off' } | { state: 'measuring' } | { state: 'measured'; lufs: number | null } | { state: 'failed' };
 
 const BLOCKS_PER_SLICE = 8;
 const MAX_RESULTS = 200;
@@ -123,9 +119,7 @@ export class LoudnessTracker {
   }
 
   private evictUnused(project: Project): void {
-    const files = new Set(
-      Object.values(project.recordings).flatMap((r) => AUDIO_KINDS.map((k) => r.sources[k]?.file).filter((f): f is string => !!f)),
-    );
+    const files = new Set(Object.values(project.recordings).flatMap((r) => AUDIO_KINDS.map((k) => r.sources[k]?.file).filter((f): f is string => !!f)));
     for (const url of this.decoded.keys()) {
       const file = decodeURIComponent(url.slice(this.mediaBase.length));
       if (!files.has(file)) this.decoded.delete(url);

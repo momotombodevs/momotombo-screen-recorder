@@ -23,14 +23,26 @@ const LAYOUTS = [
 ];
 // Which target to click at each step and with which button (2 = right).
 const STEPS = [
-  { target: 0, button: 0 }, { target: 3, button: 0 }, { target: 1, button: 2 },
-  { target: 2, button: 0 }, { target: 4, button: 0 }, { target: 0, button: 2 },
+  { target: 0, button: 0 },
+  { target: 3, button: 0 },
+  { target: 1, button: 2 },
+  { target: 2, button: 0 },
+  { target: 4, button: 0 },
+  { target: 0, button: 2 },
 ];
 
 app.whenReady().then(async () => {
   const wa = screen.getPrimaryDisplay().workArea;
-  const place = (i) => { const l = LAYOUTS[i % LAYOUTS.length]; win.setBounds({ x: wa.x + l.x, y: wa.y + l.y, width: l.w, height: l.h }); };
-  const win = new BrowserWindow({ show: false, backgroundColor: '#101418', title: 'Momotombo Window Test', webPreferences: { nodeIntegration: true, contextIsolation: false } });
+  const place = (i) => {
+    const l = LAYOUTS[i % LAYOUTS.length];
+    win.setBounds({ x: wa.x + l.x, y: wa.y + l.y, width: l.w, height: l.h });
+  };
+  const win = new BrowserWindow({
+    show: false,
+    backgroundColor: '#101418',
+    title: 'Momotombo Window Test',
+    webPreferences: { nodeIntegration: true, contextIsolation: false },
+  });
   place(0);
   await win.loadFile(path.join(__dirname, 'index.html'));
   win.show();
@@ -47,7 +59,12 @@ app.whenReady().then(async () => {
     log({ type: 'done', steps: step });
   };
   // Closing the window early still leaves a result for the clicks made so far.
-  win.on('close', (e) => { if (!finished) { e.preventDefault(); void finish().then(() => app.quit()); } });
+  win.on('close', (e) => {
+    if (!finished) {
+      e.preventDefault();
+      void finish().then(() => app.quit());
+    }
+  });
   const show = () => win.webContents.send('step', { n: step + 1, of: STEPS.length, ...STEPS[step] });
   ipcMain.on('click', async (_e, c) => {
     // Bounds at the moment of the click, before the window moves on.

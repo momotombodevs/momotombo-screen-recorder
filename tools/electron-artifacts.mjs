@@ -34,9 +34,12 @@ function details(spec) {
 /** Already downloaded copy in Electron's cache, or null (never touches the network). */
 export function cached(spec) {
   const { file } = details(spec);
-  const base = process.env.electron_config_cache
-    ?? (process.platform === 'darwin' ? join(homedir(), 'Library', 'Caches', 'electron')
-      : process.platform === 'win32' ? join(process.env.LOCALAPPDATA ?? homedir(), 'electron', 'Cache')
+  const base =
+    process.env.electron_config_cache ??
+    (process.platform === 'darwin'
+      ? join(homedir(), 'Library', 'Caches', 'electron')
+      : process.platform === 'win32'
+        ? join(process.env.LOCALAPPDATA ?? homedir(), 'electron', 'Cache')
         : join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'electron'));
   if (!existsSync(base)) return null;
   for (const d of readdirSync(base)) if (existsSync(join(base, d, file))) return join(base, d, file);
@@ -61,7 +64,8 @@ export function extractZip(zip, dest) {
 
 /** Zips `folder` itself (the archive's top entry is the folder's name). No __MACOSX entries. */
 export function createZip(folder, zip) {
-  if (process.platform === 'darwin') execFileSync('ditto', ['-c', '-k', '--norsrc', '--noextattr', '--noqtn', '--keepParent', folder, zip], { stdio: 'inherit' });
+  if (process.platform === 'darwin')
+    execFileSync('ditto', ['-c', '-k', '--norsrc', '--noextattr', '--noqtn', '--keepParent', folder, zip], { stdio: 'inherit' });
   else if (process.platform === 'win32') execFileSync(systemTar(), ['-a', '-c', '-f', zip, '-C', dirname(folder), basename(folder)], { stdio: 'inherit' });
   else execFileSync('zip', ['-q', '-r', '-y', zip, basename(folder)], { cwd: dirname(folder), stdio: 'inherit' });
 }
@@ -79,7 +83,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const print = args.includes('--print');
   const out = {};
   for (const spec of args.filter((a) => !a.startsWith('--'))) {
-    try { out[spec] = print ? cached(spec) : await artifact(spec); } catch (e) { out[spec] = null; console.error(`${spec}: ${e.message}`); process.exitCode = 1; }
+    try {
+      out[spec] = print ? cached(spec) : await artifact(spec);
+    } catch (e) {
+      out[spec] = null;
+      console.error(`${spec}: ${e.message}`);
+      process.exitCode = 1;
+    }
   }
   console.log(JSON.stringify(out, null, 1));
 }

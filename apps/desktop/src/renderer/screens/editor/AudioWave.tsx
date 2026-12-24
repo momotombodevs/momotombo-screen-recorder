@@ -99,7 +99,7 @@ function draw(canvas: HTMLCanvasElement, scroller: HTMLElement, labelWidth: numb
       ctx.fillStyle = `rgba(${audioRgb}, 0.7)`;
       ctx.font = `${11 * dpr}px ${style.fontFamily}`;
       ctx.textBaseline = 'middle';
-      ctx.fillText(t("Forma de onda no disponible"), c0 + 8 * dpr, mid, Math.max(0, c1 - c0 - 16 * dpr));
+      ctx.fillText(t('Forma de onda no disponible'), c0 + 8 * dpr, mid, Math.max(0, c1 - c0 - 16 * dpr));
       continue;
     }
     if (state.state !== 'ready') {
@@ -148,7 +148,12 @@ function draw(canvas: HTMLCanvasElement, scroller: HTMLElement, labelWidth: numb
   ctx.globalAlpha = 1;
 }
 
-export function AudioWave({ waveform, scrollRef, labelWidth, ...input }: WaveInput & {
+export function AudioWave({
+  waveform,
+  scrollRef,
+  labelWidth,
+  ...input
+}: WaveInput & {
   waveform: WaveformPeaks;
   scrollRef: RefObject<HTMLDivElement | null>;
   labelWidth: number;
@@ -169,14 +174,19 @@ export function AudioWave({ waveform, scrollRef, labelWidth, ...input }: WaveInp
       frame = 0;
       draw(canvas, scroller, labelWidth, inputRef.current, waveform, memo.current);
     };
-    const later = () => { if (!frame) frame = requestAnimationFrame(now); };
+    const later = () => {
+      if (!frame) frame = requestAnimationFrame(now);
+    };
     redraw.current = now;
     scroller.addEventListener('scroll', later, { passive: true });
     const resize = new ResizeObserver(later);
     resize.observe(scroller);
     const unsubscribe = waveform.subscribe(later);
     let dprQuery: MediaQueryList | null = null;
-    const onDprChange = () => { watchDpr(); later(); };
+    const onDprChange = () => {
+      watchDpr();
+      later();
+    };
     const watchDpr = () => {
       dprQuery?.removeEventListener('change', onDprChange);
       dprQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);

@@ -18,13 +18,42 @@ import { probe } from '../perf-probe';
 import { regenerateZoomSuggestions } from '../screens/editor/zoom-actions';
 import { recordLikeBrowser, synthesizeRecording } from '../smoke-fixtures';
 import { api } from '../api';
-import { cpuNow, cpuPercent, createSampleProject, exportsRel, frame, invoke, openInEditor, routedExport, sleep, stats, until, type Check, type OpenEditor, type SampleProject } from './harness';
+import {
+  cpuNow,
+  cpuPercent,
+  createSampleProject,
+  exportsRel,
+  frame,
+  invoke,
+  openInEditor,
+  routedExport,
+  sleep,
+  stats,
+  until,
+  type Check,
+  type OpenEditor,
+  type SampleProject,
+} from './harness';
 
 /** One measured number. `better` says which direction is an improvement, for comparisons. */
-export interface Metric { name: string; value: number; unit: string; better?: 'lower' | 'higher' }
-export interface Scenario { name: string; metrics: Metric[]; note?: string }
+export interface Metric {
+  name: string;
+  value: number;
+  unit: string;
+  better?: 'lower' | 'higher';
+}
+export interface Scenario {
+  name: string;
+  metrics: Metric[];
+  note?: string;
+}
 
-const m = (name: string, value: number, unit: string, better?: 'lower' | 'higher'): Metric => ({ name, value: Math.round(value * 100) / 100, unit, ...(better ? { better } : {}) });
+const m = (name: string, value: number, unit: string, better?: 'lower' | 'higher'): Metric => ({
+  name,
+  value: Math.round(value * 100) / 100,
+  unit,
+  ...(better ? { better } : {}),
+});
 
 // ─── Automatic zoom ───────────────────────────────────────────────────────────
 
@@ -32,7 +61,10 @@ const m = (name: string, value: number, unit: string, better?: 'lower' | 'higher
 async function zoomEngineScenario(): Promise<Scenario> {
   const track: CursorTrack = { samples: [], clicks: [], scrolls: [] };
   let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   let x = 0.5;
   let y = 0.5;
   for (let i = 0; i < 3600 * 60; i++) {
@@ -51,7 +83,14 @@ async function zoomEngineScenario(): Promise<Scenario> {
   const all0 = performance.now();
   for (let i = 0; i < 5; i++) {
     const t0 = performance.now();
-    count = suggestZooms({ recordingId: 'r', duration: secondsToTicks(3600), track, hasClicks: true, sensitivity: 'medium', defaults: { scale: 1.8, enter: presetTransition('smooth'), exit: presetTransition('smooth') } }).length;
+    count = suggestZooms({
+      recordingId: 'r',
+      duration: secondsToTicks(3600),
+      track,
+      hasClicks: true,
+      sensitivity: 'medium',
+      defaults: { scale: 1.8, enter: presetTransition('smooth'), exit: presetTransition('smooth') },
+    }).length;
     times.push(performance.now() - t0);
   }
   const total = performance.now() - all0;
@@ -61,8 +100,11 @@ async function zoomEngineScenario(): Promise<Scenario> {
     name: 'Automatic zoom · engine (1-hour cursor log, 900 clicks)',
     note: '5 runs',
     metrics: [
-      m('suggestion time (median)', st.p50, 'ms', 'lower'), m('suggestion time (max)', st.max, 'ms', 'lower'), m('suggestions', count, 'count'),
-      m('total time (5 runs)', total, 'ms', 'lower'), m('CPU', cpuPercent(c0, c1), '% core', 'lower'),
+      m('suggestion time (median)', st.p50, 'ms', 'lower'),
+      m('suggestion time (max)', st.max, 'ms', 'lower'),
+      m('suggestions', count, 'count'),
+      m('total time (5 runs)', total, 'ms', 'lower'),
+      m('CPU', cpuPercent(c0, c1), '% core', 'lower'),
     ],
   };
 }
@@ -101,9 +143,13 @@ async function zoomInEditorScenario(ed: OpenEditor, label: string): Promise<Scen
     name: `Automatic zoom · in the editor (${label})`,
     note: '5 runs',
     metrics: [
-      m('re-suggest + draw (median)', st.p50, 'ms', 'lower'), m('re-suggest + draw (max)', st.max, 'ms', 'lower'), m('suggestions', count, 'count'),
-      m('frame time (median)', iv.p50, 'ms', 'lower'), m('frame time (max)', iv.max, 'ms', 'lower'),
-      m('total time (5 runs)', total, 'ms', 'lower'), m('CPU', cpuPercent(c0, c1), '% core', 'lower'),
+      m('re-suggest + draw (median)', st.p50, 'ms', 'lower'),
+      m('re-suggest + draw (max)', st.max, 'ms', 'lower'),
+      m('suggestions', count, 'count'),
+      m('frame time (median)', iv.p50, 'ms', 'lower'),
+      m('frame time (max)', iv.max, 'ms', 'lower'),
+      m('total time (5 runs)', total, 'ms', 'lower'),
+      m('CPU', cpuPercent(c0, c1), '% core', 'lower'),
     ],
   };
 }
@@ -118,11 +164,15 @@ async function playbackScenario(ed: OpenEditor, sample: SampleProject, label: st
   await sleep(800);
   const seeks: Record<string, number> = { screen: 0, camera: 0, mic: 0 };
   let stalls = 0;
-  const onStall = () => { stalls++; };
+  const onStall = () => {
+    stalls++;
+  };
   const watched = (['screen', 'camera', 'mic'] as const).flatMap((kind) => {
     const el = media?.[kind];
     if (!el) return [];
-    const onSeek = () => { seeks[kind]!++; };
+    const onSeek = () => {
+      seeks[kind]!++;
+    };
     el.addEventListener('seeking', onSeek);
     el.addEventListener('waiting', onStall);
     return [{ el, onSeek }];
@@ -148,7 +198,11 @@ async function playbackScenario(ed: OpenEditor, sample: SampleProject, label: st
   const ended = await until(() => !store.getState().playing, 60_000, 50);
   const wall = performance.now() - t0;
   const length = sequenceDuration(store.project) / TICKS_PER_SECOND;
-  checks.push({ name: `Preview played to the end (${label})`, ok: !!ended && wall / 1000 > length * 0.9, detail: `${length.toFixed(2)} s timeline played in ${(wall / 1000).toFixed(2)} s` });
+  checks.push({
+    name: `Preview played to the end (${label})`,
+    ok: !!ended && wall / 1000 > length * 0.9,
+    detail: `${length.toFixed(2)} s timeline played in ${(wall / 1000).toFixed(2)} s`,
+  });
   running = false;
   const c1 = await cpuNow();
   const pr = probe.stop();
@@ -211,8 +265,11 @@ async function scrubScenario(ed: OpenEditor, sample: SampleProject, label: strin
   return {
     name: `Moving the playhead (${label})`,
     metrics: [
-      m('new moment on screen (median)', st.p50, 'ms', 'lower'), m('new moment on screen (p95)', st.p95, 'ms', 'lower'), m('new moment on screen (max)', st.max, 'ms', 'lower'),
-      m('not shown within 5 s', missed, 'count', 'lower'), m('CPU', cpuPercent(c0, c1), '% core', 'lower'),
+      m('new moment on screen (median)', st.p50, 'ms', 'lower'),
+      m('new moment on screen (p95)', st.p95, 'ms', 'lower'),
+      m('new moment on screen (max)', st.max, 'ms', 'lower'),
+      m('not shown within 5 s', missed, 'count', 'lower'),
+      m('CPU', cpuPercent(c0, c1), '% core', 'lower'),
     ],
   };
 }
@@ -226,9 +283,19 @@ async function exportScenario(ed: OpenEditor, label: string, o: Pick<ExportOptio
   probe.start();
   const c0 = await cpuNow();
   const t0 = performance.now();
-  const result = await routedExport(store.project, store.getState().cursors, store.getState().mediaBase, {
-    variantId: 'v_16x9', quality: 'high', includeAudio: true, ...o,
-  }, () => undefined, new AbortController().signal);
+  const result = await routedExport(
+    store.project,
+    store.getState().cursors,
+    store.getState().mediaBase,
+    {
+      variantId: 'v_16x9',
+      quality: 'high',
+      includeAudio: true,
+      ...o,
+    },
+    () => undefined,
+    new AbortController().signal,
+  );
   const wall = (performance.now() - t0) / 1000;
   const c1 = await cpuNow();
   const pr = probe.stop();
@@ -239,13 +306,23 @@ async function exportScenario(ed: OpenEditor, label: string, o: Pick<ExportOptio
     const v = document.createElement('video');
     v.muted = true;
     v.src = store.getState().mediaBase + rel.split('/').map(encodeURIComponent).join('/');
-    await new Promise<void>((res) => { v.onloadedmetadata = () => res(); v.onerror = () => res(); setTimeout(res, 8000); });
+    await new Promise<void>((res) => {
+      v.onloadedmetadata = () => res();
+      v.onerror = () => res();
+      setTimeout(res, 8000);
+    });
     played = v.duration;
     v.removeAttribute('src');
     v.load();
   }
   const ok = result.phase === 'done' && Math.abs(played - seconds) < 0.25;
-  checks.push({ name, ok, detail: ok ? `${result.encoder}, ${played.toFixed(2)} s` : `${result.phase}: ${result.message ?? `file duration ${played} s, expected ${seconds.toFixed(2)} s`}` });
+  checks.push({
+    name,
+    ok,
+    detail: ok
+      ? `${result.encoder}, ${played.toFixed(2)} s`
+      : `${result.phase}: ${result.message ?? `file duration ${played} s, expected ${seconds.toFixed(2)} s`}`,
+  });
   const per = stats(pr.series['export-frame'] ?? []);
   const src = stats(pr.series['export-source'] ?? []);
   const draw = stats(pr.series['export-draw'] ?? []);
@@ -298,7 +375,10 @@ export async function runPerfTests(): Promise<unknown> {
     for (const [label, make] of [...samples, ...(real ? [['real recording', null] as const] : [])]) {
       const sample = make ? await createSampleProject(8, `Performance test (${label})`, make) : real!;
       const ed = await openInEditor(sample.id);
-      if (!ed) { checks.push({ name: `Editor opened (${label})`, ok: false }); continue; }
+      if (!ed) {
+        checks.push({ name: `Editor opened (${label})`, ok: false });
+        continue;
+      }
       const zooms = await until(() => ed.store.project.zooms.length > 0 && ed.store.project.zooms.length, 12_000);
       const clicks = parseCursorLog(sample.recording?.cursorLog ?? '').clicks.filter((c) => c.kind === 'down').length;
       checks.push({ name: `Automatic zoom suggestions created (${label})`, ok: !!zooms, detail: `${zooms ?? 0} suggestions from ${clicks} clicks` });
@@ -314,7 +394,13 @@ export async function runPerfTests(): Promise<unknown> {
     checks.push({ name: 'Performance test', ok: false, detail: (e as Error).stack ?? String(e) });
   }
   return {
-    suite: 'perf', ok: checks.every((c) => c.ok), checks, scenarios, gpu, dist: DIST,
-    totalSeconds: Math.round((performance.now() - started) / 100) / 10, userAgent: navigator.userAgent,
+    suite: 'perf',
+    ok: checks.every((c) => c.ok),
+    checks,
+    scenarios,
+    gpu,
+    dist: DIST,
+    totalSeconds: Math.round((performance.now() - started) / 100) / 10,
+    userAgent: navigator.userAgent,
   };
 }

@@ -10,13 +10,25 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { app } from 'electron';
 
-export interface ExtractedAudio { file: string; mime: string; from: string }
-export interface AudioIssue { codec: string; reason: string }
+export interface ExtractedAudio {
+  file: string;
+  mime: string;
+  from: string;
+}
+export interface AudioIssue {
+  codec: string;
+  reason: string;
+}
 export type ImportAudio = { audio: ExtractedAudio } | { issue: AudioIssue } | null;
 
 /** Parses the helper's one-line answer to `--extract-audio`. */
 export function parseExtractAnswer(stdout: string): { audio: boolean; converted: boolean; codec?: string; from?: string; error?: string } {
-  const line = stdout.split('\n').map((l) => l.trim()).filter(Boolean).pop() ?? '';
+  const line =
+    stdout
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .pop() ?? '';
   const j = JSON.parse(line) as { type?: string; audio?: boolean; converted?: boolean; codec?: string; from?: string; error?: string };
   if (j.type !== 'audio') throw new Error('Unexpected response');
   return { audio: !!j.audio, converted: !!j.converted, codec: j.codec, from: j.from, error: j.error };
@@ -42,7 +54,8 @@ export function missingHelperResult(videoName: string): ImportAudio {
 }
 
 function helper(): { path: string; out: string; mime: string } | null {
-  const bin = (name: string, dev: string) => (app.isPackaged ? join(process.resourcesPath, 'bin', name) : resolve(app.getAppPath(), '..', '..', 'native', dev, 'bin', name));
+  const bin = (name: string, dev: string) =>
+    app.isPackaged ? join(process.resourcesPath, 'bin', name) : resolve(app.getAppPath(), '..', '..', 'native', dev, 'bin', name);
   if (process.platform === 'darwin') return { path: bin('momotombo-audio', 'audio-macos'), out: 'sound.m4a', mime: 'audio/mp4' };
   if (process.platform === 'win32') return { path: bin('momotombo-win.exe', 'helper-windows'), out: 'sound.wav', mime: 'audio/wav' };
   return null;
@@ -58,7 +71,9 @@ export async function extractImportAudio(videoAbs: string, videoRel: string): Pr
   if (!existsSync(h.path)) return missingHelperResult(videoAbs);
   const outAbs = join(dirname(videoAbs), h.out);
   const stdout = await new Promise<string>((res) => {
-    execFile(h.path, ['--extract-audio', videoAbs, outAbs], { timeout: 10 * 60_000, maxBuffer: 1 << 20, windowsHide: true }, (_err, out) => res(String(out ?? '')));
+    execFile(h.path, ['--extract-audio', videoAbs, outAbs], { timeout: 10 * 60_000, maxBuffer: 1 << 20, windowsHide: true }, (_err, out) =>
+      res(String(out ?? '')),
+    );
   });
   try {
     return importAudioResult(parseExtractAnswer(stdout), join(dirname(videoRel), h.out).split('\\').join('/'), h.mime);

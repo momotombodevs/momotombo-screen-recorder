@@ -53,7 +53,8 @@ async function writeSynced(path: string, text: string): Promise<void> {
 /** The editor takes no lock: the new text is synced before the last check so that only the rename is left in the race window. */
 export async function writeProjectTextIfUnchanged(dir: string, expected: string, text: string): Promise<void> {
   const file = join(dir, PROJECT_FILE);
-  const conflict = () => new WriteConflictError('The project changed while the ops were applied (probably saved by the editor). Nothing was written; run apply again.');
+  const conflict = () =>
+    new WriteConflictError('The project changed while the ops were applied (probably saved by the editor). Nothing was written; run apply again.');
   await mkdir(dir, { recursive: true });
   const tmp = `${file}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
   try {

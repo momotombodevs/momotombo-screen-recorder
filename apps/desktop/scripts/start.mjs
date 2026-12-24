@@ -34,7 +34,11 @@ if (process.platform !== 'darwin') {
     // APFS clone: no extra disk space until files change.
     execFileSync('cp', ['-cR', electronApp, bundle]);
     const set = (key, type, value) => {
-      try { execFileSync('/usr/libexec/PlistBuddy', ['-c', `Delete :${key}`, plist], { stdio: 'ignore' }); } catch { /* absent */ }
+      try {
+        execFileSync('/usr/libexec/PlistBuddy', ['-c', `Delete :${key}`, plist], { stdio: 'ignore' });
+      } catch {
+        /* absent */
+      }
       execFileSync('/usr/libexec/PlistBuddy', ['-c', `Add :${key} ${type} ${value}`, plist]);
     };
     set('CFBundleName', 'string', 'Momotombo Record (development)');
@@ -42,7 +46,11 @@ if (process.platform !== 'darwin') {
     set('CFBundleIdentifier', 'string', 'dev.momotombo.recorder.dev');
     set('NSCameraUsageDescription', 'string', 'Momotombo Record usa la cámara para grabar tu imagen por separado de la pantalla.');
     set('NSMicrophoneUsageDescription', 'string', 'Momotombo Record usa el micrófono para grabar tu voz.');
-    set('NSAudioCaptureUsageDescription', 'string', 'Momotombo Record usa el audio del sistema para agregar el sonido de la computadora a la grabación de pantalla.');
+    set(
+      'NSAudioCaptureUsageDescription',
+      'string',
+      'Momotombo Record usa el audio del sistema para agregar el sonido de la computadora a la grabación de pantalla.',
+    );
     set('NSCameraUseContinuityCameraDeviceType', 'bool', 'true');
     // Info.plist changed, so the bundle must be re-signed (ad hoc, local use only).
     execFileSync('codesign', ['--force', '--deep', '--sign', '-', bundle], { stdio: 'inherit' });

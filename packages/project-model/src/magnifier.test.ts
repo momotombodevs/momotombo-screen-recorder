@@ -1,23 +1,66 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks as sec } from '@momotombo/timing';
 import {
-  MAGNIFIER_LIMITS, ProjectFormatError, addMagnifier, defaultMagnifier, validateProject, addRecording, addZoom, createProject, evaluate, laneRange, magnifierSampling, parseProject,
-  placeItem, prepareCursor, presetTransition, removeMagnifier, removeSegment, resolveOverlaps, serializeProject, setStyle,
-  sourceToCanvas, splitAt, updateMagnifier, type CursorSample, type DeepPartial, type MagnifierStyle, type NewMagnifier,
-  type PreparedCursor, type Project, type Recording,
+  MAGNIFIER_LIMITS,
+  ProjectFormatError,
+  addMagnifier,
+  defaultMagnifier,
+  validateProject,
+  addRecording,
+  addZoom,
+  createProject,
+  evaluate,
+  laneRange,
+  magnifierSampling,
+  parseProject,
+  placeItem,
+  prepareCursor,
+  presetTransition,
+  removeMagnifier,
+  removeSegment,
+  resolveOverlaps,
+  serializeProject,
+  setStyle,
+  sourceToCanvas,
+  splitAt,
+  updateMagnifier,
+  type CursorSample,
+  type DeepPartial,
+  type MagnifierStyle,
+  type NewMagnifier,
+  type PreparedCursor,
+  type Project,
+  type Recording,
 } from './index';
 
 function rec(opts: Partial<Recording['capture']> = {}): Recording {
   return {
-    id: 'r1', createdAt: '2026-10-18T00:00:00Z', duration: sec(10),
+    id: 'r1',
+    createdAt: '2026-10-18T00:00:00Z',
+    duration: sec(10),
     sources: { screen: { kind: 'screen', file: 'media/s.mp4', mime: 'video/mp4', width: 2880, height: 1800, fps: 60, startOffset: 0, duration: sec(10) } },
     cursorFile: 'media/cursor.jsonl',
-    capture: { backend: 'native-macos', platform: 'test', target: { kind: 'display', label: 'Screen', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 2 }, cursorInFrames: false, hasClicks: true, ...opts },
-    syncOffsets: {}, markers: [],
+    capture: {
+      backend: 'native-macos',
+      platform: 'test',
+      target: { kind: 'display', label: 'Screen', bounds: { x: 0, y: 0, w: 1440, h: 900 }, scaleFactor: 2 },
+      cursorInFrames: false,
+      hasClicks: true,
+      ...opts,
+    },
+    syncOffsets: {},
+    markers: [],
   };
 }
 
-const range = (start: number, end: number, size = 280, zoom = 2): NewMagnifier => ({ recordingId: 'r1', start: sec(start), end: sec(end), origin: 'manual', size, zoom });
+const range = (start: number, end: number, size = 280, zoom = 2): NewMagnifier => ({
+  recordingId: 'r1',
+  start: sec(start),
+  end: sec(end),
+  origin: 'manual',
+  size,
+  zoom,
+});
 
 /** A recording with one magnifier range (default: 1 s – 9 s). */
 function project(item: Partial<NewMagnifier> = {}, look: DeepPartial<MagnifierStyle> = {}, capture: Partial<Recording['capture']> = {}): Project {
@@ -125,7 +168,11 @@ describe('magnifier ranges', () => {
     const json = JSON.parse(serializeProject(project({ size: 99_999, zoom: 0.2 }, { size: 10, zoom: 40, border: { width: 30 } })));
     const opened = parseProject(json);
     expect(opened.magnifiers[0]).toMatchObject({ size: MAGNIFIER_LIMITS.size.max, zoom: MAGNIFIER_LIMITS.zoom.min });
-    expect(opened.style.magnifier).toMatchObject({ size: MAGNIFIER_LIMITS.size.min, zoom: MAGNIFIER_LIMITS.zoom.max, border: { width: MAGNIFIER_LIMITS.border.max } });
+    expect(opened.style.magnifier).toMatchObject({
+      size: MAGNIFIER_LIMITS.size.min,
+      zoom: MAGNIFIER_LIMITS.zoom.max,
+      border: { width: MAGNIFIER_LIMITS.border.max },
+    });
     expect(() => validateProject(opened)).not.toThrow();
   });
 
@@ -139,7 +186,11 @@ describe('magnifier ranges', () => {
 
   it('stays inside the screen frame near its edges while the pointer stays where it is', () => {
     const p = project({ size: 400 });
-    for (const at of [{ x: 0.005, y: 0.01 }, { x: 0.995, y: 0.99 }, { x: 0.5, y: 0.002 }]) {
+    for (const at of [
+      { x: 0.005, y: 0.01 },
+      { x: 0.995, y: 0.99 },
+      { x: 0.5, y: 0.002 },
+    ]) {
       const plan = evaluate(p, sec(4), { cursors: { r1: still(at) } });
       const { rect, focus } = plan.magnifier!;
       const f = plan.screen!.frame;
@@ -175,7 +226,12 @@ describe('magnifier ranges', () => {
     const m = plan.magnifier!;
     const { uv0, uvPerPx, bounds } = magnifierSampling(plan.screen!, m);
     expect(bounds).toEqual(crop);
-    for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+    for (const [cx, cy] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ] as const) {
       const u = uv0.x + cx * m.rect.w * uvPerPx.x;
       const v = uv0.y + cy * m.rect.h * uvPerPx.y;
       expect(u).toBeGreaterThanOrEqual(crop.x - 1e-9);
@@ -199,8 +255,15 @@ describe('magnifier ranges', () => {
   it('follows zoomed views and hides when the pointer leaves the frame', () => {
     let p = project({ size: 240, zoom: 2 });
     p = addZoom(p, {
-      recordingId: 'r1', start: 0, end: sec(10), origin: 'manual', mode: 'region', center: { x: 0.25, y: 0.25 }, scale: 2,
-      enter: { duration: 0, easing: { kind: 'instant' } }, exit: presetTransition('smooth'),
+      recordingId: 'r1',
+      start: 0,
+      end: sec(10),
+      origin: 'manual',
+      mode: 'region',
+      center: { x: 0.25, y: 0.25 },
+      scale: 2,
+      enter: { duration: 0, easing: { kind: 'instant' } },
+      exit: presetTransition('smooth'),
     }).project;
     const inside = evaluate(p, sec(3), { cursors: { r1: still({ x: 0.3, y: 0.3 }) } });
     const at = sourceToCanvas(inside, { x: 0.3, y: 0.3 })!;
@@ -263,8 +326,17 @@ describe('magnifier placement', () => {
   });
 
   it('repairs overlapping ranges in older files', () => {
-    const p = { ...base(), magnifiers: [{ ...range(1, 4), id: 'a', type: 'magnifier' as const }, { ...range(3, 6), id: 'b', type: 'magnifier' as const }] };
+    const p = {
+      ...base(),
+      magnifiers: [
+        { ...range(1, 4), id: 'a', type: 'magnifier' as const },
+        { ...range(3, 6), id: 'b', type: 'magnifier' as const },
+      ],
+    };
     const fixed = resolveOverlaps(p);
-    expect(fixed.magnifiers.map((m) => [m.id, m.start, m.end])).toEqual([['a', sec(1), sec(4)], ['b', sec(4), sec(6)]]);
+    expect(fixed.magnifiers.map((m) => [m.id, m.start, m.end])).toEqual([
+      ['a', sec(1), sec(4)],
+      ['b', sec(4), sec(6)],
+    ]);
   });
 });

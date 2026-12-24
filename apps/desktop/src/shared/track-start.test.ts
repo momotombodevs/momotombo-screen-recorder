@@ -39,7 +39,10 @@ describe('first recorded frame', () => {
   });
 
   it('a still screen: the first frame may come long after start()', () => {
-    const f: FrameSeen[] = [{ ts: 5e9, at: CALL - 900 }, { ts: 5e9 + 2_400_000, at: CALL + 1500 }];
+    const f: FrameSeen[] = [
+      { ts: 5e9, at: CALL - 900 },
+      { ts: 5e9 + 2_400_000, at: CALL + 1500 },
+    ];
     expect(firstRecordedFrameMs(f, CALL, ORIGIN)).toBeCloseTo(CALL + 1500, 6);
   });
 

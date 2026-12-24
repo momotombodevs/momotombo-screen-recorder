@@ -16,5 +16,13 @@ export function inputProblem(i: { on: boolean; permission: PermissionStatus; dev
 
 /** The preview and the recording open the microphone the same way, so the meter shows what gets recorded. */
 export function micConstraints(deviceId: string | null): MediaStreamConstraints {
-  return { audio: { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } };
+  return {
+    audio: {
+      ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+      channelCount: 1,
+    },
+  };
 }

@@ -5,7 +5,12 @@ import { api } from '../../api';
 import type { EditorStore } from '../../state/editor-store';
 import { t } from '../../i18n';
 
-interface VideoInfo { duration: number; width: number; height: number; hasAudio: boolean }
+interface VideoInfo {
+  duration: number;
+  width: number;
+  height: number;
+  hasAudio: boolean;
+}
 
 /** Reads length, size and whether there is sound, using the browser's own decoder. */
 export async function probeVideo(url: string): Promise<VideoInfo | null> {
@@ -19,20 +24,32 @@ export async function probeVideo(url: string): Promise<VideoInfo | null> {
     setTimeout(() => res(false), 15_000);
     v.src = url;
   });
-  if (!loaded || !v.videoWidth) { v.removeAttribute('src'); v.load(); return null; }
+  if (!loaded || !v.videoWidth) {
+    v.removeAttribute('src');
+    v.load();
+    return null;
+  }
   // Metadata alone does not prove the picture can be shown: without a decoder for its codec (for
   // example H.264 or HEVC on a system without one) no frame ever arrives. Wait for the first frame.
-  const decoded = v.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA || await new Promise<boolean>((res) => {
-    v.onloadeddata = () => res(true);
-    v.onerror = () => res(false);
-    setTimeout(() => res(v.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA), 15_000);
-  });
-  if (!decoded) { v.removeAttribute('src'); v.load(); return null; }
+  const decoded =
+    v.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA ||
+    (await new Promise<boolean>((res) => {
+      v.onloadeddata = () => res(true);
+      v.onerror = () => res(false);
+      setTimeout(() => res(v.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA), 15_000);
+    }));
+  if (!decoded) {
+    v.removeAttribute('src');
+    v.load();
+    return null;
+  }
   let duration = v.duration;
   if (!Number.isFinite(duration)) {
     // Some WebM files only learn their length after a seek to the end.
     duration = await new Promise<number>((res) => {
-      v.ondurationchange = () => { if (Number.isFinite(v.duration)) res(v.duration); };
+      v.ondurationchange = () => {
+        if (Number.isFinite(v.duration)) res(v.duration);
+      };
       setTimeout(() => res(Number.isFinite(v.duration) ? v.duration : 0), 5_000);
       v.currentTime = 1e9;
     });
@@ -45,7 +62,9 @@ export async function probeVideo(url: string): Promise<VideoInfo | null> {
       hasAudio = stream.getAudioTracks().length > 0;
       for (const tr of stream.getTracks()) tr.stop();
     }
-  } catch { /* keep the default */ }
+  } catch {
+    /* keep the default */
+  }
   const info = { duration, width: v.videoWidth, height: v.videoHeight, hasAudio };
   v.removeAttribute('src');
   v.load();
@@ -66,12 +85,16 @@ export function importedRecording(imp: ImportedVideo, info: VideoInfo): Recordin
       // Sound that could not be converted (imp.audioIssue) is left out rather than added silent.
       ...(imp.audio
         ? { system: { kind: 'system' as const, file: imp.audio.file, mime: imp.audio.mime, startOffset: 0, duration } }
-        : info.hasAudio && !imp.audioIssue ? { system: { kind: 'system' as const, file: imp.file, mime: imp.mime, startOffset: 0, duration } } : {}),
+        : info.hasAudio && !imp.audioIssue
+          ? { system: { kind: 'system' as const, file: imp.file, mime: imp.mime, startOffset: 0, duration } }
+          : {}),
     },
     capture: {
-      backend: 'import', platform: 'file',
+      backend: 'import',
+      platform: 'file',
       target: { kind: 'display', label: imp.name, bounds: { x: 0, y: 0, w: info.width, h: info.height }, scaleFactor: 1 },
-      cursorInFrames: true, hasClicks: false,
+      cursorInFrames: true,
+      hasClicks: false,
     },
     syncOffsets: {},
     markers: [],
@@ -92,7 +115,7 @@ export async function importVideo(store: EditorStore, pick: () => Promise<Picked
     return false;
   }
   if (!picked) return false;
-  store.notify(t("Añadiendo video: {name}…", { name: picked.name }));
+  store.notify(t('Añadiendo video: {name}…', { name: picked.name }));
   let imp: ImportedVideo;
   try {
     imp = await api.importVideo(projectId, picked.token);
@@ -104,7 +127,7 @@ export async function importVideo(store: EditorStore, pick: () => Promise<Picked
   const info = await probeVideo(url);
   if (!info) {
     await api.discardImport(projectId, imp.recordingId).catch(() => undefined);
-    store.notify(t("No se pudo abrir este video. Prueba con un video en formato MP4, MOV o WebM."));
+    store.notify(t('No se pudo abrir este video. Prueba con un video en formato MP4, MOV o WebM.'));
     return false;
   }
   const rec = importedRecording(imp, info);
@@ -114,9 +137,12 @@ export async function importVideo(store: EditorStore, pick: () => Promise<Picked
   if (imp.audioIssue) {
     // Never lose sound silently: say so, and for long enough to be read.
     const codec = imp.audioIssue.codec;
-    store.notify(imp.audioIssue.reason === 'helper-missing'
-      ? t("Se añadió el video, pero no se pudo revisar su sonido porque falta el asistente de audio. El video se añadió sin sonido.")
-      : t("Se añadió el video, pero no se pudo abrir su sonido ({codec}). El video se añadió sin sonido.", { codec: codec.toUpperCase() }), 8000);
-  } else store.notify(t("Video añadido: {name}", { name: imp.name }));
+    store.notify(
+      imp.audioIssue.reason === 'helper-missing'
+        ? t('Se añadió el video, pero no se pudo revisar su sonido porque falta el asistente de audio. El video se añadió sin sonido.')
+        : t('Se añadió el video, pero no se pudo abrir su sonido ({codec}). El video se añadió sin sonido.', { codec: codec.toUpperCase() }),
+      8000,
+    );
+  } else store.notify(t('Video añadido: {name}', { name: imp.name }));
   return true;
 }

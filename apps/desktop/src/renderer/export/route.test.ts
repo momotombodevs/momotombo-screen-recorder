@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { chooseRoute, needsMfProbe, nv12Size, rgbaToNv12, toPcm16Stereo, writtenFormat, type RouteFacts } from './route';
 
 const facts = (o: Partial<RouteFacts>): RouteFacts => ({
-  format: 'mp4', platform: 'win32', includeAudio: true, hardwareH264: true, webCodecsAac: true, mfAvailable: true, webmOffered: true, ...o,
+  format: 'mp4',
+  platform: 'win32',
+  includeAudio: true,
+  hardwareH264: true,
+  webCodecsAac: true,
+  mfAvailable: true,
+  webmOffered: true,
+  ...o,
 });
 
 describe('export route', () => {
@@ -75,18 +82,28 @@ describe('RGBA → NV12 (BT.709, limited range)', () => {
   it('maps black, white and grey to the limited range with neutral chroma', () => {
     const black = solid(0, 0, 0);
     const white = solid(255, 255, 255);
-    near(black[0]!, 16); near(black[8]!, 128); near(black[9]!, 128);
-    near(white[0]!, 235); near(white[8]!, 128); near(white[9]!, 128);
+    near(black[0]!, 16);
+    near(black[8]!, 128);
+    near(black[9]!, 128);
+    near(white[0]!, 235);
+    near(white[8]!, 128);
+    near(white[9]!, 128);
     near(solid(128, 128, 128)[0]!, 126);
   });
 
   it('gives the BT.709 values for the primaries', () => {
     const red = solid(255, 0, 0);
-    near(red[0]!, 63); near(red[8]!, 102); near(red[9]!, 240);
+    near(red[0]!, 63);
+    near(red[8]!, 102);
+    near(red[9]!, 240);
     const green = solid(0, 255, 0);
-    near(green[0]!, 173); near(green[8]!, 42); near(green[9]!, 26);
+    near(green[0]!, 173);
+    near(green[8]!, 42);
+    near(green[9]!, 26);
     const blue = solid(0, 0, 255);
-    near(blue[0]!, 32); near(blue[8]!, 240); near(blue[9]!, 118);
+    near(blue[0]!, 32);
+    near(blue[8]!, 240);
+    near(blue[9]!, 118);
   });
 
   it('averages chroma over each 2×2 block and keeps luma per pixel', () => {
@@ -94,12 +111,14 @@ describe('RGBA → NV12 (BT.709, limited range)', () => {
     const h = 2;
     const px = new Uint8Array([255, 0, 0, 255, 0, 0, 255, 255, 255, 0, 0, 255, 0, 0, 255, 255]);
     const out = rgbaToNv12(px, w, h);
-    near(out[0]!, 63); near(out[1]!, 32);
-    near(out[4]!, Math.round((102 + 240) / 2)); near(out[5]!, Math.round((240 + 118) / 2));
+    near(out[0]!, 63);
+    near(out[1]!, 32);
+    near(out[4]!, Math.round((102 + 240) / 2));
+    near(out[5]!, Math.round((240 + 118) / 2));
   });
 });
 
-describe('PCM for Windows\' AAC encoder', () => {
+describe("PCM for Windows' AAC encoder", () => {
   it('interleaves 16-bit little-endian stereo and clips out-of-range samples', () => {
     const l = new Float32Array([0, 1, -1, 2]);
     const r = new Float32Array([0.5, -0.5, 0, -2]);

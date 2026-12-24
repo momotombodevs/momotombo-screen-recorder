@@ -5,15 +5,25 @@ import { basename, dirname, join } from 'node:path';
 import type { Project } from '@momotombo/project-model';
 import type { CliExportJob, CliExportReport, ExportTarget } from '@momotombo/protocol';
 import {
-  MAX_REQUEST_BYTES, busyReason, nextStatus, outPathProblem, parseExportRequest, projectExportCancelPath, projectExportStatusPath,
-  requestFileLocation, staleExportFiles, startStatus, type ExportRequest, type ExportStatus, type RefusalReason,
+  MAX_REQUEST_BYTES,
+  busyReason,
+  nextStatus,
+  outPathProblem,
+  parseExportRequest,
+  projectExportCancelPath,
+  projectExportStatusPath,
+  requestFileLocation,
+  staleExportFiles,
+  startStatus,
+  type ExportRequest,
+  type ExportStatus,
+  type RefusalReason,
 } from '../shared/export-request';
 import { exportBaseName } from '../shared/export-name';
 import { exists, writeFileAtomic } from './fsutil';
 
 export type LoadedRequest =
-  | { ok: true; request: ExportRequest; dir: string; out: string | null }
-  | { ok: false; error: string; dir: string | null; requestId: string | null };
+  { ok: true; request: ExportRequest; dir: string; out: string | null } | { ok: false; error: string; dir: string | null; requestId: string | null };
 
 async function readSmallRegularFile(path: string): Promise<string> {
   const fh = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
@@ -39,10 +49,7 @@ async function realFolder(dir: string): Promise<string | null> {
   }
 }
 
-export async function loadExportRequest(
-  path: string,
-  projects: { root: string; dirOf: (id: string) => Promise<string | null> },
-): Promise<LoadedRequest> {
+export async function loadExportRequest(path: string, projects: { root: string; dirOf: (id: string) => Promise<string | null> }): Promise<LoadedRequest> {
   let text: string;
   try {
     text = await readSmallRegularFile(path);
@@ -56,7 +63,10 @@ export async function loadExportRequest(
   if (!dir) return { ok: false, error: `No project with id ${request.projectId}.`, dir: null, requestId: request.requestId };
   if (!request.out) return { ok: true, request, dir, out: null };
   const realParent = await realFolder(dirname(request.out));
-  const taken = await lstat(request.out).then(() => true, (e: NodeJS.ErrnoException) => e.code !== 'ENOENT');
+  const taken = await lstat(request.out).then(
+    () => true,
+    (e: NodeJS.ErrnoException) => e.code !== 'ENOENT',
+  );
   const projectsRoot = (await realFolder(projects.root)) ?? projects.root;
   const problem = outPathProblem(request.out, request.format, { realParent, projectsRoot, taken });
   if (problem || !realParent) return { ok: false, error: problem ?? 'Invalid --out.', dir, requestId: request.requestId };
@@ -134,7 +144,10 @@ export class CliExports {
   private writes: Promise<void> = Promise.resolve();
   private cancelTimer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(private readonly host: CliExportHost, private readonly cancelPollMs = 1000) {}
+  constructor(
+    private readonly host: CliExportHost,
+    private readonly cancelPollMs = 1000,
+  ) {}
 
   get busy(): boolean {
     return this.active !== null;
@@ -143,7 +156,11 @@ export class CliExports {
   private now = () => (this.host.now ?? (() => new Date()))();
 
   private save(dir: string, status: ExportStatus): Promise<void> {
-    this.writes = this.writes.then(() => writeStatus(dir, status)).catch((e: unknown) => { this.host.log(`Could not write the export status: ${String(e)}`); });
+    this.writes = this.writes
+      .then(() => writeStatus(dir, status))
+      .catch((e: unknown) => {
+        this.host.log(`Could not write the export status: ${String(e)}`);
+      });
     return this.writes;
   }
 
@@ -163,7 +180,9 @@ export class CliExports {
     this.cancelTimer = null;
     this.host.restoreThrottling();
     const next = nextStatus(active.status, { ...active.status, ...patch }, this.now());
-    return (next ? this.save(active.dir, next) : this.writes).then(() => { if (!this.active) this.host.settled(); });
+    return (next ? this.save(active.dir, next) : this.writes).then(() => {
+      if (!this.active) this.host.settled();
+    });
   }
 
   private async dirOf(id: string): Promise<string | null> {
@@ -193,7 +212,14 @@ export class CliExports {
       return;
     }
     const active: ActiveJob = {
-      requestId: request.requestId, dir, status: startStatus(request.requestId, this.now()), job: null, taken: false, token: null, exportId: null, written: null,
+      requestId: request.requestId,
+      dir,
+      status: startStatus(request.requestId, this.now()),
+      job: null,
+      taken: false,
+      token: null,
+      exportId: null,
+      written: null,
     };
     this.active = active;
     try {
@@ -241,9 +267,10 @@ export class CliExports {
     if (report.state === 'done') {
       const written = active.written;
       const problem = await completeFileProblem(written?.path ?? null, written?.bytes ?? null);
-      await this.finish(active, problem
-        ? { state: 'failed', error: problem }
-        : { state: 'done', phase: 'done', outFile: written!.path, bytes: written!.bytes });
+      await this.finish(
+        active,
+        problem ? { state: 'failed', error: problem } : { state: 'done', phase: 'done', outFile: written!.path, bytes: written!.bytes },
+      );
       return;
     }
     if (report.state === 'failed') {

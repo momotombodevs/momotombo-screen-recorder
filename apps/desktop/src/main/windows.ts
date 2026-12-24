@@ -69,9 +69,21 @@ export function showHud(displayBounds: Rect): BrowserWindow {
   const y = Math.round(displayBounds.y + (process.platform === 'darwin' ? 44 : 16));
   if (!hud || hud.isDestroyed()) {
     hud = new BrowserWindow({
-      width, height, x, y,
-      frame: false, transparent: true, resizable: false, movable: true, minimizable: false, maximizable: false,
-      fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false,
+      width,
+      height,
+      x,
+      y,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      movable: true,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      hasShadow: false,
+      show: false,
       backgroundColor: '#00000000',
       webPreferences: { ...baseWebPreferences, backgroundThrottling: false },
     });

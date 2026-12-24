@@ -12,8 +12,13 @@ export async function startTracking(o: { sourceId: string; helperPath: string; c
   const reports: WindowBoundsEvent[] = [];
   const input = new InputHelper(o.helperPath, undefined, inputHelperArgs(windowId, 'darwin'));
   let tracker: CursorTracker | null = null;
-  input.on('window', (ev: WindowBoundsEvent) => { reports.push(ev); area.set(ev.bounds, ev.atMs); });
-  input.on('event', (ev: PointerEvent) => { if (tracker && ev.atMs >= clock.startedAt) tracker.writeInput(ev); });
+  input.on('window', (ev: WindowBoundsEvent) => {
+    reports.push(ev);
+    area.set(ev.bounds, ev.atMs);
+  });
+  input.on('event', (ev: PointerEvent) => {
+    if (tracker && ev.atMs >= clock.startedAt) tracker.writeInput(ev);
+  });
   if (!(await input.start())) throw new Error('pointer helper did not start');
   if (!area.known) throw new Error('window bounds unknown at start');
   clock.start();
@@ -22,6 +27,9 @@ export async function startTracking(o: { sourceId: string; helperPath: string; c
   return {
     startedAt: clock.startedAt,
     reports,
-    async stop() { await input.stop(); await tracker?.stop(); },
+    async stop() {
+      await input.stop();
+      await tracker?.stop();
+    },
   };
 }

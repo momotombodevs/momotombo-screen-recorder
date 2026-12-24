@@ -103,7 +103,11 @@ describe('meterSink', () => {
     return {
       fill: { style: { clipPath: '' } },
       hold: { style: { left: '' } },
-      bar: { setAttribute: (k: string, v: string) => { attrs[k] = v; } },
+      bar: {
+        setAttribute: (k: string, v: string) => {
+          attrs[k] = v;
+        },
+      },
       attrs,
     };
   };
@@ -112,7 +116,13 @@ describe('meterSink', () => {
     const el = target();
     const fills = new Set<string>();
     let renders = 0;
-    const push = meterSink(new MicMeter(), () => el, () => { renders++; });
+    const push = meterSink(
+      new MicMeter(),
+      () => el,
+      () => {
+        renders++;
+      },
+    );
     for (let i = 0; i < 600; i++) {
       push(measure(tone(0.05 + 0.4 * Math.abs(Math.sin(i / 7)))), i * 16);
       fills.add(el.fill.style.clipPath);
@@ -125,10 +135,17 @@ describe('meterSink', () => {
   it('asks for one re-render when clipping starts and one when it ends', () => {
     const el = target();
     const flags: { clipping: boolean; silent: boolean }[] = [];
-    const push = meterSink(new MicMeter(), () => el, (f) => flags.push(f));
+    const push = meterSink(
+      new MicMeter(),
+      () => el,
+      (f) => flags.push(f),
+    );
     for (let t = 0; t < 1000; t += 16) push(measure(tone(0.3)), t);
     push(measure(tone(1)), 1000);
     for (let t = 1016; t < 5000; t += 16) push(measure(tone(0.3)), t);
-    expect(flags).toEqual([{ clipping: true, silent: false }, { clipping: false, silent: false }]);
+    expect(flags).toEqual([
+      { clipping: true, silent: false },
+      { clipping: false, silent: false },
+    ]);
   });
 });

@@ -47,7 +47,16 @@ describe('authorize', () => {
     for (const channel of ['capture:state', 'capture:pause', 'capture:resume', 'capture:mark', 'capture:stop', 'capture:cancel', 'settings:get']) {
       expect(() => authorize(channel, 'hud')).not.toThrow();
     }
-    for (const channel of ['projects:trash', 'projects:save', 'export:begin', 'capture:start', 'settings:set', 'shell:showItem', 'app:relaunch', 'smoke:writeFile']) {
+    for (const channel of [
+      'projects:trash',
+      'projects:save',
+      'export:begin',
+      'capture:start',
+      'settings:set',
+      'shell:showItem',
+      'app:relaunch',
+      'smoke:writeFile',
+    ]) {
       expect(() => authorize(channel, 'hud')).toThrow('Not allowed');
     }
   });

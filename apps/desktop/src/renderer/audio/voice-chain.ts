@@ -21,7 +21,6 @@ export function softLimit(v: number): number {
   return v < 0 ? -out : out;
 }
 
-
 export function normalizeGainDb(n: AudioChannel['normalize'], measuredLufs: number | null): number {
   if (!n.enabled || measuredLufs === null) return 0;
   return Math.min(AUDIO_LIMITS.normalize.maxBoostDb, n.targetLufs - measuredLufs);
@@ -60,7 +59,10 @@ export class VoiceChain {
   private readonly compRelease: number;
   private readonly holdSamples: number;
 
-  constructor(settings: ChainSettings, private readonly rate: number) {
+  constructor(
+    settings: ChainSettings,
+    private readonly rate: number,
+  ) {
     this.gateAttack = coef(GATE_ATTACK_MS, rate);
     this.gateRelease = coef(GATE_RELEASE_MS, rate);
     this.compAttack = coef(COMP_ATTACK_MS, rate);
@@ -119,13 +121,22 @@ export class VoiceChain {
   private highpass(c: Float32Array, ch: number): void {
     const [b0, b1, b2, a1, a2] = this.hp;
     const st = (this.hpState[ch] ??= new Float64Array(4));
-    let x1 = st[0]!, x2 = st[1]!, y1 = st[2]!, y2 = st[3]!;
+    let x1 = st[0]!,
+      x2 = st[1]!,
+      y1 = st[2]!,
+      y2 = st[3]!;
     for (let i = 0; i < c.length; i++) {
       const x = c[i]!;
       const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-      x2 = x1; x1 = x; y2 = y1; y1 = y;
+      x2 = x1;
+      x1 = x;
+      y2 = y1;
+      y1 = y;
       c[i] = y;
     }
-    st[0] = x1; st[1] = x2; st[2] = y1; st[3] = y2;
+    st[0] = x1;
+    st[1] = x2;
+    st[2] = y1;
+    st[3] = y2;
   }
 }

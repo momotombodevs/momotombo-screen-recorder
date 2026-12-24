@@ -39,10 +39,13 @@ function writeSession() {
   log({ e: 'track', kind: 'mic', name: 'mic.m4a', mime: 'audio/mp4', startOffsetMs: 12.5, sampleRate: 48000, channels: 1 });
   for (const f of ['screen.mp4', 'mic.m4a', 'cursor.jsonl']) writeFileSync(join(prepared.outDir, f), 'x');
   // What the real probe would measure: the screen up to its last complete 2 s fragment.
-  writeFileSync(join(prepared.outDir, 'fake-probe.json'), JSON.stringify([
-    { name: 'mic.m4a', kind: 'audio', durationMs: 5980, firstMs: 12.5, samples: 280, sampleRate: 48000, channels: 1 },
-    { name: 'screen.mp4', kind: 'video', durationMs: 6000, firstMs: 0, samples: 180, width: 1920, height: 1080 },
-  ]));
+  writeFileSync(
+    join(prepared.outDir, 'fake-probe.json'),
+    JSON.stringify([
+      { name: 'mic.m4a', kind: 'audio', durationMs: 5980, firstMs: 12.5, samples: 280, sampleRate: 48000, channels: 1 },
+      { name: 'screen.mp4', kind: 'video', durationMs: 6000, firstMs: 0, samples: 180, width: 1920, height: 1080 },
+    ]),
+  );
 }
 
 createInterface({ input: process.stdin }).on('line', (line) => {
@@ -68,7 +71,13 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     case 'stop':
       if (mode === 'crash-with-files') process.exit(3);
       send({
-        type: 'stopped', durationMs: 2000, cursor: 'cursor.jsonl', markers, hasClicks: true, clicks: 2, cursorSamples: 240,
+        type: 'stopped',
+        durationMs: 2000,
+        cursor: 'cursor.jsonl',
+        markers,
+        hasClicks: true,
+        clicks: 2,
+        cursorSamples: 240,
         files: [
           { kind: 'screen', name: 'screen.mp4', mime: 'video/mp4', width: 1920, height: 1080, fps: 60, startOffsetMs: 0, durationMs: 2000 },
           { kind: 'camera', name: 'camera.mp4', mime: 'video/mp4', width: 1280, height: 720, fps: 30, startOffsetMs: 40, durationMs: 1960 },

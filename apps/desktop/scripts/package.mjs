@@ -39,13 +39,17 @@ const { setIcons, setVersionInfo } = await import(pathToFileURL(join(root, 'tool
 const { signApp } = await import(pathToFileURL(join(here, 'sign-mac.mjs')).href);
 const { appIconPng, writeIcns } = await import(pathToFileURL(join(here, 'app-icons.mjs')).href);
 
-const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 ? process.argv[i + 1] : fallback; };
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 ? process.argv[i + 1] : fallback;
+};
 // The released distribution is A (since 2026-11-13, docs/denetim/2026-11-13-mp4-h264-karari.md):
 // MP4 (H.264 + AAC) and WebM (VP9 + Opus) export, and the macOS recorder (ScreenCaptureKit; it writes
 // H.264 with VideoToolbox). The released profile carries the plain identifier dev.momotombo.recorder, which
 // users' macOS permissions belong to; the other profiles get a suffix (bundleIdFor).
 const signIdentity = arg('sign', null);
-if (process.argv.includes('--sign') && (!signIdentity || signIdentity.startsWith('--'))) throw new Error('--sign needs an identity: security find-identity -v -p codesigning');
+if (process.argv.includes('--sign') && (!signIdentity || signIdentity.startsWith('--')))
+  throw new Error('--sign needs an identity: security find-identity -v -p codesigning');
 if (signIdentity && process.argv.includes('--test-signing')) throw new Error('Choose --sign or --test-signing');
 const profile = arg('profile', 'mp4');
 const platform = arg('platform', 'darwin');
@@ -103,7 +107,11 @@ if (platform === 'darwin') {
   cpSync(join(work, 'libffmpeg.dylib'), ffmpegTarget);
   const plist = join(bundle, 'Contents', 'Info.plist');
   const set = (key, type, value) => {
-    try { execFileSync('/usr/libexec/PlistBuddy', ['-c', `Delete :${key}`, plist], { stdio: 'ignore' }); } catch { /* absent */ }
+    try {
+      execFileSync('/usr/libexec/PlistBuddy', ['-c', `Delete :${key}`, plist], { stdio: 'ignore' });
+    } catch {
+      /* absent */
+    }
     execFileSync('/usr/libexec/PlistBuddy', ['-c', `Add :${key} ${type} ${value}`, plist]);
   };
   // The experimental VP8 build gets its own identifier so it never shares macOS permissions with B.
@@ -129,14 +137,22 @@ if (platform === 'darwin') {
     renameSync(join(to, 'Contents', 'MacOS', `Electron Helper${suffix}`), join(to, 'Contents', 'MacOS', name));
     const hp = join(to, 'Contents', 'Info.plist');
     const hset = (key, value) => {
-      try { execFileSync('/usr/libexec/PlistBuddy', ['-c', `Delete :${key}`, hp], { stdio: 'ignore' }); } catch { /* absent */ }
+      try {
+        execFileSync('/usr/libexec/PlistBuddy', ['-c', `Delete :${key}`, hp], { stdio: 'ignore' });
+      } catch {
+        /* absent */
+      }
       execFileSync('/usr/libexec/PlistBuddy', ['-c', `Add :${key} string ${value}`, hp]);
     };
     hset('CFBundleName', name);
     hset('CFBundleDisplayName', name);
     hset('CFBundleExecutable', name);
     hset('CFBundleIdentifier', `${bundleId}.helper`);
-    try { execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Add :NSCameraUseContinuityCameraDeviceType bool true', hp], { stdio: 'ignore' }); } catch { /* present */ }
+    try {
+      execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Add :NSCameraUseContinuityCameraDeviceType bool true', hp], { stdio: 'ignore' });
+    } catch {
+      /* present */
+    }
   }
   set('CFBundleShortVersionString', 'string', pkg.version);
   set('CFBundleVersion', 'string', pkg.version);
@@ -144,16 +160,30 @@ if (platform === 'darwin') {
   set('NSCameraUsageDescription', 'string', 'Momotombo Record usa la cámara para grabar tu imagen por separado de la pantalla.');
   set('NSMicrophoneUsageDescription', 'string', 'Momotombo Record usa el micrófono para grabar tu voz.');
   // System audio is recorded only by the macOS recorder, which ships in the A profile alone.
-  if (profile === 'mp4') set('NSAudioCaptureUsageDescription', 'string', 'Momotombo Record usa el audio del sistema para agregar el sonido de la computadora a la grabación de pantalla.');
-  else { try { execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Delete :NSAudioCaptureUsageDescription', plist], { stdio: 'ignore' }); } catch { /* absent */ } }
+  if (profile === 'mp4')
+    set(
+      'NSAudioCaptureUsageDescription',
+      'string',
+      'Momotombo Record usa el audio del sistema para agregar el sonido de la computadora a la grabación de pantalla.',
+    );
+  else {
+    try {
+      execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Delete :NSAudioCaptureUsageDescription', plist], { stdio: 'ignore' });
+    } catch {
+      /* absent */
+    }
+  }
   set('NSCameraUseContinuityCameraDeviceType', 'bool', 'true');
   // The macOS recorder (H.264 with VideoToolbox) ships only in A; B and VP8 record through Chromium.
   // It is a universal binary (arm64 + x86_64, native/recorder-macos/build.sh), so one build serves
   // both package architectures; the check below refuses a binary without this package's.
   if (profile === 'mp4') {
     shipHelper('recorder-macos', 'momotombo-recorder');
-    const archs = execFileSync('lipo', ['-archs', join(resources, 'bin', 'momotombo-recorder')], { encoding: 'utf8' }).trim().split(/\s+/);
-    if (!archs.includes(arch === 'x64' ? 'x86_64' : arch)) throw new Error(`The recorder helper has no ${arch} slice (${archs.join(', ')}): native/recorder-macos/build.sh`);
+    const archs = execFileSync('lipo', ['-archs', join(resources, 'bin', 'momotombo-recorder')], { encoding: 'utf8' })
+      .trim()
+      .split(/\s+/);
+    if (!archs.includes(arch === 'x64' ? 'x86_64' : arch))
+      throw new Error(`The recorder helper has no ${arch} slice (${archs.join(', ')}): native/recorder-macos/build.sh`);
   }
   // The pointer helper (mouse buttons and scrolling only; AppKit, no codecs) ships in every
   // macOS profile: the Chromium recording path cannot see clicks on its own.
@@ -170,8 +200,14 @@ if (platform === 'darwin') {
     fileVersion: pkg.version,
     productVersion: pkg.version,
     strings: {
-      CompanyName: pkg.author, FileDescription: 'Momotombo Record', FileVersion: pkg.version, InternalName: 'Momotombo Record',
-      LegalCopyright: COPYRIGHT, OriginalFilename: 'Momotombo Record.exe', ProductName: 'Momotombo Record', ProductVersion: pkg.version,
+      CompanyName: pkg.author,
+      FileDescription: 'Momotombo Record',
+      FileVersion: pkg.version,
+      InternalName: 'Momotombo Record',
+      LegalCopyright: COPYRIGHT,
+      OriginalFilename: 'Momotombo Record.exe',
+      ProductName: 'Momotombo Record',
+      ProductVersion: pkg.version,
     },
   });
   setIcons(image, appIconPng());
@@ -203,7 +239,10 @@ rmSync(join(resources, 'default_app.asar'), { force: true });
 // 3) The app: package.json + bundled output. Source maps stay out of the package.
 const app = join(resources, 'app');
 mkdirSync(app, { recursive: true });
-writeFileSync(join(app, 'package.json'), `${JSON.stringify({ name: pkg.name, productName: pkg.productName, version: pkg.version, description: pkg.description, main: pkg.main, private: true }, null, 2)}\n`);
+writeFileSync(
+  join(app, 'package.json'),
+  `${JSON.stringify({ name: pkg.name, productName: pkg.productName, version: pkg.version, description: pkg.description, main: pkg.main, private: true }, null, 2)}\n`,
+);
 cpSync(join(appDir, 'dist'), join(app, 'dist'), { recursive: true, filter: (src) => !src.endsWith('.map') });
 
 // 4) Notices for this platform's Electron (its LICENSE and Chromium notices differ per platform).
@@ -214,10 +253,14 @@ const { problems } = writeDist(join(app, 'dist'), root, { electronDist, profile,
 // The same files inside the bundle's resources, so a copy of the app alone still carries them.
 cpSync(join(app, 'dist', 'licenses'), join(resources, 'licenses'), { recursive: true });
 // Windows: the user terms for Microsoft's d3dcompiler_47.dll, shown on first start (windows-terms.ts).
-if (platform === 'win32') cpSync(join(root, 'tools', 'notices-supplement', 'MICROSOFT-D3DCOMPILER-TERMS.txt'), join(resources, 'licenses', 'MICROSOFT-D3DCOMPILER-TERMS.txt'));
+if (platform === 'win32')
+  cpSync(join(root, 'tools', 'notices-supplement', 'MICROSOFT-D3DCOMPILER-TERMS.txt'), join(resources, 'licenses', 'MICROSOFT-D3DCOMPILER-TERMS.txt'));
 writeFileSync(join(resources, 'licenses', 'FFMPEG-LGPL.md'), ffmpegNotice());
 cpSync(join(resources, 'licenses', 'FFMPEG-LGPL.md'), join(out, 'FFMPEG-LGPL.md'));
-writeFileSync(join(resources, 'licenses', 'DISTRIBUTION.json'), `${JSON.stringify({ app: pkg.version, profile, platform, arch, electron: ELECTRON_VERSION, ffmpeg: 'electron-official-without-proprietary-codecs', recorder: platform === 'darwin' && profile === 'mp4', mp4Export: profile === 'webm-vp8' ? null : 'h264+aac (operating-system encoders)' }, null, 1)}\n`);
+writeFileSync(
+  join(resources, 'licenses', 'DISTRIBUTION.json'),
+  `${JSON.stringify({ app: pkg.version, profile, platform, arch, electron: ELECTRON_VERSION, ffmpeg: 'electron-official-without-proprietary-codecs', recorder: platform === 'darwin' && profile === 'mp4', mp4Export: profile === 'webm-vp8' ? null : 'h264+aac (operating-system encoders)' }, null, 1)}\n`,
+);
 if (problems.length) {
   for (const p of problems) console.error(`  ✗ ${p}`);
   throw new Error('License notices are missing; the package was not completed');
@@ -227,7 +270,10 @@ if (platform === 'darwin' && signIdentity) signApp(join(out, 'Momotombo Record.a
 else if (platform === 'darwin') {
   sh('codesign', ['--force', '--deep', '--sign', '-', join(out, 'Momotombo Record.app')], { stdio: 'ignore' });
   // The outer bundle again, now with the fixed requirement; the nested helpers keep their own.
-  if (process.argv.includes('--test-signing')) sh('codesign', ['--force', '--sign', '-', '--requirements', `=designated => identifier "${bundleIdFor(profile)}"`, join(out, 'Momotombo Record.app')], { stdio: 'ignore' });
+  if (process.argv.includes('--test-signing'))
+    sh('codesign', ['--force', '--sign', '-', '--requirements', `=designated => identifier "${bundleIdFor(profile)}"`, join(out, 'Momotombo Record.app')], {
+      stdio: 'ignore',
+    });
 }
 
 // 5) What really ended up in the package.
@@ -243,22 +289,50 @@ function buildWindowsHelperOnWindows() {
   const zig = findZig();
   mkdirSync(join(dir, 'bin'), { recursive: true });
   mkdirSync(join(dir, '.build'), { recursive: true });
-  const libs = readdirSync(join(dir, 'imports')).filter((f) => f.endsWith('.def')).sort().map((def) => {
-    const lib = join('.build', def.replace(/\.def$/, '.lib'));
-    sh(zig, ['dlltool', '-m', 'i386:x86-64', '-d', join('imports', def), '-l', lib], { cwd: dir });
-    return lib;
-  });
-  sh(zig, ['cc', '-target', 'x86_64-windows-gnu', '-O2', '-Wall', '-Wextra', '-Wno-unused-parameter',
-    '-nostdinc', '-nostdlib', '-fno-stack-protector', '-mno-stack-arg-probe', '-fno-builtin',
-    '-s', '-Wl,--entry=mainCRTStartup', '-Wl,--subsystem,console',
-    'momotombo-win.c', 'momotombo-win.rc', '-o', join('bin', 'momotombo-win.exe'), ...libs], { cwd: dir });
+  const libs = readdirSync(join(dir, 'imports'))
+    .filter((f) => f.endsWith('.def'))
+    .sort()
+    .map((def) => {
+      const lib = join('.build', def.replace(/\.def$/, '.lib'));
+      sh(zig, ['dlltool', '-m', 'i386:x86-64', '-d', join('imports', def), '-l', lib], { cwd: dir });
+      return lib;
+    });
+  sh(
+    zig,
+    [
+      'cc',
+      '-target',
+      'x86_64-windows-gnu',
+      '-O2',
+      '-Wall',
+      '-Wextra',
+      '-Wno-unused-parameter',
+      '-nostdinc',
+      '-nostdlib',
+      '-fno-stack-protector',
+      '-mno-stack-arg-probe',
+      '-fno-builtin',
+      '-s',
+      '-Wl,--entry=mainCRTStartup',
+      '-Wl,--subsystem,console',
+      'momotombo-win.c',
+      'momotombo-win.rc',
+      '-o',
+      join('bin', 'momotombo-win.exe'),
+      ...libs,
+    ],
+    { cwd: dir },
+  );
   for (const f of ['momotombo-win.lib', 'momotombo-win.pdb']) rmSync(join(dir, 'bin', f), { force: true });
 }
 
 /** zig: $ZIG, then tools/.cache/zig/zig(.exe), then the one on PATH. */
 function findZig() {
   if (process.env.ZIG) return process.env.ZIG;
-  for (const f of ['zig.exe', 'zig']) { const p = join(root, 'tools', '.cache', 'zig', f); if (existsSync(p)) return p; }
+  for (const f of ['zig.exe', 'zig']) {
+    const p = join(root, 'tools', '.cache', 'zig', f);
+    if (existsSync(p)) return p;
+  }
   return 'zig';
 }
 

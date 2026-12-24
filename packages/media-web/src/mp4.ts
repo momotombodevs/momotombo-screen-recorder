@@ -83,8 +83,11 @@ export class Mp4Writer {
     }
     const ts = this.video.timescale;
     this.video.samples.push({
-      offset: this.pos, size: data.length, key,
-      pts: Math.round((ptsUs * ts) / 1e6), duration: Math.max(1, Math.round((durationUs * ts) / 1e6)),
+      offset: this.pos,
+      size: data.length,
+      key,
+      pts: Math.round((ptsUs * ts) / 1e6),
+      duration: Math.max(1, Math.round((durationUs * ts) / 1e6)),
     });
     this.lastVideoPtsUs = Math.max(this.lastVideoPtsUs, ptsUs);
     await this.write(data);
@@ -103,8 +106,11 @@ export class Mp4Writer {
   private async writeAudio(data: Uint8Array, ptsUs: number, durationUs: number): Promise<void> {
     const t = this.audio!;
     t.samples.push({
-      offset: this.pos, size: data.length, key: true,
-      pts: Math.round((ptsUs * t.timescale) / 1e6), duration: Math.max(1, Math.round((durationUs * t.timescale) / 1e6)),
+      offset: this.pos,
+      size: data.length,
+      key: true,
+      pts: Math.round((ptsUs * t.timescale) / 1e6),
+      duration: Math.max(1, Math.round((durationUs * t.timescale) / 1e6)),
     });
     await this.write(data);
   }
@@ -153,27 +159,53 @@ export class Mp4Writer {
 
     box(w, 'trak', (tr) => {
       fullBox(tr, 'tkhd', 0, 3, (b) => {
-        b.u32(0).u32(0).u32(t.id).u32(0).u32(durationMs).zeros(8).u16(0).u16(0).u16(isVideo ? 0 : 0x0100).u16(0);
+        b.u32(0)
+          .u32(0)
+          .u32(t.id)
+          .u32(0)
+          .u32(durationMs)
+          .zeros(8)
+          .u16(0)
+          .u16(0)
+          .u16(isVideo ? 0 : 0x0100)
+          .u16(0);
         for (const v of MATRIX) b.u32(v);
         if (isVideo) b.u32(this.opts.video!.width * 65536).u32(this.opts.video!.height * 65536);
         else b.u32(0).u32(0);
       });
       if (shift > 0) {
-        box(tr, 'edts', (e) => fullBox(e, 'elst', 0, 0, (b) => {
-          b.u32(1).u32(durationMs).u32(shift).u16(1).u16(0);
-        }));
+        box(tr, 'edts', (e) =>
+          fullBox(e, 'elst', 0, 0, (b) => {
+            b.u32(1).u32(durationMs).u32(shift).u16(1).u16(0);
+          }),
+        );
       }
       box(tr, 'mdia', (md) => {
-        fullBox(md, 'mdhd', 0, 0, (b) => { b.u32(0).u32(0).u32(t.timescale).u32(trackDuration).u16(0x55c4).u16(0); });
+        fullBox(md, 'mdhd', 0, 0, (b) => {
+          b.u32(0).u32(0).u32(t.timescale).u32(trackDuration).u16(0x55c4).u16(0);
+        });
         fullBox(md, 'hdlr', 0, 0, (b) => {
-          b.u32(0).ascii(isVideo ? 'vide' : 'soun').zeros(12).ascii(isVideo ? 'VideoHandler' : 'SoundHandler').u8(0);
+          b.u32(0)
+            .ascii(isVideo ? 'vide' : 'soun')
+            .zeros(12)
+            .ascii(isVideo ? 'VideoHandler' : 'SoundHandler')
+            .u8(0);
         });
         box(md, 'minf', (mi) => {
           if (isVideo) fullBox(mi, 'vmhd', 0, 1, (b) => b.zeros(8));
           else fullBox(mi, 'smhd', 0, 0, (b) => b.zeros(4));
-          box(mi, 'dinf', (d) => fullBox(d, 'dref', 0, 0, (b) => { b.u32(1); fullBox(b, 'url ', 0, 1, () => undefined); }));
+          box(mi, 'dinf', (d) =>
+            fullBox(d, 'dref', 0, 0, (b) => {
+              b.u32(1);
+              fullBox(b, 'url ', 0, 1, () => undefined);
+            }),
+          );
           box(mi, 'stbl', (st) => {
-            fullBox(st, 'stsd', 0, 0, (b) => { b.u32(1); if (isVideo) this.writeVideoEntry(b); else this.writeAudioEntry(b); });
+            fullBox(st, 'stsd', 0, 0, (b) => {
+              b.u32(1);
+              if (isVideo) this.writeVideoEntry(b);
+              else this.writeAudioEntry(b);
+            });
             // stts: run-length of decode deltas.
             fullBox(st, 'stts', 0, 0, (b) => {
               const runs: [number, number][] = [];
@@ -205,9 +237,17 @@ export class Mp4Writer {
                 for (const k of keys) b.u32(k);
               });
             }
-            fullBox(st, 'stsc', 0, 0, (b) => { b.u32(1).u32(1).u32(1).u32(1); });
-            fullBox(st, 'stsz', 0, 0, (b) => { b.u32(0).u32(samples.length); for (const s of samples) b.u32(s.size); });
-            fullBox(st, 'co64', 0, 0, (b) => { b.u32(samples.length); for (const s of samples) b.u64(s.offset); });
+            fullBox(st, 'stsc', 0, 0, (b) => {
+              b.u32(1).u32(1).u32(1).u32(1);
+            });
+            fullBox(st, 'stsz', 0, 0, (b) => {
+              b.u32(0).u32(samples.length);
+              for (const s of samples) b.u32(s.size);
+            });
+            fullBox(st, 'co64', 0, 0, (b) => {
+              b.u32(samples.length);
+              for (const s of samples) b.u64(s.offset);
+            });
           });
         });
       });
@@ -225,16 +265,27 @@ export class Mp4Writer {
         if (!v.description) throw new Error('No se pudo obtener la configuración del codificador (avcC)');
         box(b, v.codec === 'avc1' ? 'avcC' : 'hvcC', (c) => c.bytes(v.description!));
         // BT.709, limited range — matches what the encoders produce from sRGB canvases.
-        box(b, 'colr', (c) => { c.ascii('nclx').u16(1).u16(1).u16(1).u8(0); });
+        box(b, 'colr', (c) => {
+          c.ascii('nclx').u16(1).u16(1).u16(1).u8(0);
+        });
       }
-      box(b, 'pasp', (c) => { c.u32(1).u32(1); });
+      box(b, 'pasp', (c) => {
+        c.u32(1).u32(1);
+      });
     });
   }
 
   private writeAudioEntry(w: ByteWriter): void {
     const a = this.opts.audio!;
     box(w, a.codec === 'mp4a' ? 'mp4a' : 'Opus', (b) => {
-      b.zeros(6).u16(1).zeros(8).u16(a.channels).u16(16).u16(0).u16(0).u32(Math.min(65535, a.sampleRate) * 65536);
+      b.zeros(6)
+        .u16(1)
+        .zeros(8)
+        .u16(a.channels)
+        .u16(16)
+        .u16(0)
+        .u16(0)
+        .u32(Math.min(65535, a.sampleRate) * 65536);
       if (a.codec === 'mp4a') {
         const asc = a.description ?? defaultAacConfig(a.sampleRate, a.channels);
         fullBox(b, 'esds', 0, 0, (e) => {
@@ -245,7 +296,9 @@ export class Mp4Writer {
         });
       } else {
         const preSkip = a.description && a.description.length >= 12 ? a.description[10]! | (a.description[11]! << 8) : 312;
-        box(b, 'dOps', (d) => { d.u8(0).u8(a.channels).u16(preSkip).u32(a.sampleRate).i16(0).u8(0); });
+        box(b, 'dOps', (d) => {
+          d.u8(0).u8(a.channels).u16(preSkip).u32(a.sampleRate).i16(0).u8(0);
+        });
       }
     });
   }
@@ -258,9 +311,11 @@ export class Mp4Writer {
  */
 export function vpcC(codecString: string): Uint8Array {
   const parts = codecString.split('.');
-  if ((parts[0] !== 'vp09' && parts[0] !== 'vp08') || (parts.length !== 4 && parts.length !== 9)) throw new Error(`Cadena de códec VP8/VP9 no válida: ${codecString}`);
+  if ((parts[0] !== 'vp09' && parts[0] !== 'vp08') || (parts.length !== 4 && parts.length !== 9))
+    throw new Error(`Cadena de códec VP8/VP9 no válida: ${codecString}`);
   const [profile, level, bitDepth, chroma = 1, primaries = 1, transfer = 1, matrix = 1, fullRange = 0] = parts.slice(1).map((x) => Number.parseInt(x, 10));
-  if (parts[0] === 'vp08' ? profile !== 0 || bitDepth !== 8 : ![8, 10, 12].includes(bitDepth!)) throw new Error(`Profundidad de bits o perfil no válidos: ${codecString}`);
+  if (parts[0] === 'vp08' ? profile !== 0 || bitDepth !== 8 : ![8, 10, 12].includes(bitDepth!))
+    throw new Error(`Profundidad de bits o perfil no válidos: ${codecString}`);
   return new Uint8Array([profile!, level!, (bitDepth! << 4) | (chroma << 1) | (fullRange & 1), primaries, transfer, matrix, 0, 0]);
 }
 
@@ -281,7 +336,10 @@ function descriptor(tag: number, payload: Uint8Array): Uint8Array {
 function concat(parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let o = 0;
-  for (const p of parts) { out.set(p, o); o += p.length; }
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
   return out;
 }
 
