@@ -46,6 +46,13 @@ describe('a project that starts with an upright video', () => {
     expect(viewport.h).toBeCloseTo(1, 6);
   });
 
+  it('leaves screen recordings and nearly square videos as they were', () => {
+    const empty = createProject('p');
+    const phoneWindow = video('a', 1080, 1920);
+    const recorded = addRecording(empty, { ...phoneWindow, capture: { ...phoneWindow.capture, backend: 'web' } });
+    for (const p of [recorded, addRecording(empty, video('b', 1000, 1100))]) expect([p.variants, p.activeVariantId]).toEqual([empty.variants, 'v_16x9']);
+  });
+
   it('leaves wide videos, videos with a camera, later videos and changed framings as they were', () => {
     const empty = createProject('p');
     expect(addRecording(empty, video('a', 1920, 1080)).variants).toEqual(empty.variants);

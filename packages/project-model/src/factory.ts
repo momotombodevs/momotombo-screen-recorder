@@ -166,6 +166,8 @@ export function createProject(name: string, now = new Date()): Project {
 
 /** Shapes closer than this count as the same: the picture covers the canvas and loses next to nothing. */
 const SAME_SHAPE = 0.02;
+/** Widest shape (width / height) that counts as a vertical video; a nearly square one is left alone. */
+const UPRIGHT = 0.85;
 
 /**
  * Upright variants keep a strip free for the camera and crop a wide screen into the rest. An upright
@@ -190,11 +192,11 @@ function closestVariant(variants: Variant[], aspect: number): Variant | undefine
 
 /**
  * Adds a recording and appends it to the end of the timeline as one segment. When a project starts
- * with an upright video, its upright formats are framed for it and the closest one is shown.
+ * with an upright video file, its upright formats are framed for it and the closest one is shown.
  */
 export function addRecording(project: Project, recording: Recording): Project {
   const aspect = sourceAspect(recording, 'screen', 1);
-  const upright = project.sequence.segments.length === 0 && !recording.sources.camera && aspect < 1;
+  const upright = project.sequence.segments.length === 0 && recording.capture.backend === 'import' && !recording.sources.camera && aspect <= UPRIGHT;
   const segment: Segment = {
     id: newId('seg'),
     recordingId: recording.id,
