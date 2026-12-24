@@ -72,7 +72,7 @@ export async function probeVideo(url: string): Promise<VideoInfo | null> {
 }
 
 /** The recording entry for a video added from the computer: its picture and its own sound. */
-export function importedRecording(imp: ImportedVideo, info: VideoInfo): Recording {
+function importedRecording(imp: ImportedVideo, info: VideoInfo): Recording {
   const duration = secondsToTicks(info.duration);
   return {
     id: imp.recordingId,

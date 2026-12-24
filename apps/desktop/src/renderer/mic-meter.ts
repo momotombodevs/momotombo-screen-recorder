@@ -5,7 +5,7 @@ export interface MeterReading {
   peak: number;
 }
 
-export interface MeterView {
+interface MeterView {
   /** Meter positions, 0..1 on the dB scale. */
   level: number;
   hold: number;
@@ -91,7 +91,7 @@ export function windowCovering(sampleRate: number, intervalMs: number): number {
   return Math.min(32768, 2 ** Math.ceil(Math.log2((sampleRate * intervalMs) / 1000)));
 }
 
-export interface MeterElements {
+interface MeterElements {
   fill: { style: { clipPath: string } } | null;
   hold: { style: { left: string } } | null;
   bar: { setAttribute(name: string, value: string): void } | null;

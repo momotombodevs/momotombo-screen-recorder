@@ -1,6 +1,6 @@
-export type Invoke = (channel: string, payload?: unknown) => Promise<unknown>;
+type Invoke = (channel: string, payload?: unknown) => Promise<unknown>;
 
-export interface ChunkMeta {
+interface ChunkMeta {
   firstFrameMs?: number | null;
   width?: number;
   height?: number;

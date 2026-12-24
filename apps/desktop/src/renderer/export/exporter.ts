@@ -1,16 +1,6 @@
 import { Compositor } from '@momotombo/compositor';
 import { Mp4Writer, WebmWriter, type Mp4VideoConfig, type Sink } from '@momotombo/media-web';
-import {
-  activeVariant,
-  evaluate,
-  layoutSegments,
-  sequenceDuration,
-  type ID,
-  type PreparedCursor,
-  type Project,
-  type Recording,
-  type SourceKind,
-} from '@momotombo/project-model';
+import { activeVariant, evaluate, sequenceDuration, type ID, type PreparedCursor, type Project } from '@momotombo/project-model';
 import { TICKS_PER_SECOND, frameCount, frameToTicks, type Ticks } from '@momotombo/timing';
 import { codecString, PROFILE, type ExportFormat, type ExportPlan } from '../../shared/distribution';
 import type { EncoderInfo, ExportTarget } from '@momotombo/protocol';
@@ -180,7 +170,7 @@ function askMfProbe(): Promise<EncoderInfo> {
 }
 
 /** Why WebM is written instead of MP4, for the export window (before) and its result line (after). */
-export function fallbackNotice(route: ExportRoute): string | undefined {
+function fallbackNotice(route: ExportRoute): string | undefined {
   if (route.kind !== 'webm-fallback') return undefined;
   return route.reason === 'no-aac'
     ? t('Esta computadora no tiene un codificador de audio AAC para MP4, así que el video se guardará como WebM (VP9 + Opus).')
@@ -326,7 +316,7 @@ function bufferedSink(exportId: string): {
 const MEDIA_WAIT_MS = 8000;
 
 /** A source frame could not be read; the export stops instead of drawing a frame without it. */
-export class MediaReadError extends Error {
+class MediaReadError extends Error {
   override name = 'MediaReadError';
 }
 
@@ -442,7 +432,7 @@ function waitFor(el: HTMLMediaElement, event: string, ms: number, signal?: Abort
 
 // ─── Compositor lifetime ──────────────────────────────────────────────────────
 
-export interface CompositorLike {
+interface CompositorLike {
   readonly lost: boolean;
   dispose(): void;
 }

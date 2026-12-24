@@ -17,13 +17,13 @@ export function adjacentMarker(times: readonly Ticks[], playhead: Ticks, directi
   return times.findLast((t) => t < playhead - tolerance) ?? null;
 }
 
-export interface KeyPress {
+interface KeyPress {
   key: string;
   metaKey: boolean;
   ctrlKey: boolean;
   altKey: boolean;
 }
-export interface KeyTarget {
+interface KeyTarget {
   tagName: string;
   isContentEditable: boolean;
 }

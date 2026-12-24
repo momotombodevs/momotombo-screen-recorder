@@ -3,7 +3,7 @@ import type { Loudness } from './measure';
 import { channelGain } from './voice-chain';
 import { TICKS_PER_SECOND, type Ticks } from '@momotombo/timing';
 
-export const BUCKETS_PER_SECOND = 100;
+const BUCKETS_PER_SECOND = 100;
 export const FULL_SCALE = 65_535;
 const FULL_RATE = 48_000;
 const MIN_DECODE_RATE = 8_000;
@@ -109,7 +109,7 @@ export function peakDecodeRate(seconds: number, channels: number, budgetBytes: n
   return Math.max(MIN_DECODE_RATE, Math.min(FULL_RATE, fits));
 }
 
-export interface AudioSlice {
+interface AudioSlice {
   file: string;
   timelineStart: Ticks;
   timelineEnd: Ticks;

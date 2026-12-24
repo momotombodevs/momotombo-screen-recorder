@@ -17,7 +17,7 @@ export function tickLabel(s: number, step: number): string {
   return `${formatTimecode(secondsToTicks(Math.floor(s)))}.${(s % 1).toFixed(decimals).slice(2)}`;
 }
 
-export interface ActivityBin {
+interface ActivityBin {
   t: number;
   v: number;
 }

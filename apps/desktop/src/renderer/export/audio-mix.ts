@@ -16,8 +16,8 @@ export interface DecodedAudio {
   getChannelData(channel: number): Float32Array;
 }
 
-export type DecodedSources = Map<string, DecodedAudio>;
-export const sourceKey = (recordingId: string, kind: AudioKind) => `${recordingId}/${kind}`;
+type DecodedSources = Map<string, DecodedAudio>;
+const sourceKey = (recordingId: string, kind: AudioKind) => `${recordingId}/${kind}`;
 
 /** An audio source the export needs could not be read; the export stops instead of leaving it out. */
 export class AudioReadError extends Error {
@@ -183,7 +183,7 @@ function runToEnd<T>(steps: Generator<void, T>): T {
   }
 }
 
-export function mixDecoded(project: Project, decoded: DecodedSources): [Float32Array, Float32Array] | null {
+function mixDecoded(project: Project, decoded: DecodedSources): [Float32Array, Float32Array] | null {
   const length = timelineLength(project);
   if (length === 0) return null;
   const L = new Float32Array(length);

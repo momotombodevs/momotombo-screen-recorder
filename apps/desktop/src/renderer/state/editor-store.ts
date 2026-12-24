@@ -13,11 +13,10 @@ import {
 import type { OpenedProject } from '@momotombo/protocol';
 import { clamp, type Ticks } from '@momotombo/timing';
 import { api } from '../api';
-import { t } from '../i18n';
 import { MAX_PX_PER_SECOND, MIN_PX_PER_SECOND } from '../screens/editor/timeline-scale';
 
 export type SelectionKind = 'zoom' | 'privacy' | 'camera' | 'magnifier' | 'text' | 'segment';
-export interface Selection {
+interface Selection {
   kind: SelectionKind;
   id: ID;
 }

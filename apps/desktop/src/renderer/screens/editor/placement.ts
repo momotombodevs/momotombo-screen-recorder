@@ -104,7 +104,7 @@ export function addMagnifierAt(store: EditorStore, at: Ticks): boolean {
   return placeRange(store, 'magnifiers', r);
 }
 
-export function newText(r: { recordingId: ID; start: Ticks; end: Ticks }, preset: TextPresetId = 'title', position?: Vec2): NewByKey['texts'] {
+function newText(r: { recordingId: ID; start: Ticks; end: Ticks }, preset: TextPresetId = 'title', position?: Vec2): NewByKey['texts'] {
   const look = TEXT_PRESETS[preset];
   return { ...r, origin: 'manual', text: t('Escribe tu texto'), ...look, position: position ?? look.position };
 }
