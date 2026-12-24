@@ -1,3 +1,4 @@
+import { encoderDelay } from './encoder-delay';
 import { Compositor } from '@momotombo/compositor';
 import { Mp4Writer, WebmWriter, type Mp4VideoConfig, type Sink } from '@momotombo/media-web';
 import { activeVariant, evaluate, sequenceDuration, type ID, type PreparedCursor, type Project } from '@momotombo/project-model';
@@ -7,10 +8,12 @@ import type { EncoderInfo, ExportTarget } from '@momotombo/protocol';
 import { api } from '../api';
 import { t } from '../i18n';
 import { probe } from '../perf-probe';
+import { abortError, ExportMedia, isAbort } from './frame-source';
 import { chooseRoute, HNS, needsMfProbe, nv12Size, rgbaToNv12, toPcm16Stereo, writtenFormat, type ExportRoute } from './route';
 import { SAMPLE_RATE, mixTimelineAudio } from './audio-mix';
 
 export { AudioReadError, mixTimelineAudio } from './audio-mix';
+export { ExportMedia };
 import { exportBaseName } from '../../shared/export-name';
 
 export type { ExportFormat };
@@ -306,125 +309,6 @@ function bufferedSink(exportId: string): {
   };
 }
 
-// ─── Frame sources ────────────────────────────────────────────────────────────
-
-const MEDIA_WAIT_MS = 8000;
-
-/** A source frame could not be read; the export stops instead of drawing a frame without it. */
-class MediaReadError extends Error {
-  override name = 'MediaReadError';
-}
-
-export class ExportMedia {
-  private els = new Map<string, HTMLVideoElement>();
-  constructor(
-    private readonly mediaBase: string,
-    private readonly signal?: AbortSignal,
-  ) {}
-
-  private el(file: string): HTMLVideoElement {
-    let v = this.els.get(file);
-    if (!v) {
-      v = document.createElement('video');
-      v.crossOrigin = 'anonymous';
-      v.muted = true;
-      v.preload = 'auto';
-      v.src = this.mediaBase + file.split('/').map(encodeURIComponent).join('/');
-      this.els.set(file, v);
-    }
-    return v;
-  }
-
-  private drop(file: string): void {
-    const v = this.els.get(file);
-    if (!v) return;
-    v.removeAttribute('src');
-    v.load();
-    this.els.delete(file);
-  }
-
-  /**
-   * Seeks to `seconds` and resolves once that frame is decoded. A timeout or media error is
-   * retried once on a fresh element; after that it throws a MediaReadError naming the file.
-   */
-  async frameAt(file: string, seconds: number): Promise<HTMLVideoElement> {
-    return retryOnce(
-      () => this.tryFrameAt(file, seconds),
-      () => this.drop(file),
-      (e) => {
-        if (isAbort(e)) return e;
-        const name = file.split('/').pop() ?? file;
-        return new MediaReadError(t('No se pudo leer el video {file}. Puede estar dañado o faltar.', { file: name }));
-      },
-    );
-  }
-
-  private async tryFrameAt(file: string, seconds: number): Promise<HTMLVideoElement> {
-    const v = this.el(file);
-    if (v.error) throw new Error(v.error.message || `media error ${v.error.code}`);
-    if (v.readyState < 1) await waitFor(v, 'loadedmetadata', MEDIA_WAIT_MS, this.signal);
-    const target = Math.max(0, Math.min(seconds, (Number.isFinite(v.duration) ? v.duration : seconds) - 0.001));
-    if (Math.abs(v.currentTime - target) > 0.0005 || v.readyState < 2) {
-      const done = waitFor(v, 'seeked', MEDIA_WAIT_MS, this.signal);
-      v.currentTime = target;
-      await done;
-    }
-    if (v.readyState < 2) throw new Error('frame not decoded');
-    return v;
-  }
-
-  dispose(): void {
-    for (const v of this.els.values()) {
-      v.removeAttribute('src');
-      v.load();
-    }
-    this.els.clear();
-  }
-}
-
-const isAbort = (e: unknown): boolean => (e as Error | null)?.name === 'AbortError';
-const abortError = () => new DOMException(t('Cancelado'), 'AbortError');
-
-/** Runs `attempt`; on failure calls `reset` and tries once more, then throws `wrap(error)`. Aborts are never retried. */
-export async function retryOnce<T>(attempt: () => Promise<T>, reset: () => void, wrap: (e: unknown) => unknown): Promise<T> {
-  try {
-    return await attempt();
-  } catch (e) {
-    if (isAbort(e)) throw e;
-    reset();
-  }
-  try {
-    return await attempt();
-  } catch (e) {
-    throw wrap(e);
-  }
-}
-
-/** Resolves on `event`; rejects on timeout, a media error or abort. */
-function waitFor(el: HTMLMediaElement, event: string, ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(abortError());
-      return;
-    }
-    const done = (err?: unknown) => {
-      clearTimeout(timer);
-      el.removeEventListener(event, onEvent);
-      el.removeEventListener('error', onError);
-      signal?.removeEventListener('abort', onAbort);
-      if (err) reject(err);
-      else resolve();
-    };
-    const onEvent = () => done();
-    const onError = () => done(new Error(el.error?.message || `media error ${el.error?.code ?? ''}`));
-    const onAbort = () => done(abortError());
-    const timer = setTimeout(() => done(new Error(`${event} timeout`)), ms);
-    el.addEventListener(event, onEvent);
-    el.addEventListener('error', onError);
-    signal?.addEventListener('abort', onAbort);
-  });
-}
-
 // ─── Compositor lifetime ──────────────────────────────────────────────────────
 
 interface CompositorLike {
@@ -492,20 +376,13 @@ export async function renderStill(
   const m = media ?? new ExportMedia(mediaBase);
   try {
     const plan = evaluate(project, t, { variantId, cursors, size });
-    const rec = plan.recordingId ? project.recordings[plan.recordingId] : undefined;
-    const screen = rec?.sources.screen && plan.screen ? await m.frameAt(rec.sources.screen.file, plan.screen.mediaTime / TICKS_PER_SECOND) : null;
-    const camera = rec?.sources.camera && plan.camera ? await m.frameAt(rec.sources.camera.file, plan.camera.mediaTime / TICKS_PER_SECOND) : null;
+    const sources = await m.sourcesFor(project, plan);
     // A holder that has used up its rebuilds starts over: each picture gets a fresh chance.
     stills ??= new CompositorHolder(() => newCanvasCompositor({ preserveDrawingBuffer: true }));
     const holder = stills;
     try {
       return holder.draw((comp) => {
-        comp.render(plan, {
-          screen,
-          screenSize: screen ? { width: screen.videoWidth, height: screen.videoHeight } : undefined,
-          camera,
-          cameraSize: camera ? { width: camera.videoWidth, height: camera.videoHeight } : undefined,
-        });
+        comp.render(plan, sources);
         return (comp.canvas as HTMLCanvasElement).toDataURL('image/jpeg', 0.8);
       });
     } catch (e) {
@@ -603,7 +480,7 @@ async function runMfExport(
 ): Promise<void> {
   const { width, height, total } = size;
   const fps = { num: o.fps, den: 1 };
-  const media = new ExportMedia(mediaBase, signal);
+  const media = new ExportMedia(mediaBase, { signal, inOrder: true });
   const comps = new CompositorHolder(() => newCanvasCompositor());
   const id = begin.exportId;
   try {
@@ -640,20 +517,11 @@ async function runMfExport(
         cursors,
         size: { width, height },
       });
-      const rec = plan.recordingId ? project.recordings[plan.recordingId] : undefined;
-      const [screen, camera] = await Promise.all([
-        rec?.sources.screen && plan.screen ? media.frameAt(rec.sources.screen.file, plan.screen.mediaTime / TICKS_PER_SECOND) : null,
-        rec?.sources.camera && plan.camera ? media.frameAt(rec.sources.camera.file, plan.camera.mediaTime / TICKS_PER_SECOND) : null,
-      ]);
+      const sources = await media.sourcesFor(project, plan);
       const p1 = performance.now();
       const frame = comps.draw(
         (comp) => {
-          comp.render(plan, {
-            screen,
-            screenSize: screen ? { width: screen.videoWidth, height: screen.videoHeight } : undefined,
-            camera,
-            cameraSize: camera ? { width: camera.videoWidth, height: camera.videoHeight } : undefined,
-          });
+          comp.render(plan, sources);
           return new VideoFrame(comp.canvas, {
             timestamp: Math.round((n * 1e6) / o.fps),
           });
@@ -792,7 +660,7 @@ export async function runExport(
   const begin = await api.exportBegin(dest.token);
   const { sink, flush } = bufferedSink(begin.exportId);
   const failure = new Failure();
-  const media = new ExportMedia(mediaBase, signal);
+  const media = new ExportMedia(mediaBase, { signal, inOrder: true });
   const comps = new CompositorHolder(() => newCanvasCompositor());
 
   const vp9 = vConfig.codec.startsWith('vp09');
@@ -813,6 +681,7 @@ export async function runExport(
         sampleRate: SAMPLE_RATE,
         channels: 2,
         description: undefined as Uint8Array | undefined,
+        delay: aConfig.codec === 'opus' ? 0 : await encoderDelay(aConfig),
       }
     : undefined;
   const mp4 =
@@ -934,21 +803,12 @@ export async function runExport(
         cursors,
         size: { width, height },
       });
-      const rec = plan.recordingId ? project.recordings[plan.recordingId] : undefined;
-      const [screen, camera] = await Promise.all([
-        rec?.sources.screen && plan.screen ? media.frameAt(rec.sources.screen.file, plan.screen.mediaTime / TICKS_PER_SECOND) : null,
-        rec?.sources.camera && plan.camera ? media.frameAt(rec.sources.camera.file, plan.camera.mediaTime / TICKS_PER_SECOND) : null,
-      ]);
+      const sources = await media.sourcesFor(project, plan);
       const p1 = performance.now();
       // Drawn again on a new compositor if the context is lost before the frame is taken.
       const frame = comps.draw(
         (comp) => {
-          comp.render(plan, {
-            screen,
-            screenSize: screen ? { width: screen.videoWidth, height: screen.videoHeight } : undefined,
-            camera,
-            cameraSize: camera ? { width: camera.videoWidth, height: camera.videoHeight } : undefined,
-          });
+          comp.render(plan, sources);
           return new VideoFrame(comp.canvas, {
             timestamp: Math.round(n * frameUs),
             duration: Math.round(frameUs),

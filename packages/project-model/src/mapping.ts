@@ -8,11 +8,29 @@ export interface SegmentPlacement {
   timelineEnd: Ticks;
 }
 
+/** Limits of a segment's speed. */
+export const SPEED_LIMITS = { min: 0.25, max: 8 };
+
+export const speedOf = (segment: Segment): number => segment.speed ?? 1;
+
+/** How long a segment takes on the timeline. */
+const segmentLength = (s: Segment): Ticks => Math.max(0, Math.round((s.sourceEnd - s.sourceStart) / speedOf(s)));
+
+/** The moment of the recording a segment shows at timeline time `t`, always inside the segment. */
+export function sourceAt({ segment: s, timelineStart }: SegmentPlacement, t: Ticks): Ticks {
+  return Math.max(s.sourceStart, Math.min(s.sourceEnd - 1, s.sourceStart + Math.round((t - timelineStart) * speedOf(s))));
+}
+
+/** The timeline time at which a segment reaches a moment of its recording. */
+export function timelineAt({ segment: s, timelineStart }: SegmentPlacement, sourceTime: Ticks): Ticks {
+  return timelineStart + Math.round((sourceTime - s.sourceStart) / speedOf(s));
+}
+
 export function layoutSegments(project: Project): SegmentPlacement[] {
   const out: SegmentPlacement[] = [];
   let cursor = 0;
   project.sequence.segments.forEach((segment, index) => {
-    const len = Math.max(0, segment.sourceEnd - segment.sourceStart);
+    const len = segmentLength(segment);
     out.push({ segment, index, timelineStart: cursor, timelineEnd: cursor + len });
     cursor += len;
   });
@@ -21,7 +39,7 @@ export function layoutSegments(project: Project): SegmentPlacement[] {
 
 export function sequenceDuration(project: Project): Ticks {
   let total = 0;
-  for (const s of project.sequence.segments) total += Math.max(0, s.sourceEnd - s.sourceStart);
+  for (const s of project.sequence.segments) total += segmentLength(s);
   return total;
 }
 
@@ -44,7 +62,7 @@ export function timelineToSource(project: Project, t: Ticks, placements = layout
     if (tt < p.timelineStart) hi = mid - 1;
     else if (tt >= p.timelineEnd) lo = mid + 1;
     else {
-      return { placement: p, recordingId: p.segment.recordingId, sourceTime: p.segment.sourceStart + (tt - p.timelineStart) };
+      return { placement: p, recordingId: p.segment.recordingId, sourceTime: sourceAt(p, tt) };
     }
   }
   return null;
@@ -55,21 +73,21 @@ export function sourceToTimeline(project: Project, recordingId: ID, sourceTime: 
   for (const p of placements) {
     const s = p.segment;
     if (s.recordingId === recordingId && sourceTime >= s.sourceStart && sourceTime < s.sourceEnd) {
-      return p.timelineStart + (sourceTime - s.sourceStart);
+      return Math.min(p.timelineEnd - 1, timelineAt(p, sourceTime));
     }
   }
   return null;
 }
 
 /** Timeline ranges where a source-anchored item is visible (an item can be split by cuts). */
-export function itemTimelineRanges(project: Project, item: ItemBase, placements = layoutSegments(project)): TimeRange[] {
+export function itemTimelineRanges(project: Project, item: Pick<ItemBase, 'recordingId' | 'start' | 'end'>, placements = layoutSegments(project)): TimeRange[] {
   const out: TimeRange[] = [];
   for (const p of placements) {
     const s = p.segment;
     if (s.recordingId !== item.recordingId) continue;
     const start = Math.max(item.start, s.sourceStart);
     const end = Math.min(item.end, s.sourceEnd);
-    if (end > start) out.push({ start: p.timelineStart + (start - s.sourceStart), end: p.timelineStart + (end - s.sourceStart) });
+    if (end > start) out.push({ start: timelineAt(p, start), end: timelineAt(p, end) });
   }
   return out;
 }

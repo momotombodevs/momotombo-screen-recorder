@@ -1,5 +1,6 @@
 import { FPS_30, secondsToTicks } from '@momotombo/timing';
 import { presetTransition } from './easing';
+import { sourceAspect } from './geometry';
 import type {
   AudioChannel,
   AudioMix,
@@ -8,6 +9,7 @@ import type {
   ID,
   ItemBase,
   MagnifierStyle,
+  MusicTrack,
   PrivacyItem,
   Project,
   Recording,
@@ -73,6 +75,28 @@ export const AUDIO_LIMITS = {
   gate: { thresholdDb: { min: -100, max: 0 } },
   normalize: { targetLufs: { min: -40, max: -5 }, maxBoostDb: 20 },
 } as const;
+
+export const CAPTION_LIMITS = { wordsPerLine: { min: 1, max: 12 }, wordLength: 200 } as const;
+
+/** Allowed ranges of the music settings; validation, the CLI and the sliders share them. */
+export const MUSIC_LIMITS = {
+  gain: { min: 0, max: 1.5 },
+  fade: { min: 0, max: secondsToTicks(10) },
+  duckDb: { min: 0, max: 30 },
+} as const;
+
+/** Songs are mastered loud: this level sits under a voice, and lower still while it speaks. */
+export function newMusic(source: Pick<MusicTrack, 'file' | 'mime' | 'name' | 'duration'>): MusicTrack {
+  return {
+    ...source,
+    start: 0,
+    gain: 0.4,
+    muted: false,
+    fadeIn: secondsToTicks(0.5),
+    fadeOut: secondsToTicks(2),
+    duck: { enabled: true, amountDb: 12 },
+  };
+}
 
 function plainChannel(gain: number): AudioChannel {
   return {
@@ -159,12 +183,45 @@ export function createProject(name: string, now = new Date()): Project {
     variants: defaultVariants(),
     activeVariantId: 'v_16x9',
     audio: defaultAudio(),
+    music: null,
+    captions: null,
     zoomEngine: { sensitivity: 'medium' },
   };
 }
 
-/** Adds a recording and appends it to the end of the timeline as one segment. */
+/** Shapes closer than this count as the same: the picture covers the canvas and loses next to nothing. */
+const SAME_SHAPE = 0.02;
+/** Widest shape (width / height) that counts as a vertical video; a nearly square one is left alone. */
+const UPRIGHT = 0.85;
+
+/**
+ * Upright variants keep a strip free for the camera and crop a wide screen into the rest. An upright
+ * video without a camera needs neither: it covers a canvas of its shape and is shown whole in others.
+ * A variant whose framing was changed already stays as it is.
+ */
+function framedUpright(variants: Variant[], aspect: number): Variant[] {
+  const untouched = new Map(defaultVariants().map((v) => [v.id, JSON.stringify(v.frameOverride)]));
+  return variants.map((v) => {
+    if (v.width >= v.height || JSON.stringify(v.frameOverride) !== untouched.get(v.id)) return v;
+    const covers = Math.abs((aspect * v.height) / v.width - 1) <= SAME_SHAPE;
+    const area = { x: 0, y: 0, w: 1, h: 1 };
+    return { ...v, frameOverride: covers ? { aspectMode: 'fill', padding: 0, radius: 0, area } : { ...v.frameOverride, aspectMode: 'source', area } };
+  });
+}
+
+/** The upright variant closest in shape to an upright video. */
+function closestVariant(variants: Variant[], aspect: number): Variant | undefined {
+  const off = (v: Variant) => Math.abs(Math.log((aspect * v.height) / v.width));
+  return variants.filter((v) => v.width < v.height).sort((a, b) => off(a) - off(b))[0];
+}
+
+/**
+ * Adds a recording and appends it to the end of the timeline as one segment. When a project starts
+ * with an upright video file, its upright formats are framed for it and the closest one is shown.
+ */
 export function addRecording(project: Project, recording: Recording): Project {
+  const aspect = sourceAspect(recording, 'screen', 1);
+  const upright = project.sequence.segments.length === 0 && recording.capture.backend === 'import' && !recording.sources.camera && aspect <= UPRIGHT;
   const segment: Segment = {
     id: newId('seg'),
     recordingId: recording.id,
@@ -180,6 +237,12 @@ export function addRecording(project: Project, recording: Recording): Project {
       fps: project.sequence.segments.length === 0 ? fps : project.sequence.fps,
       segments: [...project.sequence.segments, segment],
     },
+    ...(upright
+      ? {
+          variants: framedUpright(project.variants, aspect),
+          activeVariantId: closestVariant(project.variants, aspect)?.id ?? project.activeVariantId,
+        }
+      : {}),
   };
 }
 

@@ -14,8 +14,11 @@ import {
   renameProject,
   resolveOverlaps,
   sequenceDuration,
+  setCaptionText,
+  setMusic,
   setActiveVariant,
   splitAt,
+  speedOf,
   timelineToSource,
 } from '@momotombo/project-model';
 import type { OpenedProject } from '@momotombo/protocol';
@@ -244,6 +247,8 @@ export function Editor({
           if (sel.kind === 'privacy') store.apply((p) => removePrivacy(p, sel.id));
           if (sel.kind === 'camera') store.apply((p) => removeCameraLayout(p, sel.id));
           if (sel.kind === 'magnifier') store.apply((p) => removeMagnifier(p, sel.id));
+          if (sel.kind === 'caption') store.apply((p) => setCaptionText(p, sel.id, ''));
+          if (sel.kind === 'music') store.apply((p) => setMusic(p, null));
           if (sel.kind === 'text') store.apply((p) => removeText(p, sel.id));
           if (sel.kind === 'segment' && s.project.sequence.segments.length > 1) store.apply((p) => removeSegment(p, sel.id));
           break;
@@ -261,7 +266,7 @@ export function Editor({
     placeRange(store, key, {
       recordingId: pos.recordingId,
       start: pos.sourceTime,
-      end: Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3)),
+      end: Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3) * speedOf(pos.placement.segment)),
     });
   };
   const hasCamera = Object.values(project.recordings).some((r) => r.sources.camera);

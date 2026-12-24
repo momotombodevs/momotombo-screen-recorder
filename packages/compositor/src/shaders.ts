@@ -21,6 +21,22 @@ void main() {
   gl_Position = vec4(clip, 0.0, 1.0);
 }`;
 
+/** Colour of a recorded picture. uGrade: exposure (stops), contrast, saturation, temperature; all 0 leaves it as it is. */
+const GRADE = /* glsl */ `
+uniform vec4 uGrade;
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+vec3 grade(vec3 c) {
+  if (uGrade == vec4(0.0)) return c;
+  // Light and its temperature change in linear light; the rest, as the eye sees it.
+  vec3 light = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+  vec3 gain = 1.0 + 0.35 * uGrade.w * vec3(1.0, 0.0, -1.0);
+  light *= exp2(uGrade.x) * gain / dot(gain, LUMA);
+  c = mix(light * 12.92, 1.055 * pow(light, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, light));
+  c = (c - 0.5) * exp2(0.7 * uGrade.y) + 0.5;
+  c = mix(vec3(dot(c, LUMA)), c, 1.0 + uGrade.z);
+  return clamp(c, 0.0, 1.0);
+}`;
+
 const COMMON = /* glsl */ `
 float sdRoundBox(vec2 p, vec2 b, float r, float n) {
   r = min(r, min(b.x, b.y));
@@ -57,13 +73,14 @@ uniform vec4 uBorderColor; // premultiplied
 uniform float uOpacity;
 out vec4 outColor;
 ${COMMON}
+${GRADE}
 void main() {
   vec2 halfSize = uSize * 0.5;
   float d = sdRoundBox(vLocal - halfSize, halfSize, uRadius, uExp);
   float mask = 1.0 - smoothstep(-0.75, 0.75, d);
   vec2 uv = uUV.xy + vUnit * uUV.zw;
   vec4 c = texture(uTex, uv);
-  c = vec4(c.rgb * c.a, c.a);
+  c = vec4(grade(c.rgb) * c.a, c.a);
   if (uBorder > 0.0) {
     float inner = 1.0 - smoothstep(-uBorder - 0.75, -uBorder + 0.75, d);
     c = mix(uBorderColor, c, inner);
@@ -80,6 +97,33 @@ uniform float uOpacity;
 out vec4 outColor;
 void main() {
   outColor = texture(uTex, vUnit) * uOpacity;
+}`;
+
+/** The finished picture moved, scaled and tinted by a transition, with the blur of that movement. */
+export const CUT_FS = /* glsl */ `#version 300 es
+precision highp float;
+in vec2 vUnit;
+uniform sampler2D uTex;
+uniform float uShift;
+uniform float uScale;
+uniform float uShiftBlur;
+uniform float uScaleBlur;
+uniform vec4 uTint; // rgb, amount
+out vec4 outColor;
+${COMMON}
+const int SAMPLES = 32;
+void main() {
+  // A different offset per pixel turns steps between the samples into fine grain.
+  float jitter = hash12(gl_FragCoord.xy);
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < SAMPLES; i++) {
+    float k = (float(i) + jitter) / float(SAMPLES) - 0.5;
+    vec2 p = (vUnit - 0.5) / (uScale * exp(k * uScaleBlur)) + 0.5;
+    p.x += uShift + k * uShiftBlur;
+    p = 1.0 - abs(mod(p, 2.0) - 1.0); // mirrored past its edges
+    sum += texture(uTex, p).rgb;
+  }
+  outColor = vec4(mix(sum / float(SAMPLES), uTint.rgb, uTint.a), 1.0);
 }`;
 
 export const SHADOW_FS = /* glsl */ `#version 300 es
@@ -202,13 +246,14 @@ uniform vec4 uBorderColor; // premultiplied
 uniform float uOpacity;
 out vec4 outColor;
 ${COMMON}
+${GRADE}
 void main() {
   vec2 halfSize = uSize * 0.5;
   float d = sdRoundBox(vLocal - halfSize, halfSize, uRadius, 2.0);
   float mask = 1.0 - smoothstep(-0.75, 0.75, d);
   vec2 uv = clamp(uUV0 + vLocal * uUVPerPx, uBounds.xy, uBounds.zw);
   vec4 c = texture(uTex, uv);
-  c = vec4(c.rgb * c.a, c.a);
+  c = vec4(grade(c.rgb) * c.a, c.a);
   float rim = smoothstep(-0.3 * min(halfSize.x, halfSize.y), 0.0, d);
   c.rgb *= 1.0 - 0.12 * rim;
   if (uBorder > 0.0) {

@@ -27,7 +27,7 @@ export interface SyntheticRecording {
   secretRegion: { x: number; y: number; w: number; h: number };
 }
 
-const FIXTURE_MIME: 'video/mp4' | 'video/webm' = PROFILE.formats.includes('mp4') ? 'video/mp4' : 'video/webm';
+export const FIXTURE_MIME: 'video/mp4' | 'video/webm' = PROFILE.formats.includes('mp4') ? 'video/mp4' : 'video/webm';
 const W = 1440;
 const H = 900;
 const FPS = 30;
@@ -435,6 +435,50 @@ async function encodeVideo(width: number, height: number, frames: number, draw: 
   await chain;
   await (w instanceof WebmWriter ? w.finish(1000 / FPS) : w.finish());
   return assemble(parts);
+}
+
+/** Blocks across the top of a numbered video: block i is white when bit i of the picture's number is set. */
+export const COUNTER = { blocks: 16, rows: 1 / 10 } as const;
+
+function drawNumbered(g: CanvasRenderingContext2D, w: number, h: number, n: number): void {
+  ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#808080', '#ffffff'].forEach((c, i) => {
+    g.fillStyle = c;
+    g.fillRect((((i + n / 10) % 8) * w) / 8, 0, w / 8 + 1, h);
+    g.fillRect((((i + n / 10) % 8) - 8) * (w / 8), 0, w / 8 + 1, h);
+  });
+  for (let i = 0; i < COUNTER.blocks; i++) {
+    g.fillStyle = (n >> i) & 1 ? '#fff' : '#000';
+    g.fillRect((i * w) / COUNTER.blocks, 0, w / COUNTER.blocks, h * COUNTER.rows);
+  }
+}
+
+/** A video whose pictures carry their own number (30 a second), over saturated colours that move. */
+export function synthesizeNumbered(seconds: number): Promise<Uint8Array> {
+  return encodeVideo(1280, 720, Math.round(seconds * FPS), (g, t) => drawNumbered(g, 1280, 720, Math.round(t * FPS)));
+}
+
+/** The same pictures recorded by the browser (MediaRecorder), at uneven times. Takes `seconds` of real time. */
+export async function recordNumbered(seconds: number): Promise<Uint8Array> {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = 720;
+  const g = canvas.getContext('2d')!;
+  let n = 0;
+  drawNumbered(g, 1280, 720, n);
+  const mimeType = PROFILE.recorderVideo.find((m) => MediaRecorder.isTypeSupported(m)) ?? 'video/webm';
+  const r = new MediaRecorder(canvas.captureStream(60), { mimeType, videoBitsPerSecond: 8e6, videoKeyFrameIntervalDuration: 1000 } as MediaRecorderOptions);
+  const chunks: Blob[] = [];
+  r.ondataavailable = (e) => chunks.push(e.data);
+  const stopped = new Promise((res) => {
+    r.onstop = res;
+  });
+  r.start(1000);
+  const timer = setInterval(() => drawNumbered(g, 1280, 720, ++n), 1000 / 24);
+  await new Promise((res) => setTimeout(res, seconds * 1000));
+  clearInterval(timer);
+  r.stop();
+  await stopped;
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
 }
 
 async function encodeTone(seconds: number): Promise<Uint8Array> {

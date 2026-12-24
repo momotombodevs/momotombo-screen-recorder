@@ -1,5 +1,5 @@
 import type { Project } from '@momotombo/project-model';
-import { AUDIO_KINDS, decodeTimelineAudio, measureSteps, type AudioKind, type DecodedAudio } from '../export/audio-mix';
+import { AUDIO_KINDS, decodeTimelineAudio, measureSteps, timelineKey, type AudioKind, type DecodedAudio } from '../export/audio-mix';
 
 export type Loudness = { state: 'off' } | { state: 'measuring' } | { state: 'measured'; lufs: number | null } | { state: 'failed' };
 
@@ -8,11 +8,7 @@ const MAX_RESULTS = 200;
 
 function loudnessKey(project: Project, kind: AudioKind): string {
   const { highpassHz, compressor: c, gate: g } = project.audio[kind];
-  const segments = project.sequence.segments.map((s) => `${s.recordingId}:${s.sourceStart}:${s.sourceEnd}`).join(',');
-  const sources = Object.values(project.recordings)
-    .map((r) => `${r.id}:${r.sources[kind]?.file}:${r.sources[kind]?.startOffset}:${r.syncOffsets[kind] ?? 0}`)
-    .join(',');
-  return `${kind}|${highpassHz}|${c.enabled ? `${c.thresholdDb}:${c.ratio}` : '-'}|${g.enabled ? g.thresholdDb : '-'}|${segments}|${sources}`;
+  return `${highpassHz}|${c.enabled ? `${c.thresholdDb}:${c.ratio}` : '-'}|${g.enabled ? g.thresholdDb : '-'}|${timelineKey(project, kind)}`;
 }
 
 const yieldToUi = () => new Promise<void>((r) => setTimeout(r, 0));

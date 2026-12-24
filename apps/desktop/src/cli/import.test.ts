@@ -204,3 +204,126 @@ describe('cliHelperPath', () => {
     expect(cliHelperPath(appDir)('momotombo-audio')).toBe(join(home, 'Resources', 'bin', 'momotombo-audio'));
   });
 });
+
+describe('music', () => {
+  const SONG = { streams: [{ codec_type: 'audio', codec_name: 'mp3' }], format: { duration: '30.5' } };
+
+  it('puts a copy of the song under the project, and setMusic and removeMusic change it', async () => {
+    const { dir } = await savedProject('demo');
+    const song = join(home, 'Mi tema.mp3');
+    await writeFile(song, 'song bytes');
+    const added = await cli(['music', 'demo', song], answer(SONG));
+    expect(added).toMatchObject({ code: EXIT.ok, err: '' });
+    expect(added.json().music).toMatchObject({ name: 'Mi tema', duration: 30.5, start: 0, duck: { enabled: true, amountDb: 12 } });
+    const { music } = await readProject(dir);
+    expect(await readFile(join(dir, music!.file), 'utf8')).toBe('song bytes');
+
+    const ops = join(home, 'ops.json');
+    const apply = async (list: unknown[]) => {
+      await writeFile(ops, JSON.stringify(list));
+      return cli(['apply', 'demo', ops]);
+    };
+    expect((await apply([{ op: 'setMusic', gain: 0.3, start: 4, fadeOut: 3, duck: { amountDb: 18 } }])).code).toBe(EXIT.ok);
+    expect((await cli(['describe', 'demo'])).json().music).toMatchObject({
+      gain: 0.3,
+      start: 4,
+      fadeIn: 0.5,
+      fadeOut: 3,
+      duck: { enabled: true, amountDb: 18 },
+    });
+    expect((await apply([{ op: 'setMusic', start: 31 }])).code).toBe(EXIT.invalid);
+    expect((await apply([{ op: 'removeMusic' }])).code).toBe(EXIT.ok);
+    expect((await readProject(dir)).music).toBeNull();
+    expect((await apply([{ op: 'setMusic', gain: 1 }])).err).toContain('no music');
+  });
+
+  it('refuses other files and leaves nothing behind', async () => {
+    const { dir } = await savedProject('demo');
+    const silent = join(home, 'silent.wav');
+    await writeFile(silent, 'x');
+    expect((await cli(['music', 'demo', silent], answer({ streams: [], format: {} }))).code).toBe(EXIT.invalid);
+    expect((await cli(['music', 'demo', video])).err).toContain('not supported');
+    expect(await readdir(join(dir, 'media'))).toEqual([]);
+  });
+});
+
+describe('captions', () => {
+  it('takes words in timeline seconds, corrects, restyles and removes them', async () => {
+    const { json } = await cli(['import', video]);
+    const { id } = json();
+    const apply = async (...list: unknown[]) => {
+      const file = join(home, 'ops.json');
+      await writeFile(file, JSON.stringify(list));
+      return cli(['apply', id, file]);
+    };
+    const captions = async () => (await cli(['describe', id])).json().captions;
+    expect((await apply({ op: 'setCaptions', highlight: null })).err).toContain('no captions');
+    const words = [
+      { text: 'Hola,', start: 1, end: 1.4 },
+      { text: 'mundo.', start: 1.4, end: 2 },
+      { text: 'Adiós', start: 3, end: 3.5 },
+    ];
+    expect((await apply({ op: 'setCaptions', words, look: { fontSize: 0.1 } })).code).toBe(EXIT.ok);
+    const made = await captions();
+    expect(made).toMatchObject({
+      language: 'es',
+      look: { fontSize: 0.1 },
+      lines: [{ text: 'Hola, mundo.', shown: [{ start: 1, end: 2.4 }] }, { text: 'Adiós' }],
+    });
+    expect((await apply({ op: 'setCaptionText', id: made.lines[1].id, text: 'Chao' }, { op: 'setCaptions', highlight: null })).code).toBe(EXIT.ok);
+    expect(await captions()).toMatchObject({ highlight: null, lines: [{}, { text: 'Chao', shown: [{ start: 3 }] }] });
+    expect((await apply({ op: 'setCaptions', words: [{ text: 'tarde', start: 99, end: 100 }] })).code).toBe(EXIT.invalid);
+    expect((await apply({ op: 'removeCaptions' })).code).toBe(EXIT.ok);
+    expect(await captions()).toBeNull();
+  });
+});
+
+describe('speed', () => {
+  it('plays a section faster and says so', async () => {
+    const { id } = (await cli(['import', video])).json();
+    const before = (await cli(['describe', id])).json();
+    const file = join(home, 'ops.json');
+    await writeFile(file, JSON.stringify([{ op: 'setSpeed', id: before.segments[0].id, speed: 2 }]));
+    expect((await cli(['apply', id, file])).code).toBe(EXIT.ok);
+    const after = (await cli(['describe', id])).json();
+    expect(after.segments[0].speed).toBe(2);
+    expect(after.durationSeconds).toBeCloseTo(before.durationSeconds / 2, 2);
+    await writeFile(file, JSON.stringify([{ op: 'setSpeed', id: before.segments[0].id, speed: 20 }]));
+    expect((await cli(['apply', id, file])).code).toBe(EXIT.invalid);
+  });
+});
+
+describe('transitions', () => {
+  it('puts one at every cut, or at the one asked for', async () => {
+    const { id } = (await cli(['import', video])).json();
+    const file = join(home, 'ops.json');
+    const apply = async (...ops: object[]) => {
+      await writeFile(file, JSON.stringify(ops));
+      return (await cli(['apply', id, file])).code;
+    };
+    const kinds = async () => (await cli(['describe', id])).json().segments.map((s: { transition?: { kind: string } }) => s.transition?.kind);
+    expect(await apply({ op: 'setTransition', kind: 'fade' })).toBe(EXIT.invalid);
+    const { durationSeconds } = (await cli(['describe', id])).json();
+    expect(await apply({ op: 'split', at: durationSeconds / 2 }, { op: 'setTransition', kind: 'zoom', seconds: 0.4 })).toBe(EXIT.ok);
+    expect(await kinds()).toEqual([undefined, 'zoom']);
+    const { segments } = (await cli(['describe', id])).json();
+    expect(await apply({ op: 'setTransition', id: segments[0].id, kind: 'fade' })).toBe(EXIT.invalid);
+    expect(await apply({ op: 'setTransition', id: segments[1].id, kind: 'none' })).toBe(EXIT.ok);
+    expect(await kinds()).toEqual([undefined, undefined]);
+  });
+});
+
+describe('colour', () => {
+  it('sets one value of the camera or the recording, and refuses a wrong one', async () => {
+    const { id } = (await cli(['import', video])).json();
+    const file = join(home, 'ops.json');
+    const apply = async (color: object) => {
+      await writeFile(file, JSON.stringify([{ op: 'setStyle', patch: { color } }]));
+      return (await cli(['apply', id, file])).code;
+    };
+    expect(await apply({ screen: { exposure: 0.5 } })).toBe(EXIT.ok);
+    expect((await cli(['describe', id])).json().style.color).toEqual({ screen: { exposure: 0.5 } });
+    expect(await apply({ screen: { exposure: 9 } })).toBe(EXIT.invalid);
+    expect(await apply({ screen: { tint: 0.5 } })).toBe(EXIT.invalid);
+  });
+});

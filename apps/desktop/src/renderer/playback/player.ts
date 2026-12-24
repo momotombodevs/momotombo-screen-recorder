@@ -1,6 +1,7 @@
 import {
   layoutSegments,
   sequenceDuration,
+  speedOf,
   timelineToSource,
   type ID,
   type Project,
@@ -12,6 +13,10 @@ import { TICKS_PER_SECOND, type Ticks } from '@momotombo/timing';
 import type { EditorStore } from '../state/editor-store';
 import { probe } from '../perf-probe';
 import { PreviewAudio } from '../audio/preview-audio';
+import { SpeechTracker } from '../audio/speech-tracker';
+import { curveAt } from '../audio/speech';
+import { MusicPlayer } from './music-player';
+import { PICTURE_SLACK } from './picture-time';
 import { LoudnessTracker, type Loudness } from '../audio/measure';
 import type { DecodedAudio } from '../export/audio-mix';
 
@@ -106,6 +111,9 @@ export class Player {
   private shown: Ticks = 0;
   private readonly audio = new PreviewAudio(() => this.applyAudio());
   private readonly tracker: LoudnessTracker;
+  private readonly music: MusicPlayer;
+  /** Where the music goes down under the voice. */
+  readonly speech: SpeechTracker;
   readonly decodeCache = new Map<string, Promise<DecodedAudio>>();
   private audioInfoSnapshot: PreviewAudioInfo = { mic: { state: 'off' }, system: { state: 'off' }, enhancementUnavailable: false };
   private audioListeners = new Set<() => void>();
@@ -114,6 +122,8 @@ export class Player {
   constructor(private readonly store: EditorStore) {
     this.tracker = new LoudnessTracker(store.getState().mediaBase, undefined, this.decodeCache);
     this.tracker.subscribe(() => this.applyAudio());
+    this.music = new MusicPlayer(store.getState().mediaBase, this.audio);
+    this.speech = new SpeechTracker(store.getState().mediaBase, this.decodeCache);
     this.sync(store.project);
     this.unsub = store.subscribe(() => {
       const s = store.getState();
@@ -175,6 +185,8 @@ export class Player {
       }
     }
     this.tracker.update(project);
+    this.music.sync(project);
+    this.speech.update(project);
     this.applyAudio();
   }
 
@@ -200,8 +212,8 @@ export class Player {
   }
 
   /** Media time of an element as heard: sound routed through Web Audio comes out a little later. */
-  private heard(kind: SourceKind, el: HTMLMediaElement): number {
-    return el.currentTime - (isSound(kind) ? this.audio.latency(el) : 0);
+  private heard(kind: SourceKind, el: HTMLMediaElement, speed: number): number {
+    return el.currentTime - (isSound(kind) ? this.audio.latency(el) * speed : 0);
   }
 
   private *soundElements(): Generator<[HTMLMediaElement, 'mic' | 'system']> {
@@ -212,7 +224,7 @@ export class Player {
   }
 
   /** Elements of the recording at timeline time `t` with the media time each should show; the rest are paused. */
-  private active(t: Ticks): { segmentId: ID; rec: Recording; items: { kind: SourceKind; el: HTMLMediaElement; want: number }[] } | null {
+  private active(t: Ticks): { segmentId: ID; rec: Recording; speed: number; items: { kind: SourceKind; el: HTMLMediaElement; want: number }[] } | null {
     const project = this.store.project;
     const pos = timelineToSource(project, t, this.placements);
     const rec = pos ? project.recordings[pos.recordingId] : undefined;
@@ -230,7 +242,7 @@ export class Player {
       const el = m?.[kind];
       if (el) items.push({ kind, el, want: mediaTime(rec, kind, pos.sourceTime) });
     }
-    return { segmentId: pos.placement.segment.id, rec, items };
+    return { segmentId: pos.placement.segment.id, rec, speed: speedOf(pos.placement.segment), items };
   }
 
   private seek(el: HTMLMediaElement, to: number, now = performance.now()): void {
@@ -242,10 +254,10 @@ export class Player {
   private positionPaused(t: Ticks): void {
     const a = this.active(t);
     if (!a) return;
-    for (const { el, want } of a.items) {
+    for (const { kind, el, want } of a.items) {
       if (!el.paused) el.pause();
       if (el.playbackRate !== 1) el.playbackRate = 1;
-      const to = target(el, want);
+      const to = target(el, isSound(kind) ? want : want + PICTURE_SLACK);
       if (Math.abs(el.currentTime - to) > DRIFT_PAUSED && el.readyState >= 1) el.currentTime = to;
     }
   }
@@ -264,8 +276,8 @@ export class Player {
     if (!a) return;
     for (const { kind, el, want } of a.items) {
       if (!el.paused && !(running && isSound(kind))) el.pause();
-      if (el.playbackRate !== 1) el.playbackRate = 1;
-      const to = target(el, want);
+      if (el.playbackRate !== a.speed) el.playbackRate = a.speed;
+      const to = target(el, isSound(kind) ? want : want + PICTURE_SLACK);
       if (el.readyState >= 1 && Math.abs(el.currentTime - to) > DRIFT_PAUSED) this.seek(el, to, now);
     }
   }
@@ -301,7 +313,7 @@ export class Player {
     const st = cue.started;
     if (!st.startsAtOnce) {
       // The sound's time moves steadily only once it is really coming out.
-      const moved = this.heard(st.kind, st.el) - st.want;
+      const moved = (this.heard(st.kind, st.el, a.speed) - st.want) / a.speed;
       if (moved < START_MOVE && !st.el.ended && now < cue.until) return false;
       this.clockOrigin = t + Math.max(0, Math.min(0.2, moved)) * TICKS_PER_SECOND;
       this.clockStart = now;
@@ -341,7 +353,8 @@ export class Player {
       return this.shown;
     }
     // Follow the leading element: its own time is the truth, the clock only smooths it.
-    const lead = this.heard(master.kind, master.el) - master.want; // s; > 0 when the element is ahead of the clock
+    if (master.el.playbackRate !== a.speed) master.el.playbackRate = a.speed;
+    const lead = (this.heard(master.kind, master.el, a.speed) - master.want) / a.speed; // s; > 0 when the element is ahead of the clock
     if (Math.abs(lead) > HARD_DRIFT) this.clockOrigin += lead * TICKS_PER_SECOND;
     else if (Math.abs(lead) > 0.004) this.clockOrigin += lead * TICKS_PER_SECOND * 0.06;
     t = this.clockOrigin + ((now - this.clockStart) / 1000) * TICKS_PER_SECOND;
@@ -351,16 +364,17 @@ export class Player {
       const { el } = i;
       if (el.paused) void el.play().catch(() => undefined);
       if (el.seeking || el.readyState < 2) continue;
-      const off = this.heard(i.kind, el) - i.want; // s; > 0 when this element is ahead
+      const off = (this.heard(i.kind, el, a.speed) - i.want) / a.speed; // s; > 0 when this element is ahead
       if (Math.abs(off) > HARD_DRIFT) {
-        if (now - (this.lastSeek.get(el) ?? 0) > RESEEK_EVERY) this.seek(el, i.want + (el.currentTime - this.heard(i.kind, el)), now);
+        if (now - (this.lastSeek.get(el) ?? 0) > RESEEK_EVERY) this.seek(el, i.want + (el.currentTime - this.heard(i.kind, el, a.speed)), now);
         continue;
       }
       // Pictures are pulled back with a small speed change; sound keeps its speed (a speed
       // change is audible) unless it is clearly off.
       const picture = i.kind === 'screen' || i.kind === 'camera';
       const max = picture ? PICTURE_NUDGE : SOUND_NUDGE;
-      const rate = Math.abs(off) < (picture ? SOFT_DRIFT : 0.06) ? 1 : Math.min(1 + max, Math.max(1 - max, 1 - off * (picture ? 3 : 0.8)));
+      const nudge = Math.abs(off) < (picture ? SOFT_DRIFT : 0.06) ? 1 : Math.min(1 + max, Math.max(1 - max, 1 - off * (picture ? 3 : 0.8)));
+      const rate = a.speed * nudge;
       if (Math.abs(el.playbackRate - rate) > 0.004) el.playbackRate = rate;
     }
     return t;
@@ -398,6 +412,7 @@ export class Player {
         this.pause();
         return;
       }
+      this.music.follow(this.store.project.music, t, end, curveAt(this.speech.curve, t / TICKS_PER_SECOND), this.cueing !== null, now);
       this.store.setPlayhead(t);
       if (run !== this.run) return; // paused (or restarted) by a listener of the playhead
       this.emitFrame();
@@ -409,6 +424,7 @@ export class Player {
   pause(): void {
     this.run++;
     cancelAnimationFrame(this.raf);
+    this.music.pause();
     this.cueing = null;
     this.segmentId = null;
     this.store.setPlaying(false);
@@ -427,6 +443,8 @@ export class Player {
     this.unsub();
     for (const m of this.media.values()) releaseMedia(m);
     this.media.clear();
+    this.music.dispose();
+    this.speech.dispose();
     this.audio.dispose();
     this.tracker.dispose();
     this.audioListeners.clear();

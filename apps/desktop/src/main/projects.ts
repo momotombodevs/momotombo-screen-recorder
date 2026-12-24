@@ -3,9 +3,11 @@ import { unwatchFile, watchFile } from 'node:fs';
 import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { addRecording, createProject, parseProject, sequenceDuration, serializeProject, type Project, type Recording } from '@momotombo/project-model';
-import { type ImportedVideo, type PeaksStamp, type ProjectSummary } from '@momotombo/protocol';
+import type { ImportedMusic, ImportedVideo, PeaksStamp, ProjectSummary } from '@momotombo/protocol';
 import { PROJECT_FILE } from '../shared/brand';
 import { dirSize, removeQuiet, safeJoin, writeFileAtomic } from './fsutil';
+import type { HelperPath } from './import-audio';
+import { copyMusicInto, importMusicMime } from './import-music';
 import { copyVideoInto, importVideoMime } from './import-video';
 import { makeProjectDir, readProjectText, validatedProjectText, writeNewProjectText, writeProjectTextKeepingBackup } from './project-file';
 import { tm } from './settings';
@@ -131,7 +133,15 @@ export class ProjectStore {
     return copyVideoInto(this.dirOf(id), src);
   }
 
-  /** Removes a copied video that turned out not to be playable. */
+  /** Copies a song into the project; the original file is never touched. */
+  async importMusic(id: string, src: string, helperPath: HelperPath): Promise<ImportedMusic> {
+    if (!importMusicMime(src)) throw new Error(tm('Este tipo de archivo no es compatible. Elige MP3, M4A, WAV, FLAC u OGG.'));
+    const music = await copyMusicInto(this.dirOf(id), src, helperPath);
+    if (!music) throw new Error(tm('No se pudo abrir el audio de este archivo.'));
+    return music;
+  }
+
+  /** Removes a copied video or song that turned out not to be playable. */
   async discardImport(id: string, recordingId: string): Promise<void> {
     await removeQuiet(this.resolve(id, `media/${recordingId}`));
   }

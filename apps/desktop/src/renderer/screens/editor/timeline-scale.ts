@@ -1,4 +1,4 @@
-import type { ID, PreparedCursor, SegmentPlacement } from '@momotombo/project-model';
+import { speedOf, timelineAt, type ID, type PreparedCursor, type SegmentPlacement } from '@momotombo/project-model';
 import { formatTimecode, secondsToTicks } from '@momotombo/timing';
 
 export const MIN_PX_PER_SECOND = 4;
@@ -17,6 +17,8 @@ export function tickLabel(s: number, step: number): string {
   return `${formatTimecode(secondsToTicks(Math.floor(s)))}.${(s % 1).toFixed(decimals).slice(2)}`;
 }
 
+export const ACTIVITY_BIN_SECONDS = 0.5;
+
 interface ActivityBin {
   t: number;
   v: number;
@@ -27,7 +29,7 @@ export function activityBins(placements: readonly SegmentPlacement[], cursors: R
   for (const pl of placements) {
     const c = cursors[pl.segment.recordingId];
     if (!c?.hasSamples) continue;
-    const step = secondsToTicks(0.5);
+    const step = secondsToTicks(ACTIVITY_BIN_SECONDS) * speedOf(pl.segment);
     let k = 0;
     for (let s = pl.segment.sourceStart; s < pl.segment.sourceEnd; s += step) {
       const a = c.rawAt(s);
@@ -35,8 +37,11 @@ export function activityBins(placements: readonly SegmentPlacement[], cursors: R
       let v = a && b ? Math.min(1, Math.hypot(b.x - a.x, b.y - a.y) * 4) : 0;
       while (k < c.clicks.length && (c.clicks[k]?.t ?? Infinity) < s) k++;
       if ((c.clicks[k]?.t ?? Infinity) < s + step) v = 1;
-      bins.push({ t: pl.timelineStart + (s - pl.segment.sourceStart), v });
+      bins.push({ t: timelineAt(pl, s), v });
     }
   }
   return bins;
 }
+
+/** 1.5 → "1.5×" */
+export const speedText = (speed: number) => `${Number(speed.toFixed(2))}×`;

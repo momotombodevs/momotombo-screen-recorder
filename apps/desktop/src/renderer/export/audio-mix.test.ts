@@ -2,10 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addRecording,
   createProject,
+  newMusic,
   parseProject,
   removeTimelineRange,
   serializeProject,
   setAudio,
+  setMusic,
+  updateMusic,
   splitAt,
   type Project,
   type Recording,
@@ -192,5 +195,67 @@ describe('mixTimelineAudio', () => {
       expect(L[i]).toBeCloseTo(want, 6);
       expect(R[i]).toBe(L[i]);
     }
+  });
+});
+
+describe('music', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const song = (seconds: number) => newMusic({ file: 'mus/song.mp3', mime: 'audio/mpeg', name: 'song', duration: sec(seconds) });
+  const plain = { gain: 0.5, fadeIn: 0, fadeOut: 0, duck: { enabled: false, amountDb: 12 } };
+  /** Somebody speaks from second 2 to 4 of 8. */
+  const talk: Source = { seconds: 8, sample: (i, rate) => (i >= 2 * rate && i < 4 * rate ? 0.1 * Math.sin(i / 7) : 0) };
+  const at = (pcm: [Float32Array, Float32Array] | null, seconds: number) => pcm![0][Math.round(seconds * RATE)]!;
+
+  it('plays under a recording without sound', async () => {
+    fakeAudio({ 'mus/song.mp3': level(0.8) });
+    const p = updateMusic(setMusic(projectWith(audioRecording('r1', {})), song(2)), plain);
+    const pcm = await mixTimelineAudio(p, BASE);
+    expect(pcm![0]).toHaveLength(2 * RATE);
+    expect(at(pcm, 1)).toBeCloseTo(0.4);
+  });
+
+  it('starts where it is told, starts over when it is short, and fades at both ends', async () => {
+    const ramp: Source = { seconds: 2, sample: (i, rate) => i / rate / 4 };
+    fakeAudio({ 'mus/song.mp3': ramp });
+    const base = setMusic(projectWith(audioRecording('r1', {}, 6)), song(2));
+    const p = updateMusic(base, { ...plain, gain: 1, start: sec(0.5) });
+    const pcm = await mixTimelineAudio(p, BASE);
+    expect([0, 1, 2, 3.5].map((s) => Math.round(at(pcm, s) * 1000))).toEqual([125, 375, 125, 0]);
+    const faded = await mixTimelineAudio(updateMusic(p, { fadeIn: sec(2), fadeOut: sec(2) }), BASE);
+    expect([0, 1, 2, 5].map((s) => Math.round(at(faded, s) * 1000))).toEqual([0, 188, 125, 188]);
+    expect(at(faded, 5.999)).toBeLessThan(0.001);
+  });
+
+  const levels = async (p: Project) => {
+    const pcm = await mixTimelineAudio(p, BASE);
+    return [0.5, 1.99, 3, 6].map((s) => {
+      const from = Math.round(s * RATE);
+      return Math.round((pcm![0].slice(from, from + 440).reduce((a, b) => a + b, 0) / 440) * 100) / 100;
+    });
+  };
+  const spoken = (kind: 'mic' | 'system', backend: 'web' | 'import') => {
+    const rec = audioRecording('r1', { [kind]: 'r1/voice.webm' }, 8);
+    const p = projectWith({ ...rec, capture: { ...rec.capture, backend } });
+    return updateMusic(setMusic(p, song(8)), { ...plain, duck: { enabled: true, amountDb: 20 } });
+  };
+
+  it('goes down before the voice and comes back after it', async () => {
+    fakeAudio({ 'mus/song.mp3': level(0.8), 'r1/voice.webm': talk });
+    expect(await levels(spoken('mic', 'web'))).toEqual([0.4, 0.04, 0.04, 0.4]);
+  });
+
+  it('gives way to the voice of a video file, not to the sound of the computer or a muted voice', async () => {
+    fakeAudio({ 'mus/song.mp3': level(0.8), 'r1/voice.webm': talk });
+    expect((await levels(spoken('system', 'import')))[2]).toBe(0.04);
+    expect((await levels(spoken('system', 'web')))[2]).toBe(0.4);
+    expect((await levels(setAudio(spoken('mic', 'web'), { mic: { muted: true } })))[2]).toBe(0.4);
+  });
+
+  it('fails the export when the song cannot be read, unless it is muted', async () => {
+    fakeAudio({ 'r1/voice.webm': talk });
+    await expect(mixTimelineAudio(spoken('mic', 'web'), BASE)).rejects.toThrow('song.mp3');
+    await expect(mixTimelineAudio(updateMusic(spoken('mic', 'web'), { muted: true }), BASE)).resolves.not.toBeNull();
   });
 });

@@ -33,6 +33,8 @@
   --track-zoom-rgb: 6, 182, 212;
   --track-privacy-rgb: 208, 208, 208;
   --track-magnifier-rgb: 197, 140, 255;
+  --track-music-rgb: 255, 150, 80;
+  --track-caption-rgb: 120, 220, 200;
   --track-text-rgb: 255, 122, 184;
 
   --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;

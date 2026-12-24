@@ -1,3 +1,5 @@
+import type { MediaSource, Recording } from './types';
+
 export interface Vec2 {
   x: number;
   y: number;
@@ -50,4 +52,22 @@ export function fitAspect(box: Rect, aspect: number): Rect {
   }
   const h = box.w / aspect;
   return { x: box.x, y: box.y + (box.h - h) / 2, w: box.w, h };
+}
+
+/**
+ * Shape (width / height) a source's picture is shown with: its recorded display shape when the
+ * frames were distorted (MediaSource.displayAspect), else the frames' own shape; null if unknown.
+ */
+export function pictureAspect(s: MediaSource | undefined): number | null {
+  if (s?.displayAspect && Number.isFinite(s.displayAspect) && s.displayAspect > 0) return s.displayAspect;
+  return s?.width && s?.height ? s.width / s.height : null;
+}
+
+/** The shape the recording shows of a source, `fallback` when unknown. */
+export function sourceAspect(rec: Recording | undefined, kind: 'screen' | 'camera', fallback: number): number {
+  const aspect = pictureAspect(rec?.sources[kind]);
+  if (aspect === null) return fallback;
+  // A region is a crop of the display, in normalized display coordinates.
+  const crop = kind === 'screen' ? rec?.capture.crop : undefined;
+  return crop ? (aspect * crop.w) / crop.h : aspect;
 }

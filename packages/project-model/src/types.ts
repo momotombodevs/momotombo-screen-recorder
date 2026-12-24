@@ -82,6 +82,15 @@ export interface Segment {
   recordingId: ID;
   sourceStart: Ticks;
   sourceEnd: Ticks;
+  /** How many times faster than recorded it plays; left out when it plays as recorded. */
+  speed?: number;
+  /** How the section before gives way to this one; left out for a plain cut. Without one before, it does nothing. */
+  transitionIn?: CutTransition;
+}
+
+export interface CutTransition {
+  kind: 'fade' | 'flash' | 'zoom' | 'slide';
+  duration: Ticks;
 }
 
 export interface Sequence {
@@ -273,6 +282,19 @@ export interface Style {
   cursor: CursorStyle;
   magnifier: MagnifierStyle;
   zoomDefaults: { scale: number; enter: Transition; exit: Transition };
+  /** Colour of the recorded pictures; what is left out is neutral. Background, texts and cursor keep theirs. */
+  color?: { screen?: Partial<Grade>; camera?: Partial<Grade> };
+}
+
+/** Every value is 0 when it changes nothing. */
+export interface Grade {
+  /** Stops: 1 is twice the light. */
+  exposure: number;
+  contrast: number;
+  /** -1 is black and white. */
+  saturation: number;
+  /** Below 0 is colder, above 0 warmer. */
+  temperature: number;
 }
 
 export interface Variant {
@@ -307,6 +329,53 @@ export interface AudioMix {
   system: AudioChannel;
 }
 
+/**
+ * A song under the whole timeline. It belongs to the timeline, not to a recording: cuts do not
+ * touch it, it starts over when it is shorter than the video, and it ends with the video.
+ */
+export interface CaptionWord {
+  text: string;
+  /** Times in the recording, so captions follow cuts and moves. */
+  start: Ticks;
+  end: Ticks;
+}
+
+/** Words shown together. */
+export interface CaptionLine {
+  id: ID;
+  recordingId: ID;
+  words: CaptionWord[];
+}
+
+/** What is said, word by word, all in one look. */
+export interface Captions {
+  /** Language that was heard, as a BCP 47 tag. */
+  language: string;
+  look: Omit<TextItem, keyof ItemBase | 'type' | 'text' | 'enter' | 'exit'>;
+  /** Colour of the word being said; null leaves it like the others. */
+  highlight: Hex | null;
+  wordsPerLine: number;
+  lines: CaptionLine[];
+}
+
+export interface MusicTrack {
+  /** Path relative to the project folder. */
+  file: string;
+  mime: string;
+  name: string;
+  /** Length of the file. */
+  duration: Ticks;
+  /** Moment of the song heard at the start of the timeline. */
+  start: Ticks;
+  gain: number;
+  muted: boolean;
+  fadeIn: Ticks;
+  /** Ends with the timeline. */
+  fadeOut: Ticks;
+  /** Lowers the music by amountDb while somebody speaks. */
+  duck: { enabled: boolean; amountDb: number };
+}
+
 export type ZoomSensitivity = 'low' | 'medium' | 'high';
 
 export interface Project {
@@ -326,6 +395,8 @@ export interface Project {
   variants: Variant[];
   activeVariantId: ID;
   audio: AudioMix;
+  music: MusicTrack | null;
+  captions: Captions | null;
   zoomEngine: { sensitivity: ZoomSensitivity; engineVersion?: string };
 }
 

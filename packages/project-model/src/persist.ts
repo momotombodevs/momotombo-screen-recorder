@@ -1,5 +1,5 @@
 import { deepMerge, type DeepPartial } from './commands';
-import { MAGNIFIER_LIMITS, defaultAudio, defaultStyle, defaultVariants } from './factory';
+import { MAGNIFIER_LIMITS, defaultAudio, defaultStyle, defaultVariants, newMusic } from './factory';
 import type { Project } from './types';
 import { MAX_AUDIO_GAIN, SCHEMA_VERSION } from './types';
 import {
@@ -9,6 +9,8 @@ import {
   validateAudio,
   validateCameraLayouts,
   validateMagnifiers,
+  validateCaptions,
+  validateMusic,
   validatePrivacy,
   validateRecordings,
   validateSequence,
@@ -53,6 +55,11 @@ export function parseProject(json: unknown): Project {
   const audio = deepMerge<Project['audio']>(defaultAudio(), (isObj(json.audio) ? json.audio : {}) as DeepPartial<Project['audio']>);
   for (const ch of [audio.mic, audio.system]) if (isObj(ch) && typeof ch.gain === 'number') ch.gain = Math.min(ch.gain, MAX_AUDIO_GAIN);
   validateAudio(audio);
+  // Settings missing from the file take the values a new song gets.
+  const music = isObj(json.music) ? deepMerge({ ...newMusic({ file: '', mime: '', name: '', duration: 0 }) }, json.music as never) : null;
+  validateMusic(music);
+  const captions = json.captions ?? null;
+  validateCaptions(captions);
   const zoomEngine = isObj(json.zoomEngine) ? json.zoomEngine : { sensitivity: 'medium' };
   validateZoomEngine(zoomEngine);
 
@@ -77,6 +84,8 @@ export function parseProject(json: unknown): Project {
     variants,
     activeVariantId,
     audio,
+    music,
+    captions,
     zoomEngine,
   };
 }
@@ -88,6 +97,8 @@ export function validateProject(project: Project): void {
   validateVariants(project.variants);
   validateStyle(project.style);
   validateAudio(project.audio);
+  validateMusic(project.music);
+  validateCaptions(project.captions);
   validateZoomEngine(project.zoomEngine);
   validateZooms(project.zooms);
   validateCameraLayouts(project.cameraLayouts);

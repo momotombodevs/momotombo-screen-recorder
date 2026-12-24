@@ -10,25 +10,30 @@ import {
   addMagnifier,
   addPrivacy,
   addRecording,
+  captionLines,
+  captionLook,
   createProject,
   evaluate,
   parseCursorLog,
   prepareCursor,
   presetTransition,
+  setStyle,
   sourceToCanvas,
   type CursorTrack,
   type PrivacyEffect,
   type Project,
+  type RenderPlan,
 } from '@momotombo/project-model';
 import { secondsToTicks } from '@momotombo/timing';
 import { suggestZooms } from '@momotombo/zoom-engine';
 import { api } from './api';
 import { t } from './i18n';
 import { checkExportSupport, pickVideoConfig } from './export/exporter';
-import { synthesizeRecording } from './smoke-fixtures';
+import { FIXTURE_MIME, recordNumbered, synthesizeNumbered, synthesizeRecording } from './smoke-fixtures';
+import { checkReading } from './testing/frame-reading';
 import { createSampleProject, decodeSound, exportsRel, frame, mediaUrl, probeVideo, routedExport, sleep, until, type Check } from './testing/harness';
 import { PATENT_POOL_CODECS, PROFILE } from '../shared/distribution';
-import { importVideo } from './screens/editor/import-media';
+import { importMusic, importVideo } from './screens/editor/import-media';
 import { warmUpCamera } from './capture-devices';
 import type { PickedFile } from '@momotombo/protocol';
 import type { EditorStore } from './state/editor-store';
@@ -293,6 +298,129 @@ async function magnifierChecks(checks: Check[]): Promise<void> {
       detail: `${diff} differing pixels (should be 0)`,
     });
   }
+  comp.dispose();
+}
+
+/** Everything the compositor draws at once: camera, lens, cursor and a privacy area. */
+async function pictureChecks(checks: Check[]): Promise<void> {
+  const comp = new Compositor(document.createElement('canvas'), { preserveDrawingBuffer: true });
+  const size = { width: 960, height: 540 };
+  const at = { x: 0.3, y: 0.62 };
+  const cursors = {
+    rec_smoke: prepareCursor({ samples: Array.from({ length: 201 }, (_, i) => ({ t: secondsToTicks(i * 0.05), ...at })), clicks: [], scrolls: [] }),
+  };
+  let project = setStyle(projectWith({ kind: 'blur', strength: 0.8 }), {
+    background: { kind: 'solid', color: '#304050' },
+    cursor: { hideWhenIdle: false },
+  });
+  const rec = project.recordings.rec_smoke!;
+  const camera = { ...rec.sources.screen!, kind: 'camera' as const, file: 'c.mp4' };
+  project = {
+    ...project,
+    recordings: { rec_smoke: { ...rec, sources: { ...rec.sources, camera }, capture: { ...rec.capture, cursorInFrames: false } } },
+  };
+  project = addMagnifier(project, { recordingId: 'rec_smoke', start: 0, end: secondsToTicks(10), origin: 'manual', size: 160, zoom: 2 }).project;
+  const screen = document.createElement('canvas');
+  screen.width = 1280;
+  screen.height = 800;
+  const g = screen.getContext('2d')!;
+  const sky = g.createLinearGradient(0, 0, 1280, 800);
+  sky.addColorStop(0, '#c04020');
+  sky.addColorStop(1, '#2060a0');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 1280, 800);
+  const face = document.createElement('canvas');
+  face.width = face.height = 400;
+  const fg = face.getContext('2d')!;
+  fg.fillStyle = '#806040';
+  fg.fillRect(0, 0, 400, 400);
+
+  const t = secondsToTicks(2);
+  const draw = (p: Project, cut: RenderPlan['cut'] = null) => {
+    const plan = { ...evaluate(p, t, { size, cursors }), cut };
+    comp.render(plan, { screen, screenSize: { width: 1280, height: 800 }, camera: face });
+    const out = new Uint8Array(size.width * size.height * 4);
+    comp.gl.readPixels(0, 0, size.width, size.height, comp.gl.RGBA, comp.gl.UNSIGNED_BYTE, out);
+    const px = (x: number, y: number) => [...out.subarray(((size.height - 1 - Math.floor(y)) * size.width + Math.floor(x)) * 4).subarray(0, 3)];
+    return { plan, out, px };
+  };
+  const plain = draw(project);
+  const { plan } = plain;
+  const complete = !!(plan.camera && plan.magnifier && plan.cursor && plan.cursor.opacity > 0.5 && plan.privacy.length);
+
+  // A transition draws the picture aside first: that must not change it.
+  const still = draw(project, { shift: 0, scale: 1, shiftBlur: 0, scaleBlur: 0, tint: { color: '#000000', amount: 0 } });
+  let worst = 0;
+  for (let i = 0; i < plain.out.length; i++) worst = Math.max(worst, Math.abs(plain.out[i]! - still.out[i]!));
+  checks.push({
+    name: 'A transition keeps camera, lens, cursor and privacy areas in place',
+    ok: complete && worst <= 2,
+    detail: `largest difference ${worst}`,
+  });
+
+  // Colour: the recording in black and white, the camera brighter, the background as it was.
+  const graded = draw(setStyle(project, { color: { screen: { saturation: -1 }, camera: { exposure: 1 } } }));
+  const f = plan.screen!.frame;
+  const grey = (p: number[]) => Math.max(...p) - Math.min(...p) <= 2;
+  const same = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]!) <= 1);
+  const cam = plan.camera!.rect;
+  const lens = plan.magnifier!.rect;
+  const middle = (r: typeof cam) => [r.x + r.w / 2, r.y + r.h / 2] as const;
+  const face0 = plain.px(...middle(cam));
+  const face1 = graded.px(...middle(cam));
+  // One stop is twice the light: #806040 becomes about #AF8559.
+  const once = [0xaf, 0x85, 0x59].every((v, i) => Math.abs(face1[i]! - v) <= 4);
+  checks.push({
+    name: 'Colour changes the recording, its lens and the camera, each by its own settings',
+    ok:
+      complete &&
+      !grey(plain.px(f.x + 30, f.y + 30)) &&
+      grey(graded.px(f.x + 30, f.y + 30)) &&
+      grey(graded.px(lens.x + lens.w / 2, lens.y + lens.h * 0.2)) &&
+      same(plain.px(5, 5), graded.px(5, 5)) &&
+      once,
+    detail: `camera ${face0} → ${face1}`,
+  });
+  // With a privacy area the recording goes through one more step: it must not be coloured twice.
+  const bright = setStyle(project, { color: { screen: { exposure: 0.5 } } });
+  const covered = draw(bright).px(f.x + 30, f.y + 30);
+  const open = draw({ ...bright, privacy: [] }).px(f.x + 30, f.y + 30);
+  const back = draw(project);
+  checks.push({
+    name: 'Colour is applied once and does not stay for the next picture',
+    ok: same(covered, open) && !same(covered, plain.px(f.x + 30, f.y + 30)) && back.out.every((v, i) => v === plain.out[i]),
+    detail: `${covered} / ${open}`,
+  });
+
+  // Captions: only the word being said has the highlight colour, and a transition leaves them alone.
+  const words = ['uno', 'dos'].map((text, i) => ({ text, start: secondsToTicks(1 + i), end: secondsToTicks(2 + i) }));
+  const captions = { ...captionLook(size), highlight: '#00ff00', language: 'es', lines: captionLines('rec_smoke', words, 2) };
+  const said = (seconds: number, cut: RenderPlan['cut'] = null) => {
+    comp.render(
+      { ...evaluate({ ...project, captions }, secondsToTicks(seconds), { size, cursors }), cut },
+      { screen, screenSize: { width: 1280, height: 800 } },
+    );
+    const out = new Uint8Array(size.width * size.height * 4);
+    comp.gl.readPixels(0, 0, size.width, size.height, comp.gl.RGBA, comp.gl.UNSIGNED_BYTE, out);
+    let left = 0;
+    let right = 0;
+    for (let i = 0; i < out.length; i += 4)
+      if (out[i]! < 60 && out[i + 1]! > 200 && out[i + 2]! < 60) {
+        if ((i / 4) % size.width < size.width / 2) left++;
+        else right++;
+      }
+    return { left, right };
+  };
+  const black = { shift: 0, scale: 1, shiftBlur: 0, scaleBlur: 0, tint: { color: '#000000', amount: 1 } };
+  const first = said(1.5);
+  const second = said(2.5);
+  const over = said(2.5, black);
+  const none = said(5);
+  checks.push({
+    name: 'Captions highlight the word being said, also over a transition',
+    ok: first.left > 50 && first.right === 0 && second.right > 50 && second.left === 0 && over.right > 50 && none.left + none.right === 0,
+    detail: JSON.stringify({ first, second, over, none }),
+  });
   comp.dispose();
 }
 
@@ -1104,8 +1232,47 @@ async function importing(store: EditorStore, checks: Check[], shot: (name: strin
     ok: withSound,
     detail,
   });
+  // A song goes under the whole video, and one undo takes it out.
+  await write('incoming/song.wav', toneWav(2));
+  const okMusic = await importMusic(store, pickPath('incoming/song.wav'));
+  await frame();
+  await frame();
+  const song = store.project.music;
+  const lane = document.querySelector('.tl-seg-music');
+  const wide = !!lane && Math.abs(lane.getBoundingClientRect().width - (sequenceDuration(store.project) / 705_600_000) * store.getState().pxPerSecond) < 3;
+  const panel = !!document.querySelector('.selected-panel');
+  await shot('15-music');
+  const okBad = await importMusic(store, pickPath('incoming/broken.mp4'));
+  const kept = !okBad && store.project.music === song;
+  store.undo();
+  checks.push({
+    name: 'Add music: the song lies under the whole video with its settings open, other files are refused, undo removes it',
+    ok: okMusic && !!song && Math.abs(song.duration / 705_600_000 - 2) < 0.05 && wide && panel && kept && store.project.music === null,
+    detail: `lane ${wide}, panel ${panel}, refused ${kept}`,
+  });
   checks.push({ name: 'Add video: a silent video gets no audio track', ok: silent });
   checks.push({ name: 'Add video: a broken file and other types are refused, the project does not change', ok: refused });
+}
+
+/** A quiet 440 Hz tone as a mono 16-bit WAV file. */
+function toneWav(seconds: number, rate = 48000): Uint8Array {
+  const n = Math.round(seconds * rate);
+  const v = new DataView(new ArrayBuffer(44 + n * 2));
+  const tag = (at: number, text: string) => [...text].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+  tag(0, 'RIFF');
+  v.setUint32(4, 36 + n * 2, true);
+  tag(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  tag(36, 'data');
+  v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.sin((i * 2 * Math.PI * 440) / rate) * 8000, true);
+  return new Uint8Array(v.buffer);
 }
 
 /** Real pointer events against the timeline DOM. */
@@ -2042,8 +2209,67 @@ async function exportContextLoss(checks: Check[]): Promise<void> {
   }
 }
 
+/**
+ * An export reads its source videos front to back; every picture must be the right one for its time,
+ * in the player's colours. Checked on numbered videos (written evenly, and recorded by the browser) and on the files
+ * in MOMOTOMBO_VIDEO_SAMPLES_DIR (numbered like COUNTER; "p60" in the name: 60 a second).
+ */
+async function frameReading(checks: Check[]): Promise<void> {
+  const check = async (name: string, mediaBase: string, file: string, duration: number, o: { fps: number | null; opaque?: boolean; player?: boolean }) => {
+    const label = `Export reads the right pictures: ${name}`;
+    try {
+      const r = await checkReading(mediaBase, file, duration, o);
+      checks.push({
+        name: label,
+        ok: r.problems.length === 0 && (r.why !== null) === !!o.player,
+        detail: [
+          r.why ? `read with the player (${r.why})` : 'decoded in order',
+          `${r.compared} compared, largest colour difference ${r.worst}`,
+          ...(r.playerSlips ? [`the player itself showed another picture ${r.playerSlips} times`] : []),
+          ...r.problems,
+        ].join('; '),
+      });
+    } catch (e) {
+      checks.push({ name: label, ok: false, detail: (e as Error).message });
+    }
+  };
+  const { id } = await api.createProject('Frame reading');
+  const { mediaBase } = await loadProject(id);
+  const seconds = 3;
+  const [numbered, recorded] = await Promise.all([synthesizeNumbered(seconds), recordNumbered(seconds)]);
+  const ext = FIXTURE_MIME === 'video/webm' ? 'webm' : 'mp4';
+  const own: [string, string, Uint8Array, number | null][] = [
+    ['numbered video', `numbered.${ext}`, numbered, 30],
+    ['numbered video recorded by the browser', 'recorded.webm', recorded, null],
+  ];
+  for (const [, file, data] of own) await window.momotombo.invoke('smoke:writeFile', { projectId: id, path: file, data });
+  const names = (await window.momotombo.invoke('smoke:realRecording', { op: 'videoSamples', projectId: id })) as string[];
+  const jobs = [
+    ...own.map(
+      ([name, file, , fps]) =>
+        () =>
+          check(name, mediaBase, file, seconds, { fps, opaque: true }),
+    ),
+    ...names.map((n) => async () => {
+      const { duration } = await probeVideo(mediaUrl(mediaBase, `incoming/${n}`));
+      await check(n, mediaBase, `incoming/${n}`, duration, { fps: n.includes('p60') ? 60 : 30, player: n.startsWith('player-') });
+    }),
+  ];
+  // A few at a time: each one holds two decoders and a WebGL context.
+  await Promise.all(
+    Array.from({ length: 3 }, async () => {
+      for (let job = jobs.shift(); job; job = jobs.shift()) await job();
+    }),
+  );
+}
+
 export async function runSmokeTests(): Promise<unknown> {
   const checks: Check[] = [];
+  const { smokeOnly } = (await window.momotombo.invoke('smoke:realRecording', { op: 'env' })) as { smokeOnly: string | null };
+  if (smokeOnly === 'frames') {
+    await frameReading(checks).catch((e: unknown) => checks.push({ name: 'Frame reading', ok: false, detail: (e as Error).stack }));
+    return { ok: checks.every((c) => c.ok), checks };
+  }
   const gl = document.createElement('canvas').getContext('webgl2');
   const dbg = gl?.getExtension('WEBGL_debug_renderer_info');
   const gpu = gl && dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown';
@@ -2055,6 +2281,7 @@ export async function runSmokeTests(): Promise<unknown> {
   }
   try {
     await magnifierChecks(checks);
+    await pictureChecks(checks);
   } catch (e) {
     checks.push({ name: 'Magnifier tests', ok: false, detail: (e as Error).message });
   }
@@ -2111,6 +2338,11 @@ export async function runSmokeTests(): Promise<unknown> {
     await realRecording(checks, shots);
   } catch (e) {
     checks.push({ name: 'Real recording flow', ok: false, detail: (e as Error).stack ?? String(e) });
+  }
+  try {
+    await frameReading(checks);
+  } catch (e) {
+    checks.push({ name: 'Frame reading', ok: false, detail: (e as Error).stack ?? String(e) });
   }
   await exportWithBadSource(checks);
   await exportContextLoss(checks);

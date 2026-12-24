@@ -73,6 +73,7 @@ describe('rasterFit', () => {
 const layer = (patch: Partial<TextLayer> = {}): TextLayer => ({
   id: 't1',
   text: 'Hola',
+  highlight: null,
   visibleGraphemes: 4,
   position: { x: 10, y: 10 },
   anchor: 'center',
@@ -101,6 +102,7 @@ describe('text raster cache', () => {
     expect(rasterKey(layer({ fontSize: 100, maxWidth: 1800 }))).not.toBe(base);
     expect(rasterKey(layer({ text: 'Adiós' }))).not.toBe(base);
     expect(rasterKey(layer({ visibleGraphemes: 2 }))).not.toBe(base);
+    expect(rasterKey(layer({ highlight: { start: 0, end: 2, color: '#FFD44D' } }))).not.toBe(base);
   });
 
   it('creates once per key, and frees what a frame did not use', () => {

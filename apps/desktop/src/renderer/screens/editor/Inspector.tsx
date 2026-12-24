@@ -20,6 +20,16 @@ import {
   setStyle,
   setSyncOffset,
   setZoomSensitivity,
+  DEFAULT_CUT_TRANSITION,
+  GRADE_LIMITS,
+  GRADE_PRESETS,
+  gradeOf,
+  type Grade,
+  setCutTransition,
+  setSegmentSpeed,
+  type CutTransition,
+  type Segment,
+  speedOf,
   timelineToSource,
   updateCameraLayout,
   updateMagnifier,
@@ -41,13 +51,20 @@ import {
   type Transition,
   type ZoomItem,
   pictureAspect,
+  MUSIC_LIMITS,
+  sequenceDuration,
+  setMusic,
+  updateMusic,
+  type MusicTrack,
 } from '@momotombo/project-model';
-import { TICKS_PER_SECOND, msToTicks, secondsToTicks, ticksToMs } from '@momotombo/timing';
+import { TICKS_PER_SECOND, msToTicks, secondsToTicks, ticksToMs, ticksToSeconds, type Ticks } from '@momotombo/timing';
 import type { Player } from '../../playback/player';
 import { useEditor, type EditorStore, type InspectorTab } from '../../state/editor-store';
 import { Badge, Button, ColorInput, Field, Section, Segmented, Select, Slider, Swatch, Toggle } from '../../ui/controls';
 import { Icon } from '../../ui/icons';
 import { place } from './placement';
+import { CaptionPanel } from './CaptionPanel';
+import { speedText } from './timeline-scale';
 import { TextPanel } from './TextPanel';
 import { PLACE_GRID, placeName } from './camera-names';
 import { SelectedHeader } from './SelectedHeader';
@@ -59,6 +76,8 @@ import { VOICE_PRESET, normalizeGainDb } from '../../audio/voice-chain';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const secs = (v: number) => t('{n} s', { n: v.toFixed(2) });
+
+const SPEEDS = [0.5, 1, 1.5, 2, 4, 8];
 
 type TransitionChoice = 'smooth' | 'fast' | 'custom' | 'instant';
 
@@ -181,6 +200,45 @@ function ZoomTarget({ store, player, item }: { store: EditorStore; player: Playe
     >
       <canvas ref={ref} width={320} height={Math.round(320 / aspect)} />
       <span className="zoom-target-rect" style={{ left: `${left * 100}%`, top: `${top * 100}%`, width: `${w * 100}%`, height: `${w * 100}%` }} />
+    </div>
+  );
+}
+
+function MusicPanel({ store, music, end }: { store: EditorStore; music: MusicTrack; end: Ticks }) {
+  const set = (patch: DeepPartial<MusicTrack>, coalesce?: string) => store.apply((p) => updateMusic(p, patch), coalesce ? { coalesce } : {});
+  const time = (key: 'start' | 'fadeIn' | 'fadeOut', label: string, max: number) => (
+    <Slider
+      label={label}
+      value={ticksToSeconds(music[key])}
+      min={0}
+      max={max}
+      step={0.1}
+      onChange={(v) => set({ [key]: Math.min(secondsToTicks(v), key === 'start' ? music.duration - 1 : MUSIC_LIMITS.fade.max) }, `music-${key}`)}
+      format={(v) => t('{n} s', { n: v.toFixed(1) })}
+    />
+  );
+  return (
+    <div className="selected-panel">
+      <SelectedHeader lane="music" title={music.name} start={0} end={end} />
+      <Slider label={t('Volumen')} value={music.gain} {...MUSIC_LIMITS.gain} step={0.01} onChange={(gain) => set({ gain }, 'music-gain')} format={pct} />
+      <Toggle label={t('Silenciar')} checked={music.muted} onChange={(muted) => set({ muted })} />
+      <Toggle label={t('Bajar cuando hay voz')} checked={music.duck.enabled} onChange={(enabled) => set({ duck: { enabled } })} />
+      {music.duck.enabled && (
+        <Slider
+          label={t('Cuánto baja')}
+          value={music.duck.amountDb}
+          {...MUSIC_LIMITS.duckDb}
+          step={1}
+          onChange={(amountDb) => set({ duck: { amountDb } }, 'music-duck')}
+          format={(v) => `${v} dB`}
+        />
+      )}
+      {time('start', t('Empezar en el segundo'), Math.floor(ticksToSeconds(music.duration) * 10) / 10)}
+      {time('fadeIn', t('Entrada gradual'), 10)}
+      {time('fadeOut', t('Salida gradual'), 10)}
+      <Button icon="trash" variant="ghost" size="sm" onClick={() => store.apply((p) => setMusic(p, null))}>
+        {t('Quitar música')}
+      </Button>
     </div>
   );
 }
@@ -447,11 +505,33 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
     );
   }
 
+  if (selection.kind === 'caption') {
+    const line = project.captions?.lines.find((l) => l.id === selection.id);
+    return line && project.captions ? <CaptionPanel key={line.id} store={store} captions={project.captions} line={line} /> : null;
+  }
+
+  if (selection.kind === 'music') return project.music && <MusicPanel store={store} music={project.music} end={sequenceDuration(project)} />;
+
   const seg = project.sequence.segments.find((s) => s.id === selection.id);
   if (!seg) return null;
   return (
     <div className="selected-panel">
-      <SelectedHeader lane="screen" title={t('Sección')} timesOf={t('Dentro de la grabación')} start={seg.sourceStart} end={seg.sourceEnd} />
+      <SelectedHeader
+        lane="screen"
+        title={t('Sección')}
+        timesOf={t('Dentro de la grabación')}
+        start={seg.sourceStart}
+        end={seg.sourceEnd}
+        speed={speedOf(seg)}
+      />
+      <Segmented
+        label={t('Velocidad')}
+        size="sm"
+        value={String(speedOf(seg))}
+        options={[...new Set([...SPEEDS, speedOf(seg)])].sort((a, b) => a - b).map((v) => ({ value: String(v), label: speedText(v) }))}
+        onChange={(v) => store.apply((p) => setSegmentSpeed(p, seg.id, Number(v)))}
+      />
+      {seg !== project.sequence.segments[0] && <CutTransitionEditor store={store} segment={seg} />}
       <Button
         icon="trash"
         variant="ghost"
@@ -462,6 +542,49 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
         {t('Eliminar sección')}
       </Button>
     </div>
+  );
+}
+
+type GradePreset = keyof typeof GRADE_PRESETS;
+type CutChoice = 'none' | CutTransition['kind'];
+
+/** How a section comes in after the one before it. */
+function CutTransitionEditor({ store, segment }: { store: EditorStore; segment: Segment }) {
+  const value = segment.transitionIn;
+  const set = (transition: CutTransition | null, coalesce?: string) => store.apply((p) => setCutTransition(p, segment.id, transition), { coalesce });
+  const cuts = store.project.sequence.segments.slice(1);
+  return (
+    <>
+      <Segmented<CutChoice>
+        label={t('Transición')}
+        size="sm"
+        value={value?.kind ?? 'none'}
+        options={[
+          { value: 'none', label: t('Corte') },
+          { value: 'fade', label: t('Fundido') },
+          { value: 'flash', label: t('Destello') },
+          { value: 'zoom', label: t('Zoom') },
+          { value: 'slide', label: t('Barrido') },
+        ]}
+        onChange={(kind) => set(kind === 'none' ? null : { ...DEFAULT_CUT_TRANSITION, ...value, kind })}
+      />
+      {value && (
+        <Slider
+          label={t('Duración')}
+          value={value.duration / TICKS_PER_SECOND}
+          min={0.2}
+          max={2}
+          step={0.1}
+          format={secs}
+          onChange={(v) => set({ ...value, duration: secondsToTicks(v) }, `cut-${segment.id}`)}
+        />
+      )}
+      {value && cuts.length > 1 && (
+        <Button variant="ghost" size="sm" onClick={() => store.apply((p) => cuts.reduce((next, s) => setCutTransition(next, s.id, value), p))}>
+          {t('Usar en todos los cortes')}
+        </Button>
+      )}
+    </>
   );
 }
 
@@ -572,6 +695,43 @@ function CameraFields({
 }
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
+
+/** Colour of the recording or of the camera: a starting point, then the detail. */
+function ColorSection({ store, source, title }: { store: EditorStore; source: 'screen' | 'camera'; title: string }) {
+  const grade = gradeOf(
+    useEditor(store, (s) => s.project),
+    source,
+  );
+  const set = (patch: Partial<Grade>, commit = false) =>
+    store.apply((p) => setStyle(p, { color: { [source]: patch } }), commit ? {} : { coalesce: `grade-${source}` });
+  const isPreset = (g: Grade) => (Object.keys(g) as (keyof Grade)[]).every((k) => g[k] === grade[k]);
+  const preset = (Object.keys(GRADE_PRESETS) as GradePreset[]).find((k) => isPreset(GRADE_PRESETS[k]));
+  const slider = (key: keyof Grade, label: string, format: (v: number) => string) => (
+    <Slider label={label} value={grade[key]} {...GRADE_LIMITS[key]} step={0.05} format={format} onChange={(v) => set({ [key]: v })} />
+  );
+  const signed = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`;
+  return (
+    <Section title={title}>
+      <Segmented<GradePreset | ''>
+        size="sm"
+        label={t('Aspecto')}
+        value={preset ?? ''}
+        options={[
+          { value: 'none', label: t('Original') },
+          { value: 'cinema', label: t('Cine') },
+          { value: 'warm', label: t('Cálido') },
+          { value: 'cold', label: t('Frío') },
+          { value: 'mono', label: t('B y N') },
+        ]}
+        onChange={(k) => k && set(GRADE_PRESETS[k], true)}
+      />
+      {slider('exposure', t('Luz'), (v) => `${v > 0 ? '+' : ''}${v.toFixed(2)}`)}
+      {slider('contrast', t('Contraste'), signed)}
+      {slider('saturation', t('Saturación'), signed)}
+      {slider('temperature', t('Temperatura'), signed)}
+    </Section>
+  );
+}
 
 function StyleTab({ store }: { store: EditorStore }) {
   const project = useEditor(store, (s) => s.project);
@@ -728,6 +888,7 @@ function StyleTab({ store }: { store: EditorStore }) {
           <ColorInput label={t('Color del borde')} value={frame.border.color} onChange={(color) => setFrame({ border: { ...frame.border, color } })} />
         )}
       </Section>
+      <ColorSection store={store} source="screen" title={t('Color de la grabación')} />
     </>
   );
 }
@@ -765,7 +926,7 @@ function CameraTab({ store }: { store: EditorStore }) {
     place(store, 'cameraLayouts', {
       recordingId: pos.recordingId,
       start: pos.sourceTime,
-      end: Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + DEFAULT_CAMERA_MOVE),
+      end: Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + DEFAULT_CAMERA_MOVE * speedOf(pos.placement.segment)),
       origin: 'manual',
       layout,
       enter: presetTransition('smooth'),
@@ -776,6 +937,7 @@ function CameraTab({ store }: { store: EditorStore }) {
       <Section title={t('Diseño predeterminado · {name}', { name: variant.name })}>
         <CameraFields layout={base} onChange={setBase} />
       </Section>
+      <ColorSection store={store} source="camera" title={t('Color de la cámara')} />
       <Section title={t('Cámara dinámica')}>
         <div className="row-actions">
           <Button size="sm" icon="layout" onClick={() => addMoveTo({ position: { x: 0.5, y: 0.5 }, size: Math.min(0.62, base.size * 2.2) })}>
@@ -1123,6 +1285,8 @@ export function Inspector({ store, player }: { store: EditorStore; player: Playe
   // Undo can take the selected item away; the settings come back then.
   const showsItem = useEditor(store, ({ selection: sel, project: p }) => {
     if (!sel) return false;
+    if (sel.kind === 'music') return p.music !== null;
+    if (sel.kind === 'caption') return !!p.captions?.lines.some((l) => l.id === sel.id);
     const list: readonly { id: string }[] = sel.kind === 'segment' ? p.sequence.segments : p[ITEMS[sel.kind]];
     return list.some((i) => i.id === sel.id);
   });

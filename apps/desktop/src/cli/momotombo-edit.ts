@@ -23,7 +23,8 @@ import {
 import { safeJoin } from '../main/fsutil';
 import { WriteConflictError, readProjectText, validatedProjectText, writeProjectTextIfUnchanged } from '../main/project-file';
 import { ToolsMissingError, analyzeProject, toolRunner, type Run } from './analyze';
-import { cliHelperPath, importVideo } from './import';
+import { addCaptions } from './captions';
+import { addMusic, cliHelperPath, importVideo } from './import';
 import { OpError, applyOps, describeProject, formatProblem, parseOps, type Op } from './ops';
 
 const DEFAULT_EXPORT_TIMEOUT_SECONDS = 1800;
@@ -34,6 +35,10 @@ const USAGE = `momotombo-edit: edit Momotombo Record projects from the command l
   describe <project>                timeline, items, style, variants and media files (times in seconds)
   import <video>                    make a project from a video (MP4, MOV, M4V, WebM), or add it to the end of one with --into
                                     (needs ffprobe on PATH)
+  music <project> <song>            put a song under the whole video, lowered while somebody speaks; replaces the one there was
+                                    (MP3, M4A, WAV, FLAC, OGG; needs ffprobe on PATH). Change it with the setMusic and removeMusic ops
+  captions <project>                write down what is said, word by word (macOS 26 or later; needs ffmpeg on PATH). Replaces the captions
+                                    there were; correct and restyle them with the setCaptions, setCaptionText and removeCaptions ops
   apply <project> <ops.json | ->    apply a JSON array of ops; all or nothing
   open <project>                    open the project in the Momotombo Record editor
   analyze <project>                 quality report (needs ffmpeg and ffprobe on PATH): findings, verdict, suggested ops
@@ -41,12 +46,13 @@ const USAGE = `momotombo-edit: edit Momotombo Record projects from the command l
 
 <project> is "latest", a project id, or an exact project name.
 Options: --root <projects folder>   --dry-run (apply: validate and report, write nothing)
+captions: --language <es, en, pt… default the one that is spoken>   --download (let macOS fetch its model of that language)
 import:  --into <project>   --name <name of the new project, default the file's name>
 export:  --variant <id|name>  --format mp4|webm  --resolution 1080|2160  --fps 30|60  --quality standard|high
          --no-audio  --out <new file, absolute or relative to here>  --timeout <seconds, default ${DEFAULT_EXPORT_TIMEOUT_SECONDS}>
 Exit codes: 0 done, 1 usage or other error (incl. the app not starting or not answering within 45 s), 3 invalid ops,
             project, video or export options (also when the app rejects them), 4 the project changed meanwhile (nothing written),
-            5 analyze and import need ffmpeg and ffprobe on PATH, 6 the app is busy (recording, exporting, another project in the editor),
+            5 analyze, import, music and captions need ffmpeg and ffprobe on PATH, 6 the app is busy (recording, exporting, another project in the editor),
             7 the export failed, 8 no result before --timeout (the export is cancelled), 130 interrupted (the export is cancelled)`;
 
 export const EXIT = { ok: 0, usage: 1, invalid: 3, conflict: 4, toolsMissing: 5, refused: 6, failed: 7, timeout: 8, interrupted: 130 } as const;
@@ -430,6 +436,8 @@ async function main(argv: string[], io: Io): Promise<unknown> {
         out: { type: 'string' },
         timeout: { type: 'string' },
         into: { type: 'string' },
+        language: { type: 'string' },
+        download: { type: 'boolean' },
         name: { type: 'string' },
         help: { type: 'boolean', short: 'h', default: false },
       },
@@ -440,7 +448,7 @@ async function main(argv: string[], io: Io): Promise<unknown> {
   const { values, positionals } = parsed;
   const [command, ref, opsFile] = positionals;
   if (values.help || !command) return USAGE;
-  if (!['list', 'describe', 'apply', 'open', 'analyze', 'export', 'import'].includes(command))
+  if (!['list', 'describe', 'apply', 'open', 'analyze', 'export', 'import', 'music', 'captions'].includes(command))
     throw new UsageError(`Unknown command "${command}".\n\n${USAGE}`);
   const root = projectsRoot(values.root, io.env);
   const found = await findProjects(root);
@@ -496,6 +504,19 @@ async function main(argv: string[], io: Io): Promise<unknown> {
         io.run ?? toolRunner(io.env),
         cliHelperPath(resolve(__dirname, '..', '..')),
       );
+    }
+    case 'captions': {
+      const { dir } = pick(found, ref, root);
+      return addCaptions(
+        { dir, language: values.language ?? 'auto', download: !!values.download },
+        io.run ?? toolRunner(io.env),
+        cliHelperPath(resolve(__dirname, '..', '..')),
+      );
+    }
+    case 'music': {
+      if (!opsFile) throw new UsageError('Missing <song>.');
+      const { dir } = pick(found, ref, root);
+      return addMusic({ song: resolve(opsFile), dir }, io.run ?? toolRunner(io.env), cliHelperPath(resolve(__dirname, '..', '..')));
     }
     case 'analyze': {
       const { dir, project } = pick(found, ref, root);

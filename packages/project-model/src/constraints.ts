@@ -12,7 +12,7 @@ import {
   type NewZoom,
 } from './commands';
 import type { Rect } from './geometry';
-import { layoutSegments, timelineToSource } from './mapping';
+import { layoutSegments, speedOf, timelineToSource } from './mapping';
 import type { CameraLayoutItem, ID, MagnifierItem, PrivacyItem, Project, TextItem, ZoomItem } from './types';
 
 /**
@@ -198,7 +198,7 @@ export function laneRange(p: Project, key: TrackKey, from: Ticks, to: Ticks, reg
     if (o.end <= s0) lo = Math.max(lo, o.end);
     else hi = Math.min(hi, o.start);
   }
-  const s1 = s0 + (to - from);
+  const s1 = s0 + (to - from) * speedOf(seg);
   const clamp = (v: Ticks) => Math.round(Math.min(hi, Math.max(lo, v)));
   const start = clamp(Math.min(s0, s1));
   const end = clamp(Math.max(s0, s1));

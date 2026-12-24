@@ -1,5 +1,6 @@
-import { addRecording } from '@momotombo/project-model';
-import type { ImportedVideo, PickedFile } from '@momotombo/protocol';
+import { addRecording, newMusic, setMusic } from '@momotombo/project-model';
+import type { ImportedMusic, ImportedVideo, PickedFile } from '@momotombo/protocol';
+import { secondsToTicks } from '@momotombo/timing';
 import { api } from '../../api';
 import { importedRecording, type VideoInfo } from '../../../shared/imported-recording';
 import type { EditorStore } from '../../state/editor-store';
@@ -107,5 +108,42 @@ export async function importVideo(store: EditorStore, pick: () => Promise<Picked
       8000,
     );
   } else store.notify(t('Video añadido: {name}', { name: imp.name }));
+  return true;
+}
+
+/** Length of a sound file in seconds; null when it cannot be decoded. */
+async function probeSound(url: string): Promise<number | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    // Decoded whole, as the export will do: a length read from the header can be missing or wrong.
+    const { duration } = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(await res.arrayBuffer());
+    return duration > 0.05 ? duration : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Puts a song from the computer under the timeline, in place of the one there was. */
+export async function importMusic(store: EditorStore, pick: () => Promise<PickedFile | null> = api.pickMusic): Promise<boolean> {
+  const projectId = store.project.id;
+  let music: ImportedMusic;
+  try {
+    const picked = await pick();
+    if (!picked) return false;
+    music = await api.importMusic(projectId, picked.token);
+  } catch (e) {
+    store.notify((e as Error).message);
+    return false;
+  }
+  const { id, ...source } = music;
+  const seconds = await probeSound(store.getState().mediaBase + source.file.split('/').map(encodeURIComponent).join('/'));
+  if (seconds === null) {
+    await api.discardImport(projectId, id).catch(() => undefined);
+    store.notify(t('No se pudo abrir el audio de este archivo.'));
+    return false;
+  }
+  store.apply((p) => setMusic(p, newMusic({ ...source, duration: secondsToTicks(seconds) })));
+  store.select({ kind: 'music', id: 'music' });
   return true;
 }

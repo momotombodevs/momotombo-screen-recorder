@@ -1,7 +1,24 @@
 import { frameDuration, type Ticks } from '@momotombo/timing';
 import { TEXT_PRESETS, newId, type TextPresetId } from './factory';
-import { layoutSegments, timelineToSource } from './mapping';
-import type { AudioMix, CameraLayoutItem, ID, MagnifierItem, PrivacyItem, Project, SourceKind, Style, TextItem, Variant, ZoomItem } from './types';
+import { CUT_TRANSITION_LIMITS } from './cut-transition';
+import { SPEED_LIMITS, layoutSegments, speedOf, timelineToSource, type SegmentPlacement } from './mapping';
+import { regroupCaptions, rewriteLine } from './captions';
+import type {
+  CutTransition,
+  AudioMix,
+  CameraLayoutItem,
+  Captions,
+  ID,
+  MagnifierItem,
+  MusicTrack,
+  PrivacyItem,
+  Project,
+  SourceKind,
+  Style,
+  TextItem,
+  Variant,
+  ZoomItem,
+} from './types';
 
 /**
  * Pure document commands. Each returns a new Project (structural sharing) and never
@@ -36,10 +53,11 @@ export function splitAt(project: Project, t: Ticks): Project {
   const pos = timelineToSource(project, t);
   if (!pos) return project;
   const { segment } = pos.placement;
-  const minLen = frameDuration(project.sequence.fps);
+  const minLen = frameDuration(project.sequence.fps) * speedOf(segment);
   if (pos.sourceTime - segment.sourceStart < minLen || segment.sourceEnd - pos.sourceTime < minLen) return project;
   const left = { ...segment, sourceEnd: pos.sourceTime };
-  const right = { ...segment, id: newId('seg'), sourceStart: pos.sourceTime };
+  const { transitionIn: _transitionIn, ...rest } = segment; // it stays at the cut it was put on
+  const right = { ...rest, id: newId('seg'), sourceStart: pos.sourceTime };
   const segments = [...project.sequence.segments];
   segments.splice(pos.placement.index, 1, left, right);
   return { ...project, sequence: { ...project.sequence, segments } };
@@ -53,13 +71,36 @@ export function removeSegment(project: Project, segmentId: ID): Project {
 
 /** Moves one edge of a segment to a new source time, keeping at least one frame. */
 export function trimSegment(project: Project, segmentId: ID, edge: 'start' | 'end', sourceTime: Ticks): Project {
-  const minLen = frameDuration(project.sequence.fps);
   const segments = project.sequence.segments.map((s) => {
     if (s.id !== segmentId) return s;
+    const minLen = Math.ceil(frameDuration(project.sequence.fps) * speedOf(s));
     const rec = project.recordings[s.recordingId];
     const max = rec ? rec.duration : s.sourceEnd;
     if (edge === 'start') return { ...s, sourceStart: Math.max(0, Math.min(sourceTime, s.sourceEnd - minLen)) };
     return { ...s, sourceEnd: Math.min(max, Math.max(sourceTime, s.sourceStart + minLen)) };
+  });
+  return { ...project, sequence: { ...project.sequence, segments } };
+}
+
+/** Plays a segment faster or slower than it was recorded; what is on it follows. */
+export function setSegmentSpeed(project: Project, segmentId: ID, speed: number): Project {
+  const to = Math.max(SPEED_LIMITS.min, Math.min(SPEED_LIMITS.max, speed));
+  const segments = project.sequence.segments.map((s) => {
+    if (s.id !== segmentId) return s;
+    const { speed: _speed, ...plain } = s;
+    return to === 1 ? plain : { ...plain, speed: to };
+  });
+  return { ...project, sequence: { ...project.sequence, segments } };
+}
+
+/** Sets how a section comes in, or makes it a plain cut with null. */
+export function setCutTransition(project: Project, segmentId: ID, transition: CutTransition | null): Project {
+  const segments = project.sequence.segments.map((s) => {
+    if (s.id !== segmentId) return s;
+    const { transitionIn: _transitionIn, ...plain } = s;
+    if (!transition) return plain;
+    const { min, max } = CUT_TRANSITION_LIMITS;
+    return { ...plain, transitionIn: { ...transition, duration: Math.round(Math.max(min, Math.min(max, transition.duration))) } };
   });
   return { ...project, sequence: { ...project.sequence, segments } };
 }
@@ -76,8 +117,14 @@ export function moveSegment(project: Project, segmentId: ID, toIndex: number): P
 /** Removes the timeline range [start, end), splitting segments as needed (ripple delete). */
 export function removeTimelineRange(project: Project, start: Ticks, end: Ticks): Project {
   let p = splitAt(splitAt(project, start), end);
-  const placements = layoutSegments(p);
-  const keep = placements.filter((pl) => pl.timelineEnd <= start || pl.timelineStart >= end).map((pl) => pl.segment);
+  // By the middle of each piece: with a speed the cuts may land a tick away from the range.
+  const removed = (pl: SegmentPlacement) => {
+    const middle = (pl.timelineStart + pl.timelineEnd) / 2;
+    return middle >= start && middle < end;
+  };
+  const keep = layoutSegments(p)
+    .filter((pl) => !removed(pl))
+    .map((pl) => pl.segment);
   p = { ...p, sequence: { ...p.sequence, segments: keep } };
   return p;
 }
@@ -164,19 +211,43 @@ export function updateTextLook(p: Project, id: ID, patch: TextLookPatch): Projec
   const { background, stroke, shadow, ...rest } = patch;
   const optional = { background, stroke, shadow };
   const next = updateText(p, id, rest as DeepPartial<TextItem>);
-  return {
-    ...next,
-    texts: next.texts.map((item) => {
-      if (item.id !== id) return item;
-      const out: TextItem = { ...item };
-      for (const key of OPTIONAL_TEXT_LOOK) {
-        const value = optional[key];
-        if (value === null) delete out[key];
-        else if (value) Object.assign(out, { [key]: { ...item[key], ...value } });
-      }
-      return out;
-    }),
-  };
+  return { ...next, texts: next.texts.map((item) => (item.id === id ? withOptionalLook(item, optional) : item)) };
+}
+
+function withOptionalLook<T extends Pick<TextItem, OptionalTextLook>>(look: T, patch: Pick<TextLookPatch, OptionalTextLook>): T {
+  const out = { ...look };
+  for (const key of OPTIONAL_TEXT_LOOK) {
+    const value = patch[key];
+    if (value === null) delete out[key];
+    else if (value) Object.assign(out, { [key]: { ...look[key], ...value } });
+  }
+  return out;
+}
+
+export const setCaptions = (project: Project, captions: Captions | null): Project => ({ ...project, captions });
+
+export type CaptionsPatch = Partial<Pick<Captions, 'highlight' | 'wordsPerLine'>> & { look?: Omit<TextLookPatch, 'text' | 'enter' | 'exit'> };
+
+export function updateCaptions(project: Project, { look, highlight, wordsPerLine }: CaptionsPatch): Project {
+  let captions = project.captions;
+  if (!captions) return project;
+  if (highlight !== undefined) captions = { ...captions, highlight };
+  if (wordsPerLine !== undefined && wordsPerLine !== captions.wordsPerLine) captions = regroupCaptions(captions, wordsPerLine);
+  if (look) {
+    const { background, stroke, shadow, ...rest } = look;
+    captions = {
+      ...captions,
+      look: withOptionalLook(deepMerge<Captions['look']>(captions.look, rest as DeepPartial<Captions['look']>), { background, stroke, shadow }),
+    };
+  }
+  return { ...project, captions };
+}
+
+/** Corrects a caption line; without text the line goes away. */
+export function setCaptionText(project: Project, id: ID, text: string): Project {
+  if (!project.captions?.lines.some((l) => l.id === id)) return project;
+  const lines = project.captions.lines.flatMap((l) => (l.id === id ? (rewriteLine(l, text) ?? []) : l));
+  return { ...project, captions: lines.length ? { ...project.captions, lines } : null };
 }
 
 /** Gives a text a preset's look; its words, timing and place on the canvas stay. */
@@ -225,6 +296,12 @@ export function renameProject(project: Project, name: string): Project {
 
 export function setAudio(project: Project, patch: DeepPartial<AudioMix>): Project {
   return { ...project, audio: deepMerge<AudioMix>(project.audio, patch) };
+}
+
+export const setMusic = (project: Project, music: MusicTrack | null): Project => ({ ...project, music });
+
+export function updateMusic(project: Project, patch: DeepPartial<MusicTrack>): Project {
+  return project.music ? { ...project, music: deepMerge<MusicTrack>(project.music, patch) } : project;
 }
 
 export function setSyncOffset(project: Project, recordingId: ID, kind: SourceKind, offset: Ticks): Project {

@@ -28,6 +28,7 @@ import {
   renameProject,
   resolveCamera,
   sequenceDuration,
+  timelineToSource,
   setActiveVariant,
   setAudio,
   setCameraMovePosition,
@@ -52,7 +53,30 @@ import {
   TEXT_PRESETS,
   TEXT_PRESET_IDS,
   TEXT_WEIGHTS,
+  CAPTION_LIMITS,
+  CUT_TRANSITIONS,
+  NEUTRAL_GRADE,
+  CUT_TRANSITION_LIMITS,
+  DEFAULT_CUT_TRANSITION,
+  SPEED_LIMITS,
+  setCutTransition,
+  type Segment,
+  setSegmentSpeed,
+  speedOf,
+  MUSIC_LIMITS,
+  captionLines,
+  captionLook,
+  lineRange,
+  lineText,
+  setCaptionText,
+  setCaptions,
+  updateCaptions,
+  type CaptionWord,
+  type CaptionsPatch,
+  setMusic,
+  updateMusic,
   type AudioMix,
+  type MusicTrack,
   type Background,
   type FormatRule,
   type CameraLayout,
@@ -128,6 +152,8 @@ const TextPatch = z.strictObject({
   exit: TextAnim.partial().optional(),
 });
 
+const MusicFade = z.number().min(0).max(ticksToSeconds(MUSIC_LIMITS.fade.max));
+
 const CORNERS = {
   'top-left': [-1, -1],
   'top-right': [1, -1],
@@ -144,6 +170,14 @@ export const Op = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('split'), at: Seconds }),
   z.strictObject({ op: z.literal('removeSegment'), id: Id }),
   z.strictObject({ op: z.literal('moveSegment'), id: Id, toIndex: z.number().int().min(0) }),
+  z.strictObject({ op: z.literal('setSpeed'), id: Id, speed: z.number().min(SPEED_LIMITS.min).max(SPEED_LIMITS.max) }),
+  z.strictObject({
+    op: z.literal('setTransition'),
+    /** The section after the cut; left out for every cut. */
+    id: Id.optional(),
+    kind: z.enum(['none', ...CUT_TRANSITIONS]),
+    seconds: z.number().min(ticksToSeconds(CUT_TRANSITION_LIMITS.min)).max(ticksToSeconds(CUT_TRANSITION_LIMITS.max)).optional(),
+  }),
   z.strictObject({ op: z.literal('trimSegment'), id: Id, start: Seconds.optional(), end: Seconds.optional() }),
   z.strictObject({
     op: z.literal('addZoom'),
@@ -179,6 +213,29 @@ export const Op = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('removeItem'), track: Track, id: Id }),
   z.strictObject({ op: z.literal('setStyle'), patch: Patch }),
   z.strictObject({ op: z.literal('setAudio'), patch: Patch }),
+  z.strictObject({
+    op: z.literal('setMusic'),
+    start: Seconds.optional(),
+    gain: between(MUSIC_LIMITS.gain).optional(),
+    muted: z.boolean().optional(),
+    fadeIn: MusicFade.optional(),
+    fadeOut: MusicFade.optional(),
+    duck: z.strictObject({ enabled: z.boolean().optional(), amountDb: between(MUSIC_LIMITS.duckDb).optional() }).optional(),
+  }),
+  z.strictObject({ op: z.literal('removeMusic') }),
+  z.strictObject({
+    op: z.literal('setCaptions'),
+    words: z
+      .array(z.strictObject({ text: z.string().min(1).max(CAPTION_LIMITS.wordLength), start: Seconds, end: Seconds }))
+      .min(1)
+      .optional(),
+    language: z.string().min(2).max(35).optional(),
+    highlight: Hex.nullable().optional(),
+    wordsPerLine: z.number().int().min(CAPTION_LIMITS.wordsPerLine.min).max(CAPTION_LIMITS.wordsPerLine.max).optional(),
+    look: TextPatch.omit({ text: true, enter: true, exit: true }).optional(),
+  }),
+  z.strictObject({ op: z.literal('setCaptionText'), id: Id, text: z.string().max(TL.length) }),
+  z.strictObject({ op: z.literal('removeCaptions') }),
   z.strictObject({
     op: z.literal('setCamera'),
     corner: z.enum(Object.keys(CORNERS) as [Corner, ...Corner[]]),
@@ -477,6 +534,17 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
       const from = p.sequence.segments.findIndex((s) => s.id === op.id);
       return { project: from < 0 || from === Math.min(op.toIndex, p.sequence.segments.length - 1) ? p : moveSegment(p, op.id, op.toIndex) };
     }
+    case 'setSpeed':
+      if (!p.sequence.segments.some((s) => s.id === op.id)) throw new OpError(`no segment with id ${op.id}`);
+      return { project: setSegmentSpeed(p, op.id, op.speed) };
+    case 'setTransition': {
+      const after = p.sequence.segments.slice(1).filter((s) => op.id === undefined || s.id === op.id);
+      if (after.length === 0) throw new OpError(op.id ? `no cut before a segment with id ${op.id}` : 'there are no cuts');
+      const duration = op.seconds === undefined ? undefined : secondsToTicks(op.seconds);
+      const of = (s: Segment) =>
+        op.kind === 'none' ? null : { kind: op.kind, duration: duration ?? s.transitionIn?.duration ?? DEFAULT_CUT_TRANSITION.duration };
+      return { project: after.reduce((next, s) => setCutTransition(next, s.id, of(s)), p) };
+    }
     case 'trimSegment':
       return trim(p, op);
     case 'addZoom': {
@@ -556,7 +624,7 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
     case 'setStyle': {
       const references = [
         p.style,
-        defaultStyle(),
+        { ...defaultStyle(), color: { screen: NEUTRAL_GRADE, camera: NEUTRAL_GRADE } },
         ...BACKGROUND_PRESETS.map((b) => ({ background: b.background })),
         ...BACKGROUND_SHAPES.map((background) => ({ background })),
       ];
@@ -564,6 +632,28 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
     }
     case 'setAudio':
       return { project: setAudio(p, strictPatch<AudioMix>(op.patch, [p.audio, createProject('').audio], 'audio')) };
+    case 'setMusic': {
+      if (!p.music) throw new OpError('the project has no music; add a song first: momotombo-edit music <project> <song>');
+      const { op: _op, start, fadeIn, fadeOut, ...rest } = op;
+      const times = Object.fromEntries(
+        Object.entries({ start, fadeIn, fadeOut })
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => [k, secondsToTicks(v!)]),
+      );
+      if (start !== undefined && secondsToTicks(start) >= p.music.duration)
+        throw new OpError(`start is past the end of the song (${seconds(p.music.duration)} s)`);
+      return { project: updateMusic(p, { ...rest, ...times }) };
+    }
+    case 'setCaptions':
+      return { project: setCaptionsOp(p, op) };
+    case 'setCaptionText': {
+      if (!p.captions?.lines.some((l) => l.id === op.id)) throw new OpError(`no caption with id ${op.id}`);
+      return { project: setCaptionText(p, op.id, op.text) };
+    }
+    case 'removeCaptions':
+      return { project: p.captions ? setCaptions(p, null) : p };
+    case 'removeMusic':
+      return { project: p.music ? setMusic(p, null) : p };
     case 'setCamera':
       return { project: setCamera(p, op) };
     case 'setVariant': {
@@ -589,6 +679,52 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
 }
 
 const seconds = (t: Ticks) => Math.round(ticksToSeconds(t) * 1000) / 1000;
+
+/** Words come in timeline seconds and are kept in the recording that is there. */
+function setCaptionsOp(p: Project, { words, language, look, highlight, wordsPerLine }: Extract<Op, { op: 'setCaptions' }>): Project {
+  let next = p;
+  if (words) {
+    const base = p.captions ?? { ...captionLook(activeVariant(p)), language: 'es' };
+    const heard = new Map<string, CaptionWord[]>();
+    for (const w of words) {
+      if (w.end <= w.start) throw new OpError(`the word "${w.text}" ends before it starts`);
+      const at = secondsToTicks(w.start) < sequenceDuration(p) ? timelineToSource(p, secondsToTicks(w.start)) : null;
+      if (!at) throw new OpError(`the word "${w.text}" is past the end of the video`);
+      heard.set(at.recordingId, [
+        ...(heard.get(at.recordingId) ?? []),
+        { text: w.text, start: at.sourceTime, end: at.sourceTime + (secondsToTicks(w.end) - secondsToTicks(w.start)) * speedOf(at.placement.segment) },
+      ]);
+    }
+    const lines = [...heard].flatMap(([id, list]) => captionLines(id, list, wordsPerLine ?? base.wordsPerLine));
+    if (lines.length === 0) throw new OpError('no words to show');
+    next = setCaptions(p, { ...base, lines, ...(language ? { language } : {}) });
+  }
+  if (!next.captions) throw new OpError('the project has no captions; create them first: momotombo-edit captions <project>, or give the words');
+  for (const key of Object.keys(OPTIONAL_LOOK) as (keyof typeof OPTIONAL_LOOK)[])
+    if (look?.[key] && !next.captions.look[key] && !OPTIONAL_LOOK[key].safeParse(look[key]).success)
+      throw new OpError(`look.${key} is not set yet; give all of ${Object.keys(OPTIONAL_LOOK[key].shape).join(', ')}`);
+  return updateCaptions(next, { look: look as CaptionsPatch['look'], highlight, wordsPerLine });
+}
+
+export function describeCaptions(p: Project) {
+  if (!p.captions) return null;
+  const { lines, ...rest } = p.captions;
+  const placements = layoutSegments(p);
+  return {
+    ...rest,
+    lines: lines.map((l) => ({
+      id: l.id,
+      text: lineText(l),
+      shown: itemTimelineRanges(p, { recordingId: l.recordingId, ...lineRange(lines, l) }, placements).map((r) => ({
+        start: seconds(r.start),
+        end: seconds(r.end),
+      })),
+    })),
+  };
+}
+
+export const describeMusic = (m: MusicTrack | null) =>
+  m && { ...m, duration: seconds(m.duration), start: seconds(m.start), fadeIn: seconds(m.fadeIn), fadeOut: seconds(m.fadeOut) };
 
 function shownRanges(project: Project, item: ItemBase, placements = layoutSegments(project)) {
   return itemTimelineRanges(project, item, placements).map((r) => ({ start: seconds(r.start), end: seconds(r.end) }));
@@ -734,6 +870,8 @@ export function describeProject(project: Project) {
       end: seconds(pl.timelineEnd),
       sourceStart: seconds(pl.segment.sourceStart),
       sourceEnd: seconds(pl.segment.sourceEnd),
+      speed: speedOf(pl.segment),
+      ...(pl.segment.transitionIn && { transition: { kind: pl.segment.transitionIn.kind, seconds: seconds(pl.segment.transitionIn.duration) } }),
     })),
     zooms: project.zooms.map((z) => ({ id: z.id, shown: shown(z), origin: z.origin, mode: z.mode, scale: z.scale, center: z.center })),
     privacy: project.privacy.map((a) => ({ id: a.id, shown: shown(a), region: a.region, effect: a.effect })),
@@ -754,6 +892,8 @@ export function describeProject(project: Project) {
     recordings: sourceInfo(project),
     style: project.style,
     audio: project.audio,
+    music: describeMusic(project.music),
+    captions: describeCaptions(project),
     zoomEngine: project.zoomEngine,
   };
 }

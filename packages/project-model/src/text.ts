@@ -7,6 +7,8 @@ export interface TextLayer {
   id: ID;
   text: string;
   visibleGraphemes: number;
+  /** Part of the text (string offsets) in another colour. */
+  highlight: { start: number; end: number; color: Hex } | null;
   position: Vec2;
   anchor: TextAnchor;
   align: TextAlign;
@@ -74,32 +76,48 @@ export function textAnimationAt(item: Pick<TextItem, 'start' | 'end' | 'enter' |
   };
 }
 
+/** A text at rest on a width × height canvas: fractions become pixels. */
+export function textLayer(
+  item: Pick<TextItem, 'id' | 'text' | 'position' | 'anchor' | 'align' | 'fontSize' | 'fontWeight' | 'color' | 'maxWidth' | 'background' | 'stroke' | 'shadow'>,
+  width: number,
+  height: number,
+): TextLayer {
+  const em = item.fontSize * Math.min(width, height);
+  return {
+    id: item.id,
+    text: item.text,
+    visibleGraphemes: graphemes(item.text).length,
+    highlight: null,
+    position: { x: item.position.x * width, y: item.position.y * height },
+    anchor: item.anchor,
+    align: item.align,
+    fontSize: em,
+    fontWeight: item.fontWeight,
+    color: item.color,
+    maxWidth: item.maxWidth * width,
+    background: item.background ? { ...item.background, padding: item.background.padding * em, radius: item.background.radius * em } : null,
+    stroke: item.stroke && item.stroke.width > 0 ? { color: item.stroke.color, width: item.stroke.width * em } : null,
+    shadow: item.shadow && item.shadow.opacity > 0 ? { ...item.shadow, blur: item.shadow.blur * em, offsetY: item.shadow.offsetY * em } : null,
+    opacity: 1,
+    scale: 1,
+    offset: { x: 0, y: 0 },
+  };
+}
+
 /** Text layers for source time `s` of `recordingId` on a width × height canvas, bottom first. */
 export function textLayers(project: Project, recordingId: ID, s: Ticks, width: number, height: number): TextLayer[] {
-  const unit = Math.min(width, height);
   const out: TextLayer[] = [];
   for (const item of project.texts) {
     if (item.recordingId !== recordingId) continue;
     const anim = textAnimationAt(item, s);
     if (!anim || anim.opacity <= 0.001 || anim.scale <= 0.001) continue;
-    const em = item.fontSize * unit;
+    const layer = textLayer(item, width, height);
     out.push({
-      id: item.id,
-      text: item.text,
+      ...layer,
       visibleGraphemes: anim.visibleGraphemes,
-      position: { x: item.position.x * width, y: item.position.y * height },
-      anchor: item.anchor,
-      align: item.align,
-      fontSize: em,
-      fontWeight: item.fontWeight,
-      color: item.color,
-      maxWidth: item.maxWidth * width,
-      background: item.background ? { ...item.background, padding: item.background.padding * em, radius: item.background.radius * em } : null,
-      stroke: item.stroke && item.stroke.width > 0 ? { color: item.stroke.color, width: item.stroke.width * em } : null,
-      shadow: item.shadow && item.shadow.opacity > 0 ? { ...item.shadow, blur: item.shadow.blur * em, offsetY: item.shadow.offsetY * em } : null,
       opacity: anim.opacity,
       scale: anim.scale,
-      offset: { x: anim.offsetEm.x * em, y: anim.offsetEm.y * em },
+      offset: { x: anim.offsetEm.x * layer.fontSize, y: anim.offsetEm.y * layer.fontSize },
     });
   }
   return out;
