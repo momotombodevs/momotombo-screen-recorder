@@ -76,7 +76,7 @@ function draw(canvas: HTMLCanvasElement, scroller: HTMLElement, labelWidth: numb
   const { kind, project, placements, pxPerSecond, gain } = input;
   const style = getComputedStyle(canvas);
   const audioRgb = style.getPropertyValue('--track-audio-rgb').trim() || '120, 200, 160';
-  const clipColor = style.getPropertyValue('--danger').trim() || '#ff5a5f';
+  const clipColor = style.getPropertyValue('--white').trim() || '#ffffff';
   const { muted } = project.audio[kind];
   const left = scroller.scrollLeft;
   const visibleFrom = secondsToTicks(left / pxPerSecond);

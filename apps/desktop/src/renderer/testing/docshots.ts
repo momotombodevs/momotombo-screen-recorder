@@ -39,9 +39,9 @@ import {
 } from './harness';
 
 /** File names are fixed: the README links to them. The Spanish set adds "-es". */
-export const DOC_SHOTS = ['hero', 'project-list', 'editor', 'zoom-selected', 'privacy-area', 'vertical-9x16', 'export'] as const;
+const DOC_SHOTS = ['hero', 'project-list', 'editor', 'zoom-selected', 'privacy-area', 'vertical-9x16', 'export'] as const;
 type ShotName = (typeof DOC_SHOTS)[number];
-export const DEMO_GIF = 'demo';
+const DEMO_GIF = 'demo';
 
 /** Width of the saved pictures in pixels (the window is 1440 points wide). */
 const SHOT_WIDTH = 1600;
@@ -92,7 +92,8 @@ export async function runDocShots(): Promise<unknown> {
     return folder!;
   });
 
-  for (const lang of ['en', 'es'] as const) {
+  // The GIF needs the English project, so English goes last and a failed GIF still leaves every picture.
+  for (const lang of ['es', 'en'] as const) {
     const suffix = lang === 'en' ? '' : '-es';
     const sample = await set(lang, suffix);
     if (!sample) return done();
@@ -226,12 +227,14 @@ export async function runDocShots(): Promise<unknown> {
         await until(() => all('.privacy-check figure').length > 0 && all('.privacy-check .thumb-wait').length === 0, 10_000),
         'privacy check frames not drawn',
       );
-      expect(await until(() => q('.export-encoder', dialog!), 10_000), 'encoder line not shown');
       expect(
         await until(() => text(q('.export-target', dialog!)).includes('~/Movies/Momotombo'), 5000),
         `save location: "${text(q('.export-target', dialog!))}"`,
       );
       const detail = await shoot('export');
+      const advanced = all('.export-advanced .section-toggle', dialog!)[0] ?? null;
+      click(advanced, 'Advanced options');
+      expect(await until(() => q('.export-encoder', dialog!), 10_000), 'encoder line not shown');
       const encoder = text(q('.export-encoder', dialog!));
       click(button(t('Cerrar'), dialog!), 'close the window');
       expect(await until(() => !q('.export-modal'), 3000), 'window did not close');

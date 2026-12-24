@@ -4,7 +4,16 @@ import { api } from './api';
 import { App } from './App';
 import { initI18n } from './i18n';
 import './styles/tokens.css';
-import './styles/app.css';
+import './styles/base.css';
+import './styles/components.css';
+import './styles/shell.css';
+import './styles/home.css';
+import './styles/new-recording.css';
+import './styles/settings.css';
+import './styles/editor.css';
+import './styles/inspector.css';
+import './styles/timeline.css';
+import './styles/export.css';
 
 document.documentElement.dataset.platform = window.momotombo.platform;
 

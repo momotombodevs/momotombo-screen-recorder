@@ -4,7 +4,7 @@
  * the profile and level from avcC. Used by the interface test to judge an export by the file, not by
  * what an encoder was asked for. No decoding.
  */
-export interface Mp4Track {
+interface Mp4Track {
   handler: string;
   codec: string;
   seconds: number;

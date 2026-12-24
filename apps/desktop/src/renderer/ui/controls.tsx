@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './icons';
 import { t } from '../i18n';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'record';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'record';
 
 export function Button(props: {
   children?: ReactNode;
@@ -12,17 +12,19 @@ export function Button(props: {
   onClick?: () => void;
   disabled?: boolean;
   title?: string;
-  type?: 'button' | 'submit';
   wide?: boolean;
+  /** Id of the text that says why the button is disabled. */
+  describedBy?: string;
 }) {
   const { variant = 'secondary', size = 'md' } = props;
   return (
     <button
-      type={props.type ?? 'button'}
-      className={`btn btn-${variant} btn-${size}${props.wide ? ' btn-wide' : ''}${props.children ? '' : ' btn-icon-only'}`}
+      type="button"
+      className={`btn btn-${variant} btn-${size}${props.wide ? ' btn-wide' : ''}`}
       onClick={props.onClick}
       disabled={props.disabled}
       title={props.title}
+      aria-describedby={props.describedBy}
     >
       {props.icon && <Icon name={props.icon} size={size === 'sm' ? 15 : 17} />}
       {props.children && <span>{props.children}</span>}
@@ -46,15 +48,19 @@ export function IconButton(props: { icon: IconName; label: string; onClick?: () 
   );
 }
 
+/** `hideLabel` keeps the label as the group's accessible name only: for groups the options explain by themselves. */
 export function Segmented<T extends string>(props: {
   value: T;
   options: { value: T; label: string; icon?: IconName }[];
   onChange: (v: T) => void;
   size?: 'sm' | 'md';
-  label?: string;
+  label: string;
+  hideLabel?: boolean;
+  /** Two per row, for options whose names do not fit in one. */
+  pairs?: boolean;
 }) {
-  return (
-    <div className={`segmented segmented-${props.size ?? 'md'}`} role="radiogroup" aria-label={props.label}>
+  const group = (
+    <div className={`segmented segmented-${props.size ?? 'md'}${props.pairs ? ' segmented-pairs' : ''}`} role="radiogroup" aria-label={props.label}>
       {props.options.map((o) => (
         <button
           key={o.value}
@@ -62,6 +68,7 @@ export function Segmented<T extends string>(props: {
           role="radio"
           aria-checked={o.value === props.value}
           className={o.value === props.value ? 'is-on' : ''}
+          title={o.label}
           onClick={() => props.onChange(o.value)}
         >
           {o.icon && <Icon name={o.icon} size={15} />}
@@ -70,17 +77,29 @@ export function Segmented<T extends string>(props: {
       ))}
     </div>
   );
+  return props.hideLabel ? group : <Field label={props.label}>{group}</Field>;
+}
+
+/** A visible label over a control that carries its own accessible name. */
+export function Field(props: { label: string; children: ReactNode }) {
+  return (
+    <div className="field">
+      <span className="field-label" aria-hidden="true">
+        {props.label}
+      </span>
+      {props.children}
+    </div>
+  );
 }
 
 /** `hideLabel` keeps the label as the switch's accessible name without showing it (a heading beside it already says it). */
-export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; disabled?: boolean; hideLabel?: boolean }) {
+export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean; hideLabel?: boolean }) {
   const id = useId();
   return (
     <label className={`toggle-row${props.disabled ? ' is-disabled' : ''}`} htmlFor={id}>
       {!props.hideLabel && (
         <span className="toggle-text">
           <span>{props.label}</span>
-          {props.hint && <small>{props.hint}</small>}
         </span>
       )}
       <input
@@ -156,17 +175,20 @@ export function Select<T extends string>(props: {
   );
 }
 
-export function Section(props: { title: string; children: ReactNode; action?: ReactNode; defaultOpen?: boolean }) {
+/** `summary` is one line that says what is inside, so the section can stay closed. */
+export function Section(props: { title: string; children: ReactNode; summary?: string; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(props.defaultOpen ?? true);
+  // Also opens later on, when something inside starts to need the user.
+  useEffect(() => {
+    if (props.defaultOpen) setOpen(true);
+  }, [props.defaultOpen]);
   return (
-    <section className={`section${open ? ' is-open' : ''}`}>
-      <header>
-        <button type="button" className="section-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
-          <Icon name="chevronRight" size={14} />
-          <span>{props.title}</span>
-        </button>
-        {props.action}
-      </header>
+    <section className="section">
+      <button type="button" className="section-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Icon name="chevronRight" size={14} />
+        <span>{props.title}</span>
+        {props.summary && <small>{props.summary}</small>}
+      </button>
       {open && <div className="section-body">{props.children}</div>}
     </section>
   );
@@ -176,7 +198,7 @@ export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="kbd">{children}</kbd>;
 }
 
-export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'record' | 'success' | 'warning' }) {
+export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'success' | 'warning' }) {
   return <span className={`badge badge-${tone}`}>{children}</span>;
 }
 
@@ -186,7 +208,14 @@ export function Swatch(props: { colors: string[]; active?: boolean; label: strin
       ? props.colors[0]
       : `radial-gradient(circle at 25% 20%, ${props.colors[2] ?? props.colors[1]} 0%, transparent 55%), radial-gradient(circle at 80% 85%, ${props.colors[3] ?? props.colors[1]} 0%, transparent 50%), linear-gradient(135deg, ${props.colors[0]}, ${props.colors[1]})`;
   return (
-    <button type="button" className={`swatch${props.active ? ' is-on' : ''}`} title={props.label} aria-label={props.label} onClick={props.onClick}>
+    <button
+      type="button"
+      className={`swatch${props.active ? ' is-on' : ''}`}
+      title={props.label}
+      aria-label={props.label}
+      aria-pressed={!!props.active}
+      onClick={props.onClick}
+    >
       <span style={{ background: bg }} />
     </button>
   );
@@ -205,7 +234,7 @@ export function ColorInput(props: { label: string; value: string; onChange: (v: 
   );
 }
 
-/** Text that turns into an input on double click (project names). */
+/** Text that turns into an input on double click, or on Enter from the keyboard (project names). */
 export function EditableText(props: { value: string; onCommit: (v: string) => void; className?: string }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(props.value);
@@ -220,7 +249,12 @@ export function EditableText(props: { value: string; onCommit: (v: string) => vo
         type="button"
         className={`editable ${props.className ?? ''}`}
         onDoubleClick={() => setEditing(true)}
-        title={t('Haz doble clic para cambiar el nombre')}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          setEditing(true);
+        }}
+        title={t('{name}. Doble clic o Enter para cambiar el nombre', { name: props.value })}
       >
         {props.value}
       </button>
@@ -236,6 +270,7 @@ export function EditableText(props: { value: string; onCommit: (v: string) => vo
       ref={ref}
       className={`editable-input ${props.className ?? ''}`}
       value={draft}
+      aria-label={t('Nombre del proyecto')}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
@@ -249,14 +284,75 @@ export function EditableText(props: { value: string; onCommit: (v: string) => vo
   );
 }
 
-export function Empty(props: { icon: IconName; title: string; children?: ReactNode }) {
+export function Empty(props: { icon: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="empty">
-      <span className="empty-icon">
-        <Icon name={props.icon} size={22} />
-      </span>
+      <Icon name={props.icon} size={24} />
       <strong>{props.title}</strong>
       {props.children && <p>{props.children}</p>}
+      {props.action}
+    </div>
+  );
+}
+
+const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
+
+/** A window over the app. It keeps the focus inside, closes with Escape or a press outside, and gives the focus back. */
+export function Modal(props: {
+  title: string;
+  subtitle?: string;
+  className?: string;
+  role?: 'dialog' | 'alertdialog';
+  /** Missing while the window cannot be closed. */
+  onClose?: () => void;
+  footer?: ReactNode;
+  children?: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    return () => before?.focus();
+  }, []);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      props.onClose?.();
+    }
+    if (e.key !== 'Tab') return;
+    const items = [...ref.current!.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
+    const edge = e.shiftKey ? items[0] : items.at(-1);
+    if (document.activeElement !== edge && document.activeElement !== ref.current) return;
+    e.preventDefault();
+    (e.shiftKey ? items.at(-1) : items[0])?.focus();
+  };
+  return (
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) props.onClose?.();
+      }}
+    >
+      <div
+        ref={ref}
+        className={`modal ${props.className ?? ''}`}
+        role={props.role ?? 'dialog'}
+        aria-modal="true"
+        aria-label={props.title}
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+      >
+        <header>
+          <div>
+            <h2>{props.title}</h2>
+            {props.subtitle && <p className="muted">{props.subtitle}</p>}
+          </div>
+          {props.role !== 'alertdialog' && <IconButton icon="close" label={t('Cerrar')} onClick={props.onClose} disabled={!props.onClose} />}
+        </header>
+        {props.children && <div className="modal-body">{props.children}</div>}
+        {props.footer && <footer>{props.footer}</footer>}
+      </div>
     </div>
   );
 }

@@ -30,7 +30,7 @@ function HudMeter() {
       </span>
       <span role="status" className="level-status">
         {m.clipping && (
-          <span className="hud-badge is-danger" title={label}>
+          <span className="hud-badge is-warning" title={label}>
             {t('SAT')}
           </span>
         )}
@@ -74,16 +74,13 @@ function Hud() {
       <span className="time mono">{time}</span>
       {s.hasMic && <HudMeter />}
       {s.droppedFrames > 0 && (
-        <span
-          className="hud-badge is-warning"
-          title={t('Se perdieron {n} fotogramas: el equipo no da abasto. Cierra otras apps o baja la calidad o los fps.', { n: s.droppedFrames })}
-        >
+        <span className="hud-badge is-warning" title={t('Se perdieron {n} fotogramas. Cierra otras apps o baja la calidad.', { n: s.droppedFrames })}>
           <Icon name="warning" size={12} />
           {s.droppedFrames}
         </span>
       )}
       {s.diskMinutesLeft !== null && s.diskMinutesLeft < LOW_DISK_MINUTES && (
-        <span className="hud-badge is-danger" title={t('Queda poco espacio en disco; la grabación se detendrá sola antes de llenarlo.')}>
+        <span className="hud-badge is-warning" title={t('Poco espacio en disco: la grabación se detendrá sola.')}>
           {t('Disco: {n} min', { n: s.diskMinutesLeft })}
         </span>
       )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inputProblem, micConstraints, resolveDeviceId } from './recorder-inputs';
+import { inputProblem, micConstraints, resolveDeviceId, startBlocker } from './recorder-inputs';
 
 const devices = [{ deviceId: 'a' }, { deviceId: 'b' }];
 
@@ -54,5 +54,39 @@ describe('micConstraints', () => {
     expect(micConstraints(null)).toEqual({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
     });
+  });
+});
+
+describe('startBlocker', () => {
+  const ready: Parameters<typeof startBlocker>[0] = {
+    starting: false,
+    sourcesLoaded: true,
+    hasSource: true,
+    needsRegion: false,
+    cameraProblem: null,
+    micProblem: null,
+    devicesPending: false,
+    diskFull: false,
+  };
+
+  it('lets a ready recording start', () => {
+    expect(startBlocker(ready)).toBeNull();
+  });
+
+  it.each([
+    [{ starting: true }, 'starting'],
+    [{ sourcesLoaded: false, hasSource: false }, 'loading-sources'],
+    [{ hasSource: false }, 'no-source'],
+    [{ needsRegion: true }, 'no-region'],
+    [{ cameraProblem: 'permission' }, 'camera'],
+    [{ micProblem: 'no-device' }, 'microphone'],
+    [{ devicesPending: true }, 'opening-devices'],
+    [{ diskFull: true }, 'disk'],
+  ] as const)('names what is missing: %o', (patch, reason) => {
+    expect(startBlocker({ ...ready, ...patch })).toBe(reason);
+  });
+
+  it('asks for the source before the devices', () => {
+    expect(startBlocker({ ...ready, hasSource: false, cameraProblem: 'unavailable', devicesPending: true })).toBe('no-source');
   });
 });

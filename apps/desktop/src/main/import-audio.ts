@@ -8,7 +8,9 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { helperPath } from './native-helper';
+import type { HelperName } from './helper-folders';
+
+export type HelperPath = (name: HelperName) => string;
 
 interface ExtractedAudio {
   file: string;
@@ -53,7 +55,7 @@ export function missingHelperResult(videoName: string): ImportAudio {
   return AAC_CONTAINERS.test(videoName) ? { issue: { codec: 'unknown', reason: 'helper-missing' } } : null;
 }
 
-function helper(): { path: string; out: string; mime: string } | null {
+function helper(helperPath: HelperPath): { path: string; out: string; mime: string } | null {
   if (process.platform === 'darwin') return { path: helperPath('momotombo-audio'), out: 'sound.m4a', mime: 'audio/mp4' };
   if (process.platform === 'win32') return { path: helperPath('momotombo-win.exe'), out: 'sound.wav', mime: 'audio/wav' };
   return null;
@@ -63,8 +65,8 @@ function helper(): { path: string; out: string; mime: string } | null {
  * `videoAbs` is the copied video inside the project; `videoRel` the same path relative to the
  * project. Returns the converted sound file (relative), a problem to show, or null.
  */
-export async function extractImportAudio(videoAbs: string, videoRel: string): Promise<ImportAudio> {
-  const h = helper();
+export async function extractImportAudio(videoAbs: string, videoRel: string, helperPath: HelperPath): Promise<ImportAudio> {
+  const h = helper(helperPath);
   if (!h) return null;
   if (!existsSync(h.path)) return missingHelperResult(videoAbs);
   const outAbs = join(dirname(videoAbs), h.out);

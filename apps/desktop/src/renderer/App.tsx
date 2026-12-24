@@ -111,6 +111,7 @@ export function App() {
           <nav className="no-drag">
             <Segmented<'home' | 'settings'>
               size="sm"
+              hideLabel
               label={t('Sección')}
               value={route.name === 'settings' ? 'settings' : 'home'}
               onChange={(v) => setRoute(v === 'home' ? { name: 'home' } : { name: 'settings' })}
@@ -120,19 +121,20 @@ export function App() {
               ]}
             />
           </nav>
-          <div className="topbar-right no-drag" />
         </header>
         {error && (
-          <div className="banner is-error">
+          <div className="banner is-error" role="alert">
             <Icon name="warning" size={15} />
             {error}
-            <button className="link" onClick={() => setError(null)}>
-              {t('Cerrar')}
-            </button>
+            <span className="banner-actions">
+              <button className="link" onClick={() => setError(null)}>
+                {t('Cerrar')}
+              </button>
+            </span>
           </div>
         )}
         {recoveries.map((r) => (
-          <div key={r.recordingId} className="banner is-info" role="status">
+          <div key={r.recordingId} className="banner" role="status">
             <Icon name="info" size={15} />
             {r.message}
             <span className="banner-actions">
@@ -146,31 +148,25 @@ export function App() {
           </div>
         ))}
         {capture?.phase === 'error' && (
-          <div className="banner is-error">
+          <div className="banner is-error" role="alert">
             <Icon name="warning" size={15} />
             {t('Error de grabación:')} {capture.message}
-            <button className="link" onClick={() => void api.dismissCaptureError()}>
-              {t('Cerrar')}
-            </button>
+            <span className="banner-actions">
+              <button className="link" onClick={() => void api.dismissCaptureError()}>
+                {t('Cerrar')}
+              </button>
+            </span>
           </div>
         )}
         <main className="shell-main">
           {recording ? (
             <div className="recording-live">
-              <span className="live-dot" />
               <h1>
-                {capture.phase === 'countdown'
-                  ? t('La grabación empieza en {n} segundos', {
-                      n: capture.countdown,
-                    })
-                  : capture.phase === 'finishing'
-                    ? t('Guardando la grabación…')
-                    : capture.phase === 'paused'
-                      ? t('Grabación en pausa')
-                      : t('Grabando')}
+                {capture.phase === 'recording' && <span className="live-dot" />}
+                {capture.phase === 'finishing' ? t('Guardando la grabación…') : capture.phase === 'paused' ? t('Grabación en pausa') : t('Grabando')}
               </h1>
-              <p className="mono big">{formatElapsed(capture.elapsedMs)}</p>
-              <div className="row-actions center">
+              <p className="mono time">{formatElapsed(capture.elapsedMs)}</p>
+              <div className="row-actions">
                 {capture.phase === 'recording' && (
                   <Button icon="pause" onClick={() => void api.pauseCapture()}>
                     {t('Pausar')}
@@ -188,12 +184,19 @@ export function App() {
                   {t('Cancelar')}
                 </Button>
               </div>
-              {capture.message && <p className="note is-warning">{capture.message}</p>}
+              {capture.message && (
+                <p className="note is-warning">
+                  <Icon name="warning" size={14} />
+                  {capture.message}
+                </p>
+              )}
             </div>
           ) : route.name === 'new' ? (
-            <NewRecording initialKind={route.kind} onBack={() => setRoute({ name: 'home' })} onStarted={() => undefined} />
+            <NewRecording initialKind={route.kind} onBack={() => setRoute({ name: 'home' })} />
           ) : route.name === 'settings' ? (
-            <Settings />
+            <div className="page">
+              <Settings />
+            </div>
           ) : (
             <Home refreshKey={refreshKey} onNewRecording={(kind) => setRoute({ name: 'new', kind })} onOpen={open} />
           )}

@@ -5,7 +5,7 @@ import { api } from '../api';
 import { AUDIO_KINDS, SAMPLE_RATE, type AudioKind, type DecodedAudio } from '../export/audio-mix';
 import { decodePeaks, emptyPeaks, encodePeaks, fillPeaks, peakDecodeRate, type Peaks } from './peaks';
 
-export type PeaksState = { state: 'loading' } | { state: 'ready'; peaks: Peaks } | { state: 'failed' };
+type PeaksState = { state: 'loading' } | { state: 'ready'; peaks: Peaks } | { state: 'failed' };
 
 export interface PeaksIo {
   read(file: string): Promise<{ stamp: PeaksStamp; data: Uint8Array | null }>;
@@ -21,7 +21,7 @@ interface Job {
   channels: number;
 }
 
-export const PEAK_DECODE_BUDGET = 512 * 1024 * 1024;
+const PEAK_DECODE_BUDGET = 512 * 1024 * 1024;
 const SLICE_MS = 8;
 const BUCKETS_PER_STEP = 200;
 const yieldToUi = () => new Promise<void>((r) => setTimeout(r, 0));

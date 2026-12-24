@@ -3,7 +3,7 @@ import type { CliExportJob, CliExportReport, ExportTarget } from '@momotombo/pro
 import { PROFILE } from '../../shared/distribution';
 import type { ExportFormat, ExportOptions, ExportProgress, ExportSupport } from './exporter';
 
-export interface ExportChoices {
+interface ExportChoices {
   variantId: ID;
   format: ExportFormat;
   resolution: '1080' | '2160';

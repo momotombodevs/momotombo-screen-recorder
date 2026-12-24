@@ -26,3 +26,27 @@ export function micConstraints(deviceId: string | null): MediaStreamConstraints 
     },
   };
 }
+
+export type StartBlocker = 'starting' | 'loading-sources' | 'no-source' | 'no-region' | 'camera' | 'microphone' | 'opening-devices' | 'disk';
+
+/** Why the recording cannot start yet, or null when it can. The button and the message beside it both read this. */
+export function startBlocker(i: {
+  starting: boolean;
+  sourcesLoaded: boolean;
+  hasSource: boolean;
+  needsRegion: boolean;
+  cameraProblem: InputProblem | null;
+  micProblem: InputProblem | null;
+  devicesPending: boolean;
+  diskFull: boolean;
+}): StartBlocker | null {
+  if (i.starting) return 'starting';
+  if (!i.sourcesLoaded) return 'loading-sources';
+  if (!i.hasSource) return 'no-source';
+  if (i.needsRegion) return 'no-region';
+  if (i.diskFull) return 'disk';
+  if (i.cameraProblem) return 'camera';
+  if (i.micProblem) return 'microphone';
+  if (i.devicesPending) return 'opening-devices';
+  return null;
+}

@@ -15,7 +15,7 @@ import { PreviewAudio } from '../audio/preview-audio';
 import { LoudnessTracker, type Loudness } from '../audio/measure';
 import type { DecodedAudio } from '../export/audio-mix';
 
-export interface RecordingMedia {
+interface RecordingMedia {
   screen?: HTMLVideoElement;
   camera?: HTMLVideoElement;
   mic?: HTMLAudioElement;
@@ -49,7 +49,7 @@ export function mediaTime(rec: Recording, kind: SourceKind, sourceTime: Ticks): 
 /** An element that is playing and has data for the moment after the current one. */
 const isSound = (kind: SourceKind) => kind === 'mic' || kind === 'system';
 
-export interface PreviewAudioInfo {
+interface PreviewAudioInfo {
   mic: Loudness;
   system: Loudness;
   enhancementUnavailable: boolean;

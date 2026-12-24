@@ -66,10 +66,10 @@ Everything Claude changes shows up in the Momotombo Record editor, and one undo 
 It talks to Momotombo Record through the `momotombo-edit` command-line tool (`apps/desktop/src/cli/`), which also ships inside the app at `Contents/Resources/app/dist/cli/momotombo-edit.cjs` and runs with Node.js 22.12+:
 
 ```
-momotombo-edit list | describe | apply | open | analyze | export
+momotombo-edit list | describe | import | apply | open | analyze | export
 ```
 
-`analyze` needs `ffmpeg` and `ffprobe` on your `PATH`; the command-line tool works with or without Claude. The app itself still makes no network requests. Claude Code is a separate program: it sends what you and Claude write to Anthropic, and when Claude reviews an export it looks at still frames from it. Recordings and project files are never uploaded by Momotombo Record.
+`import` makes a project from a video you already have, or adds it to one with `--into`. `analyze` and `import` need `ffmpeg` and `ffprobe` on your `PATH`; the command-line tool works with or without Claude. The app itself still makes no network requests. Claude Code is a separate program: it sends what you and Claude write to Anthropic, and when Claude reviews an export it looks at still frames from it. Recordings and project files are never uploaded by Momotombo Record.
 
 ## What's in 0.2.0
 

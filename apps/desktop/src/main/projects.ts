@@ -1,12 +1,13 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { unwatchFile, watchFile } from 'node:fs';
-import { copyFile, mkdir, readFile, readdir, stat } from 'node:fs/promises';
-import { basename, dirname, extname, join } from 'node:path';
+import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { addRecording, createProject, parseProject, sequenceDuration, serializeProject, type Project, type Recording } from '@momotombo/project-model';
-import { IMPORT_VIDEO_TYPES, type ImportedVideo, type PeaksStamp, type ProjectSummary } from '@momotombo/protocol';
+import { type ImportedVideo, type PeaksStamp, type ProjectSummary } from '@momotombo/protocol';
 import { PROJECT_FILE } from '../shared/brand';
-import { dirSize, exists, removeQuiet, safeJoin, writeFileAtomic } from './fsutil';
-import { readProjectText, validatedProjectText, writeProjectTextKeepingBackup } from './project-file';
+import { dirSize, removeQuiet, safeJoin, writeFileAtomic } from './fsutil';
+import { copyVideoInto, importVideoMime } from './import-video';
+import { makeProjectDir, readProjectText, validatedProjectText, writeNewProjectText, writeProjectTextKeepingBackup } from './project-file';
 import { tm } from './settings';
 
 const EXTERNAL_EDIT_SETTLE_MS = 80;
@@ -124,25 +125,10 @@ export class ProjectStore {
     return p;
   }
 
-  /**
-   * Copies a video from the computer into the project (media/imp_…/), so the project stays
-   * self-contained and the original file is never touched.
-   */
+  /** Copies a video from the computer into the project; the original file is never touched. */
   async importVideo(id: string, src: string): Promise<ImportedVideo> {
-    const ext = extname(src).toLowerCase();
-    const mime = IMPORT_VIDEO_TYPES[ext];
-    if (!mime) throw new Error(tm('Este tipo de archivo no es compatible. Elige MP4, MOV, M4V o WebM.'));
-    const recordingId = `imp_${randomBytes(6).toString('hex')}`;
-    const file = `media/${recordingId}/video${ext}`;
-    const dest = this.resolve(id, file);
-    await mkdir(dirname(dest), { recursive: true });
-    try {
-      await copyFile(src, dest);
-    } catch (e) {
-      await removeQuiet(dirname(dest));
-      throw e;
-    }
-    return { recordingId, file, mime, name: basename(src, extname(src)), bytes: (await stat(dest)).size };
+    if (!importVideoMime(src)) throw new Error(tm('Este tipo de archivo no es compatible. Elige MP4, MOV, M4V o WebM.'));
+    return copyVideoInto(this.dirOf(id), src);
   }
 
   /** Removes a copied video that turned out not to be playable. */
@@ -180,17 +166,8 @@ export class ProjectStore {
 
   async create(name: string): Promise<{ id: string; dir: string; project: Project }> {
     const project = createProject(name);
-    const safe =
-      name
-        .replace(/[^\p{L}\p{N} ._-]+/gu, '')
-        .trim()
-        .slice(0, 60) || 'Proyecto';
-    let dir = join(this.root, `${safe} ${project.id.slice(4, 12)}`);
-    let n = 2;
-    while (await exists(dir)) dir = join(this.root, `${safe} ${project.id.slice(4, 12)}-${n++}`);
-    await mkdir(join(dir, 'media'), { recursive: true });
-    await mkdir(join(dir, 'cache'), { recursive: true });
-    await writeFileAtomic(join(dir, PROJECT_FILE), serializeProject(project));
+    const dir = await makeProjectDir(this.root, project);
+    await writeNewProjectText(dir, serializeProject(project));
     this.dirs.set(project.id, dir);
     this.noteChange(project.id, dir);
     return { id: project.id, dir, project };

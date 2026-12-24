@@ -17,7 +17,7 @@ import {
 import { defaultExportChoices, exportOptions, writtenFormat } from '../../export/options';
 import type { Player } from '../../playback/player';
 import { useEditor, type EditorStore } from '../../state/editor-store';
-import { Button, IconButton, Segmented, Toggle } from '../../ui/controls';
+import { Button, Field, Modal, Section, Segmented, Toggle } from '../../ui/controls';
 import { Icon } from '../../ui/icons';
 import { durationText, t } from '../../i18n';
 import { privacyConfirmed, privacySignature } from './editor-guards';
@@ -167,181 +167,37 @@ export function ExportDialog({ store, onClose }: { store: EditorStore; player: P
       setTargetRound((n) => n + 1);
     }
   };
-  const canStart = confirmed && !!target && support?.ok === true && target.name.toLowerCase().endsWith(`.${written}`);
+  /** Why the export cannot start yet; the button is disabled exactly when this says something. */
+  const blocker = !confirmed
+    ? t('Falta confirmar la revisión de privacidad.')
+    : support?.ok === false
+      ? t('Este equipo no puede guardar en este formato.')
+      : targetError && !target
+        ? t('Falta elegir dónde guardar el video.')
+        : !support || !target || !target.name.toLowerCase().endsWith(`.${written}`)
+          ? t('Comprobando el formato y la carpeta…')
+          : null;
 
   // Leaving the editor stops a running export; its partial file is deleted.
   useEffect(() => () => abort.current?.abort(), []);
 
   const pct = progress && progress.total > 0 ? progress.frame / progress.total : 0;
 
+  const summary = [
+    written === 'webm' ? 'WebM' : 'MP4',
+    `${size.width}×${size.height}`,
+    `${fps} fps`,
+    quality === 'high' ? t('calidad alta') : t('calidad estándar'),
+    audio ? '' : t('sin audio'),
+  ];
+
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !busy) onClose();
-      }}
-    >
-      <div className="modal export-modal" role="dialog" aria-label={t('Exportar')}>
-        <header>
-          <div>
-            <h2>{t('Exportar')}</h2>
-            <p className="muted">{t('Todos los efectos de zoom, cámara, tema y privacidad se aplican tal como en la vista previa.')}</p>
-          </div>
-          <IconButton icon="close" label={t('Cerrar')} onClick={onClose} disabled={!!busy} />
-        </header>
-        <div className="export-grid">
-          <div className="export-options">
-            <label className="field-label">{t('Formato')}</label>
-            <Segmented<string>
-              value={variantId}
-              onChange={setVariantId}
-              options={project.variants.map((v) => ({ value: v.id, label: v.name }))}
-              label={t('Formato')}
-            />
-            <label className="field-label">{t('Tipo de archivo')}</label>
-            <Segmented<ExportFormat>
-              value={format}
-              onChange={setFormat}
-              label={t('Tipo de archivo')}
-              options={PROFILE.formats.map((f) => ({
-                value: f,
-                label: f === 'mp4' ? t('MP4 · H.264') : PROFILE.id === 'webm-vp8' ? t('WebM · VP8') : t('WebM · VP9'),
-              }))}
-            />
-            <p className="note small">
-              <Icon name="info" size={14} />
-              {format === 'webm'
-                ? PROFILE.id === 'webm-vp8'
-                  ? t(
-                      'Experimental: VP8 + Opus sin regalías. Compatible con YouTube y los navegadores; con la misma calidad de imagen, el archivo pesa más que con VP9.',
-                    )
-                  : t('Códecs sin regalías (VP9 + Opus). Compatibles con YouTube y los navegadores.')
-                : t(
-                    'La mayor compatibilidad: lo abren QuickTime, Windows y los teléfonos. H.264 y AAC se escriben con los codificadores del propio sistema operativo; estos códecs tienen patentes, consulta los detalles en Licencias.',
-                  )}
-            </p>
-            <label className="field-label">{t('Resolución')}</label>
-            <Segmented<'1080' | '2160'>
-              value={resolution}
-              onChange={setResolution}
-              label={t('Resolución')}
-              options={[
-                { value: '1080', label: t('1080p') },
-                { value: '2160', label: t('4K') },
-              ]}
-            />
-            <label className="field-label">{t('Fotogramas por segundo')}</label>
-            <Segmented<'30' | '60'>
-              value={String(fps) as '30' | '60'}
-              onChange={(v) => setFps(Number(v) as 30 | 60)}
-              label={t('Fotogramas por segundo')}
-              options={[
-                { value: '30', label: t('30 fps') },
-                { value: '60', label: t('60 fps') },
-              ]}
-            />
-            <label className="field-label">{t('Calidad')}</label>
-            <Segmented<'standard' | 'high'>
-              value={quality}
-              onChange={setQuality}
-              label={t('Calidad')}
-              options={[
-                { value: 'standard', label: t('Estándar') },
-                { value: 'high', label: t('Alta') },
-              ]}
-            />
-            <Toggle label={t('Incluir audio')} checked={audio} onChange={setAudio} />
-            <p className="muted small mono">
-              {size.width}×{size.height} · {fps} fps
-            </p>
-            {support?.ok && support.notice && (
-              <p className="note is-warning export-fallback">
-                <Icon name="warning" size={14} />
-                <span>
-                  {support.notice} {target ? t('Archivo que se guardará: {name}', { name: target.name }) : ''}
-                </span>
-              </p>
-            )}
-            {support?.ok && <p className="muted small export-encoder">{t('Codificador: {encoder}', { encoder: support.encoder })}</p>}
-            {support && !support.ok && (
-              <div className="note is-error export-unsupported">
-                <Icon name="warning" size={14} />
-                <div>
-                  <span>{support.message}</span>
-                  {support.suggestWebm && (
-                    <Button size="sm" onClick={() => setFormat('webm')} disabled={!!busy}>
-                      {t('Cambiar a WebM')}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
-            <label className="field-label">{t('Guardar en')}</label>
-            <div className="export-target">
-              <Icon name="folder" size={16} />
-              <div className="export-target-text" title={target ? `${target.folder}/${target.name}` : undefined}>
-                <strong>{target?.name ?? '…'}</strong>
-                <span className="muted small" dir="rtl">
-                  <bdi dir="ltr">{target?.folder ?? ''}</bdi>
-                </span>
-              </div>
-              <Button size="sm" onClick={chooseTarget} disabled={!!busy}>
-                {t('Cambiar…')}
-              </Button>
-            </div>
-            {targetError && (
-              <p className="note is-error small">
-                <Icon name="warning" size={14} />
-                {targetError}
-              </p>
-            )}
-          </div>
-          <div className="export-side">
-            {project.privacy.length > 0 ? (
-              <>
-                <h3>
-                  <Icon name="shield" size={16} /> {t('Revisión de privacidad')}
-                </h3>
-                <p className="muted small">
-                  {t('Revisa los fotogramas límite de cada área de privacidad. "Primer fotograma" y "Último fotograma" deben verse ocultos.')}
-                </p>
-                <div className="privacy-checks">
-                  {checks.map((c) => (
-                    <div key={c.id} className="privacy-check">
-                      <span className="small">{c.label}</span>
-                      <div className="check-frames">
-                        {c.frames.map((f) => (
-                          <figure key={f.label} className={f.label === t('Primer fotograma') || f.label === t('Último fotograma') ? 'is-inside' : ''}>
-                            {f.src ? <img src={f.src} alt={f.label} /> : <span className="thumb-wait" />}
-                            <figcaption>{f.label}</figcaption>
-                          </figure>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <Toggle
-                  label={t('Ya revisé las áreas de privacidad')}
-                  checked={confirmed}
-                  onChange={(v) => setConfirmedFor(v ? privacySignature(project) : null)}
-                />
-              </>
-            ) : (
-              <p className="note">
-                <Icon name="shield" size={14} />
-                {t('Este proyecto no tiene áreas de privacidad.')}
-              </p>
-            )}
-            <p className="note small is-warning">
-              <Icon name="warning" size={14} />
-              {t(
-                'Las grabaciones originales sin editar quedan en la carpeta del proyecto y pueden contener información sensible. Comparte solo el archivo exportado.',
-              )}
-            </p>
-          </div>
-        </div>
-        <footer>
+    <Modal
+      className={`export-modal${project.privacy.length > 0 ? ' has-privacy' : ''}`}
+      title={t('Exportar')}
+      onClose={busy ? undefined : onClose}
+      footer={
+        <>
           {progress ? (
             <div className="export-progress">
               {progress.phase === 'done' ? (
@@ -364,7 +220,7 @@ export function ExportDialog({ store, onClose }: { store: EditorStore; player: P
                   {progress.message}
                 </p>
               ) : progress.phase === 'cancelled' ? (
-                <span className="muted">{t('Cancelado; se eliminó el archivo incompleto.')}</span>
+                <span className="muted">{t('Exportación cancelada.')}</span>
               ) : (
                 <>
                   {progress.fallback && (
@@ -393,21 +249,154 @@ export function ExportDialog({ store, onClose }: { store: EditorStore; player: P
               )}
             </div>
           ) : (
-            <span />
+            <p id="export-blocker" className="muted" role="status">
+              {blocker}
+            </p>
           )}
           <div className="footer-actions">
             {busy ? (
-              <Button variant="secondary" onClick={() => abort.current?.abort()}>
-                {t('Cancelar')}
-              </Button>
+              <Button onClick={() => abort.current?.abort()}>{t('Cancelar')}</Button>
             ) : (
-              <Button variant="primary" icon="export" onClick={start} disabled={!canStart}>
+              <Button variant="primary" icon="export" onClick={start} disabled={!!blocker} describedBy="export-blocker">
                 {t('Exportar')}
               </Button>
             )}
           </div>
-        </footer>
+        </>
+      }
+    >
+      <div className="export-grid">
+        <div className="export-options">
+          <Segmented<string>
+            value={variantId}
+            onChange={setVariantId}
+            options={project.variants.map((v) => ({ value: v.id, label: v.name }))}
+            label={t('Formato')}
+          />
+          <Field label={t('Guardar en')}>
+            <div className="export-target">
+              <Icon name="folder" size={16} />
+              <div className="export-target-text" title={target ? `${target.folder}/${target.name}` : undefined}>
+                <strong>{target?.name ?? '…'}</strong>
+                <span className="muted small" dir="rtl">
+                  <bdi dir="ltr">{target?.folder ?? ''}</bdi>
+                </span>
+              </div>
+              <Button size="sm" onClick={chooseTarget} disabled={!!busy}>
+                {t('Cambiar…')}
+              </Button>
+            </div>
+          </Field>
+          {targetError && (
+            <p className="note is-error small">
+              <Icon name="warning" size={14} />
+              {targetError}
+            </p>
+          )}
+          {support?.ok && support.notice && (
+            <p className="note is-warning export-fallback">
+              <Icon name="warning" size={14} />
+              <span>
+                {support.notice} {target ? t('Archivo que se guardará: {name}', { name: target.name }) : ''}
+              </span>
+            </p>
+          )}
+          {support && !support.ok && (
+            <div className="note is-error export-unsupported">
+              <Icon name="warning" size={14} />
+              <div>
+                <span>{support.message}</span>
+                {support.suggestWebm && (
+                  <Button size="sm" onClick={() => setFormat('webm')} disabled={!!busy}>
+                    {t('Cambiar a WebM')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+          <div className="export-advanced">
+            <Section title={t('Opciones avanzadas')} summary={summary.filter(Boolean).join(' · ')} defaultOpen={support?.ok === false}>
+              <Segmented<ExportFormat>
+                value={format}
+                onChange={setFormat}
+                label={t('Tipo de archivo')}
+                options={PROFILE.formats.map((f) => ({
+                  value: f,
+                  label: f === 'mp4' ? t('MP4 · H.264') : PROFILE.id === 'webm-vp8' ? t('WebM · VP8') : t('WebM · VP9'),
+                }))}
+              />
+              <p className="muted small">
+                {format === 'webm'
+                  ? PROFILE.id === 'webm-vp8'
+                    ? t('Experimental. Para YouTube y navegadores.')
+                    : t('Para YouTube y navegadores.')
+                  : t('Lo abren QuickTime, Windows y los teléfonos.')}
+              </p>
+              <Segmented<'1080' | '2160'>
+                value={resolution}
+                onChange={setResolution}
+                label={t('Resolución')}
+                options={[
+                  { value: '1080', label: t('1080p') },
+                  { value: '2160', label: t('4K') },
+                ]}
+              />
+              <Segmented<'30' | '60'>
+                value={String(fps) as '30' | '60'}
+                onChange={(v) => setFps(Number(v) as 30 | 60)}
+                label={t('Fotogramas por segundo')}
+                options={[
+                  { value: '30', label: t('30 fps') },
+                  { value: '60', label: t('60 fps') },
+                ]}
+              />
+              <Segmented<'standard' | 'high'>
+                value={quality}
+                onChange={setQuality}
+                label={t('Calidad')}
+                options={[
+                  { value: 'standard', label: t('Estándar') },
+                  { value: 'high', label: t('Alta') },
+                ]}
+              />
+              <Toggle label={t('Incluir audio')} checked={audio} onChange={setAudio} />
+              {support?.ok && <p className="muted small export-encoder">{t('Codificador: {encoder}', { encoder: support.encoder })}</p>}
+            </Section>
+          </div>
+        </div>
+        {project.privacy.length > 0 && (
+          <div className="export-side">
+            <h3>
+              <Icon name="shield" size={16} /> {t('Revisión de privacidad')}
+            </h3>
+            <p className="muted small">{t('El primer y el último fotograma deben verse ocultos.')}</p>
+            <div className="privacy-checks">
+              {checks.map((c) => (
+                <div key={c.id} className="privacy-check">
+                  <span className="small">{c.label}</span>
+                  <div className="check-frames">
+                    {c.frames.map((f) => (
+                      <figure key={f.label} className={f.label === t('Primer fotograma') || f.label === t('Último fotograma') ? 'is-inside' : ''}>
+                        {f.src ? <img src={f.src} alt={f.label} /> : <span className="thumb-wait" />}
+                        <figcaption>{f.label}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Toggle
+              label={t('Ya revisé las áreas de privacidad')}
+              checked={confirmed}
+              onChange={(v) => setConfirmedFor(v ? privacySignature(project) : null)}
+            />
+            <p className="note">
+              <Icon name="info" size={14} />
+              {t('Comparte solo el archivo exportado: la carpeta del proyecto guarda los originales sin ocultar.')}
+            </p>
+          </div>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }

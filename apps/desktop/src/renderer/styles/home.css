@@ -1,0 +1,85 @@
+/* Projects: one row to start recording, then the projects. */
+.record-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-6);
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s-3);
+}
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--s-4);
+}
+.project-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+}
+.project-card:hover {
+  border-color: var(--line-strong);
+}
+.project-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0 0;
+  background: var(--bg-stage);
+  color: var(--text-3);
+  overflow: hidden;
+  cursor: pointer;
+}
+.project-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.duration-chip {
+  position: absolute;
+  right: var(--s-2);
+  bottom: var(--s-2);
+  padding: 1px var(--s-1);
+  border-radius: var(--r-xs);
+  background: rgba(5, 5, 5, 0.85);
+  color: var(--text);
+  font-size: var(--fs-11);
+}
+.project-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+}
+.project-meta > div:first-child {
+  display: grid;
+  min-width: 0;
+}
+.project-meta strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-meta small {
+  color: var(--text-2);
+  font-size: var(--fs-12);
+}
+.menu-wrap {
+  position: relative;
+}
+.home-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--s-5);
+}

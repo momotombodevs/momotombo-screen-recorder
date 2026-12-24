@@ -6,7 +6,7 @@ let on = false;
 const series = new Map<string, number[]>();
 const counts = new Map<string, number>();
 
-export interface ProbeResult {
+interface ProbeResult {
   /** Durations in milliseconds, by name. */
   series: Record<string, number[]>;
   counts: Record<string, number>;

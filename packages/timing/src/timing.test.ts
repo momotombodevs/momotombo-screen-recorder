@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  TICKS_PER_SECOND,
-  frameDuration,
-  frameToTicks,
-  ticksToFrame,
-  snapToFrame,
-  frameCount,
-  formatTimecode,
-  secondsToTicks,
-} from './index';
+import { TICKS_PER_SECOND, frameDuration, frameToTicks, ticksToFrame, snapToFrame, frameCount, formatTimecode, secondsToTicks } from './index';
 
 describe('tick rate', () => {
   it('divides common frame rates exactly', () => {
@@ -50,7 +41,6 @@ describe('frame math', () => {
     expect(frameCount(secondsToTicks(1), fps60)).toBe(60);
     expect(frameCount(secondsToTicks(1) + 1, fps60)).toBe(61);
   });
-
 });
 
 describe('formatting', () => {

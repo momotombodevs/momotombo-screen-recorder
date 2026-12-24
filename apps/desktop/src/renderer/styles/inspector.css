@@ -1,0 +1,233 @@
+/* Right column of the editor: the selected item, or the project settings. */
+.inspector {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+}
+.inspector-back,
+.inspector-tabs {
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+.inspector-back {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 40px;
+  padding: 0 var(--s-3);
+  border-width: 0 0 1px;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.inspector-back:hover {
+  color: var(--white);
+}
+.inspector-back:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--white);
+}
+.inspector-tabs {
+  padding: var(--s-2) var(--s-3);
+}
+/* Icon over label, so the six tabs fit in either language. */
+.inspector-tabs .segmented button {
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  height: 44px;
+  padding: 0;
+}
+.inspector-tabs .segmented button span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--fs-11);
+  text-overflow: ellipsis;
+}
+.inspector-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--s-2) var(--s-3) var(--s-5);
+}
+.inspector-body > .note {
+  margin-bottom: var(--s-2);
+}
+.selected-panel .section {
+  border-top: 1px solid var(--line);
+}
+.section + .section {
+  border-top: 1px solid var(--line);
+}
+.selected-panel {
+  display: grid;
+  gap: var(--s-3);
+}
+.selected-panel > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+}
+.selected-panel > header .mono {
+  flex-basis: 100%;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-xs);
+}
+.field-group {
+  display: grid;
+  gap: var(--s-2);
+}
+
+/* Pickers with a drawing of each choice */
+.swatch-grid,
+.shape-grid,
+.pos-grid,
+.place-grid {
+  display: grid;
+  gap: var(--s-2);
+}
+.swatch-grid {
+  grid-template-columns: repeat(5, 1fr);
+}
+.shape-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.pos-grid {
+  grid-template-columns: repeat(6, 1fr);
+}
+.place-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-1);
+}
+.swatch,
+.shape-btn,
+.pos-btn,
+.place-grid button {
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-1);
+  cursor: pointer;
+}
+.swatch {
+  aspect-ratio: 1;
+  padding: 3px;
+}
+.swatch span {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-xs);
+}
+.shape-btn {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-1);
+  padding: var(--s-2) 0;
+}
+.shape-btn small {
+  color: var(--text-2);
+  font-size: var(--fs-11);
+}
+.pos-btn {
+  aspect-ratio: 16 / 10;
+}
+.place-grid button {
+  height: 26px;
+}
+.pos-btn span,
+.place-grid span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-3);
+  transform: translate(-50%, -50%);
+}
+.swatch:hover,
+.shape-btn:hover,
+.pos-btn:hover,
+.place-grid button:hover {
+  border-color: var(--text-3);
+}
+.swatch.is-on,
+.shape-btn.is-on,
+.place-grid .is-on {
+  border-color: var(--accent);
+}
+.place-grid .is-on span {
+  background: var(--accent-text);
+}
+.shape-glyph {
+  width: 22px;
+  height: 22px;
+  background: var(--text-2);
+}
+.shape-circle {
+  border-radius: 50%;
+}
+.shape-squircle {
+  border-radius: 38%;
+}
+.shape-rounded {
+  border-radius: var(--r-sm);
+}
+.shape-rect {
+  width: 30px;
+  height: 17px;
+  margin: 2.5px 0;
+}
+.shape-free {
+  height: 18px;
+  margin: 1px 0 3px;
+  border: 2px dashed var(--text-2);
+  background: none;
+}
+.color-quad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--s-4);
+}
+.color-quad code {
+  display: none;
+}
+
+/* Where a zoom looks */
+.zoom-target {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-stage);
+  cursor: crosshair;
+}
+.zoom-target canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.zoom-target-rect {
+  position: absolute;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 9999px rgba(5, 5, 5, 0.55);
+  pointer-events: none;
+}
+
+.cam-position {
+  display: grid;
+  gap: var(--s-2);
+}
+.cam-position header {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.cam-position header .muted {
+  margin-left: auto;
+}

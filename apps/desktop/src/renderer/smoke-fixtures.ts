@@ -380,7 +380,7 @@ function drawCharacter(g: CanvasRenderingContext2D, w: number, h: number, t: num
 }
 
 /** Which camera picture a sample recording carries: the tests' plain one or the README character. */
-export type FixtureCamera = 'plain' | 'character';
+type FixtureCamera = 'plain' | 'character';
 
 async function encodeVideo(width: number, height: number, frames: number, draw: (g: CanvasRenderingContext2D, t: number) => void): Promise<Uint8Array> {
   const canvas = new OffscreenCanvas(width, height);

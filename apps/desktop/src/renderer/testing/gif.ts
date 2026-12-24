@@ -88,7 +88,7 @@ export function medianCutPalette(frames: readonly Uint8ClampedArray[] | readonly
     while (mid > b.lo + 1 && ((b.pixels[mid - 1]! >> shift) & 255) === midV) mid--;
     boxes.splice(pick, 1, { pixels, lo: b.lo, hi: mid }, { pixels, lo: mid, hi: b.hi });
   }
-  return boxes.map((b) => {
+  const cut = boxes.map((b) => {
     let r = 0;
     let g = 0;
     let bl = 0;
@@ -101,6 +101,38 @@ export function medianCutPalette(frames: readonly Uint8ClampedArray[] | readonly
     const n = b.hi - b.lo;
     return [Math.round(r / n), Math.round(g / n), Math.round(bl / n)] as Rgb;
   });
+  return refine(cut, pixels);
+}
+
+/**
+ * Moves each palette colour to the average of the pixels nearest to it, a few times (k-means).
+ * Median cut leaves colours in the middle of a box even when most of its pixels sit at one side.
+ * Pixels are grouped by their top 6 bits per channel, as the mapper does, to keep it fast.
+ */
+function refine(palette: Rgb[], pixels: Int32Array): Rgb[] {
+  const cells = new Map<number, { n: number; sum: Rgb }>();
+  for (const v of pixels) {
+    const key = v & 0xfcfcfc;
+    let cell = cells.get(key);
+    if (!cell) cells.set(key, (cell = { n: 0, sum: [0, 0, 0] }));
+    cell.n++;
+    for (let c = 0; c < 3; c++) cell.sum[c]! += (v >> (16 - c * 8)) & 255;
+  }
+  let now = palette;
+  for (let round = 0; round < 10; round++) {
+    const mapper = new PaletteMapper(now);
+    const groups = now.map(() => ({ n: 0, sum: [0, 0, 0] as Rgb }));
+    for (const { n, sum } of cells.values()) {
+      const g = groups[mapper.index(sum[0] / n, sum[1] / n, sum[2] / n)]!;
+      g.n += n;
+      for (let c = 0; c < 3; c++) g.sum[c]! += sum[c]!;
+    }
+    now = now.map((old, i) => {
+      const { n, sum } = groups[i]!;
+      return n ? (sum.map((v) => Math.round(v / n)) as Rgb) : old;
+    });
+  }
+  return now;
 }
 
 /** Maps RGBA pixels to palette indices (nearest colour, remembered per 6-bit-per-channel cell). */
@@ -279,7 +311,7 @@ function subBlocks(data: Uint8Array): Uint8Array {
   return out;
 }
 
-export interface GifOptions {
+interface GifOptions {
   width: number;
   height: number;
   /** Up to 255 colours; index 255 is kept for transparency. */
