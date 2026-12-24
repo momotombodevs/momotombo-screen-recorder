@@ -24,7 +24,7 @@ import { api } from '../../api';
 import { renderStill } from '../../export/exporter';
 import { Player } from '../../playback/player';
 import { EditorStore, useEditor, type Tool } from '../../state/editor-store';
-import { Button, EditableText, IconButton, Kbd, Segmented } from '../../ui/controls';
+import { Button, EditableText, IconButton, Kbd, Modal, Segmented } from '../../ui/controls';
 import { Icon } from '../../ui/icons';
 import { keyLabel, RECORDING_KEYS, redoLabel } from '../../ui/keys';
 import { Settings } from '../Settings';
@@ -32,7 +32,7 @@ import { shortcutsBlocked } from './editor-guards';
 import { ExportDialog } from './ExportDialog';
 import { Inspector } from './Inspector';
 import { adjacentMarker, isTypingTarget, markerShortcut, markerTimes } from './markers';
-import { addMagnifierAt, addTextAt, place, placeRange } from './placement';
+import { addMagnifierAt, addTextAt, placeRange } from './placement';
 import { Preview } from './Preview';
 import { Timeline } from './Timeline';
 import { noSuggestionMessage, runZoomSuggestions } from './zoom-actions';
@@ -259,19 +259,14 @@ export function Editor({
     return () => window.removeEventListener('keydown', onKey);
   }, [store, player]);
 
-  const addPrivacyHere = () => {
+  /** 3 s from the playhead, up to the end of its clip. */
+  const addRangeHere = (key: 'zooms' | 'privacy') => {
     const pos = timelineToSource(project, store.getState().playhead, layoutSegments(project));
     if (!pos) return;
-    place(store, 'privacy', {
+    placeRange(store, key, {
       recordingId: pos.recordingId,
       start: pos.sourceTime,
       end: Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3)),
-      origin: 'manual',
-      region: { x: 0.4, y: 0.42, w: 0.2, h: 0.08 },
-      keyframes: [],
-      effect: { kind: 'frosted' },
-      cornerRadius: 0.12,
-      padFrames: 2,
     });
   };
   const hasCamera = Object.values(project.recordings).some((r) => r.sources.camera);
@@ -315,21 +310,30 @@ export function Editor({
     }
     if (placeRange(store, 'cameraLayouts', r)) store.setTool('camera');
   };
-  const addZoomHere = () => {
-    const pos = timelineToSource(project, store.getState().playhead, layoutSegments(project));
-    if (!pos) return;
-    const d = project.style.zoomDefaults;
-    place(store, 'zooms', {
-      recordingId: pos.recordingId,
-      start: pos.sourceTime,
-      end: Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3)),
-      origin: 'manual',
-      mode: 'region',
-      center: { x: 0.5, y: 0.5 },
-      scale: d.scale,
-      enter: d.enter,
-      exit: d.exit,
-    });
+  /** What the button beside the tool's hint does: the same as pressing the timeline at the playhead. */
+  const addHere: Record<Tool, (() => void) | null> = {
+    select: null,
+    zoom: () => addRangeHere('zooms'),
+    magnifier: () => addMagnifierAt(store, store.getState().playhead),
+    text: () => addTextAt(store, store.getState().playhead),
+    camera: hasCamera ? addCameraHere : null,
+    privacy: () => addRangeHere('privacy'),
+    cut: () => store.apply((p) => splitAt(p, store.getState().playhead)),
+  };
+  const toolHint: Record<Tool, string> = {
+    select: t('Pulsa un elemento para cambiarlo, o elige una herramienta para añadir uno.'),
+    zoom: t('Pulsa el punto que quieres ampliar en la vista previa, o un momento en la línea de tiempo. Arrastra para elegir la duración.'),
+    magnifier: t('Pulsa un momento en la línea de tiempo: la lupa sigue al cursor desde ahí. Arrastra para elegir la duración.'),
+    text: t('Pulsa en la vista previa donde quieres el texto, o un momento en la línea de tiempo.'),
+    camera: !hasCamera
+      ? t('Las grabaciones de este proyecto no tienen video de cámara.')
+      : !editMove
+        ? t('Pulsa un momento en la línea de tiempo, o arrastra la cámara en la vista previa adonde debe ir: se añade un movimiento de cámara.')
+        : !editMove.second
+          ? t('Elige la posición 2: haz clic en la vista previa donde debe ir la cámara.')
+          : t('Arrastra los marcos 1 y 2 para cambiar las posiciones. La línea en la línea de tiempo es el momento en que la cámara pasa a la posición 2.'),
+    privacy: t('Dibuja en la vista previa el área que quieres ocultar, o pulsa un momento en la línea de tiempo.'),
+    cut: t('Haz clic donde quieras cortar en la línea de tiempo · Seleccionar o Esc para terminar'),
   };
 
   const variant = activeVariant(project);
@@ -341,13 +345,13 @@ export function Editor({
         <div className="topbar-left no-drag">
           <IconButton icon="back" label={t('Volver a proyectos')} onClick={leave} />
           <EditableText value={project.name} className="project-title" onCommit={(name) => store.apply((p) => renameProject(p, name))} />
-          <span className={`save-state is-${save}`}>
-            <span className="save-dot" />
+          <span className={`save-state is-${save}`} role="status">
             {saveLabel}
           </span>
         </div>
-        <div className="topbar-center no-drag">
+        <div className="no-drag">
           <Segmented<string>
+            hideLabel
             label={t('Formato de video')}
             value={project.activeVariantId}
             options={project.variants.map((v) => ({ value: v.id, label: v.name }))}
@@ -367,60 +371,16 @@ export function Editor({
       <div className="editor-main">
         <div className="stage">
           <Preview store={store} player={player} />
-          <div className="stage-toolbar">
-            <Segmented<Tool>
-              size="sm"
-              label={t('Herramienta')}
-              value={tool}
-              onChange={(t) => store.setTool(t)}
-              options={[
-                { value: 'select', label: t('Seleccionar'), icon: 'cursor' },
-                { value: 'zoom', label: t('Zoom'), icon: 'zoom' },
-                { value: 'magnifier', label: t('Lupa'), icon: 'magnifier' },
-                { value: 'text', label: t('Texto'), icon: 'text' },
-                { value: 'camera', label: t('Cámara dinámica'), icon: 'camera' },
-                { value: 'privacy', label: t('Ocultar'), icon: 'privacy' },
-                { value: 'cut', label: t('Cortar'), icon: 'scissors' },
-              ]}
-            />
-            {tool === 'privacy' && (
-              <span className="tool-hint">
-                {t(
-                  'Dibuja en la vista previa el área que quieres ocultar, o pulsa cualquier momento en la línea de tiempo: ahí se añade un área de privacidad de 3 s.',
-                )}
-              </span>
+          <div className="stage-foot">
+            <span className="tool-hint">{toolHint[tool]}</span>
+            {addHere[tool] && (
+              <Button size="sm" icon={tool === 'cut' ? 'scissors' : 'plus'} onClick={addHere[tool]}>
+                {tool === 'cut' ? t('Cortar en el cabezal') : t('Añadir en el cabezal')}
+              </Button>
             )}
-            {tool === 'zoom' && (
-              <span className="tool-hint">
-                {t(
-                  'Pulsa cualquier momento en la línea de tiempo o, en la vista previa, el punto que quieres ampliar: se añade un zoom de 3 s. Arrastra para dibujar uno más largo.',
-                )}
-              </span>
-            )}
-            {tool === 'camera' && (
-              <span className="tool-hint">
-                {!editMove
-                  ? t('Pulsa un momento en la línea de tiempo, o arrastra la cámara en la vista previa adonde debe ir: se añade un movimiento de cámara.')
-                  : !editMove.second
-                    ? t('Elige la posición 2: haz clic en la vista previa donde debe ir la cámara.')
-                    : t(
-                        'Arrastra los marcos 1 y 2 para cambiar las posiciones. La línea en la línea de tiempo es el momento en que la cámara pasa a la posición 2.',
-                      )}
-              </span>
-            )}
-            {tool === 'magnifier' && (
-              <span className="tool-hint">
-                {t('Pulsa un momento en la línea de tiempo o en la vista previa: se añade un intervalo de lupa de 3 s. Arrastra para dibujar uno más largo.')}
-              </span>
-            )}
-            {tool === 'text' && (
-              <span className="tool-hint">
-                {t(
-                  'Pulsa en la vista previa donde quieres el texto, o un momento en la línea de tiempo: se añade un texto de 3 s. Arrastra el texto en la vista previa para moverlo.',
-                )}
-              </span>
-            )}
-            {tool === 'cut' && <span className="tool-hint">{t('Haz clic donde quieras cortar en la línea de tiempo · Seleccionar o Esc para terminar')}</span>}
+            <span className="stage-size mono">
+              {variant.width}×{variant.height} · {project.sequence.fps.num / project.sequence.fps.den} fps
+            </span>
           </div>
           {help && <ShortcutHelp onClose={() => setHelp(false)} />}
           {notice && (
@@ -433,18 +393,23 @@ export function Editor({
         <Inspector store={store} player={player} />
       </div>
       <div className="transport">
-        <div className="transport-left">
-          <IconButton
-            icon="scissors"
-            label={tool === 'cut' ? t('Desactivar el modo de corte (C)') : t('Modo de corte: corta con el mouse (C)')}
-            active={tool === 'cut'}
-            onClick={() => store.setTool(tool === 'cut' ? 'select' : 'cut')}
+        <div className="tools">
+          <Segmented<Tool>
+            size="sm"
+            hideLabel
+            label={t('Herramienta')}
+            value={tool}
+            onChange={(t) => store.setTool(t)}
+            options={[
+              { value: 'select', label: t('Seleccionar'), icon: 'cursor' },
+              { value: 'zoom', label: t('Zoom'), icon: 'zoom' },
+              { value: 'magnifier', label: t('Lupa'), icon: 'magnifier' },
+              { value: 'text', label: t('Texto'), icon: 'text' },
+              { value: 'camera', label: t('Cámara dinámica'), icon: 'camera' },
+              { value: 'privacy', label: t('Ocultar'), icon: 'privacy' },
+              { value: 'cut', label: t('Cortar'), icon: 'scissors' },
+            ]}
           />
-          <IconButton icon="zoom" label={t('Añadir zoom aquí')} onClick={addZoomHere} />
-          <IconButton icon="magnifier" label={t('Añadir una lupa aquí')} onClick={() => addMagnifierAt(store, store.getState().playhead)} />
-          <IconButton icon="text" label={t('Añadir texto aquí')} onClick={() => addTextAt(store, store.getState().playhead)} />
-          {hasCamera && <IconButton icon="camera" label={t('Añadir cámara dinámica aquí')} onClick={addCameraHere} />}
-          <IconButton icon="privacy" label={t('Añadir área de privacidad aquí')} onClick={addPrivacyHere} />
         </div>
         <div className="transport-center">
           <IconButton icon="back" label={t('Un fotograma atrás (←)')} onClick={() => seek(store.getState().playhead - frameDuration(project.sequence.fps))} />
@@ -465,11 +430,13 @@ export function Editor({
           <Timecode store={store} />
         </div>
         <div className="transport-right">
-          <span className="muted small">
-            {variant.width}×{variant.height} · {project.sequence.fps.num / project.sequence.fps.den} fps
-          </span>
           <IconButton
-            icon="zoom"
+            icon="minus"
+            label={t('Alejar la línea de tiempo ({key} + desplazar)', { key: keyLabel('mod') })}
+            onClick={() => store.setPxPerSecond(store.getState().pxPerSecond / 1.4)}
+          />
+          <IconButton
+            icon="plus"
             label={t('Ampliar la línea de tiempo ({key} + desplazar)', { key: keyLabel('mod') })}
             onClick={() => store.setPxPerSecond(store.getState().pxPerSecond * 1.4)}
           />
@@ -478,50 +445,30 @@ export function Editor({
       <Timeline store={store} player={player} />
       {exportOpen && <ExportDialog store={store} player={player} onClose={() => store.setExportOpen(false)} />}
       {leaveBlocked && (
-        <div className="modal-backdrop" role="presentation">
-          <div className="modal leave-modal" role="alertdialog" aria-label={t('No se pudieron guardar los cambios')}>
-            <header>
-              <div>
-                <h2>{t('No se pudieron guardar los cambios')}</h2>
-                <p className="muted">{t('No se pudieron guardar tus últimos cambios: {error}. Si sales ahora, se perderán.', { error: saveError ?? '' })}</p>
-              </div>
-            </header>
-            <footer>
-              <span />
+        <Modal
+          role="alertdialog"
+          title={t('No se pudieron guardar los cambios')}
+          subtitle={t('No se pudieron guardar tus últimos cambios: {error}. Si sales ahora, se perderán.', { error: saveError ?? '' })}
+          onClose={() => store.dismissLeave()}
+          footer={
+            <>
+              <Button variant="ghost" onClick={onBack}>
+                {t('Salir sin guardar')}
+              </Button>
               <div className="footer-actions">
-                <Button variant="danger" onClick={onBack}>
-                  {t('Salir sin guardar')}
-                </Button>
-                <Button variant="secondary" onClick={() => store.dismissLeave()}>
-                  {t('Seguir en el editor')}
-                </Button>
+                <Button onClick={() => store.dismissLeave()}>{t('Seguir en el editor')}</Button>
                 <Button variant="primary" onClick={leave}>
                   {t('Reintentar')}
                 </Button>
               </div>
-            </footer>
-          </div>
-        </div>
+            </>
+          }
+        />
       )}
       {settingsOpen && (
-        <div
-          className="modal-backdrop"
-          role="presentation"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setSettingsOpen(false);
-          }}
-        >
-          <div className="modal settings-modal" role="dialog" aria-label={t('Ajustes')}>
-            <header>
-              <div>
-                <h2>{t('Ajustes')}</h2>
-                <p className="muted">{t('Idioma, permisos y métodos de grabación')}</p>
-              </div>
-              <IconButton icon="close" label={t('Cerrar')} onClick={() => setSettingsOpen(false)} />
-            </header>
-            <Settings embedded />
-          </div>
-        </div>
+        <Modal className="settings-modal" title={t('Ajustes')} subtitle={t('Idioma, permisos y métodos de grabación')} onClose={() => setSettingsOpen(false)}>
+          <Settings />
+        </Modal>
       )}
     </div>
   );

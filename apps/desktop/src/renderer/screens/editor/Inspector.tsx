@@ -42,14 +42,15 @@ import {
   type ZoomItem,
   pictureAspect,
 } from '@momotombo/project-model';
-import { TICKS_PER_SECOND, formatTimecode, msToTicks, secondsToTicks, ticksToMs } from '@momotombo/timing';
+import { TICKS_PER_SECOND, msToTicks, secondsToTicks, ticksToMs } from '@momotombo/timing';
 import type { Player } from '../../playback/player';
 import { useEditor, type EditorStore, type InspectorTab } from '../../state/editor-store';
-import { Button, ColorInput, Section, Segmented, Select, Slider, Swatch, Toggle } from '../../ui/controls';
+import { Badge, Button, ColorInput, Field, Kbd, Section, Segmented, Select, Slider, Swatch, Toggle } from '../../ui/controls';
 import { Icon } from '../../ui/icons';
-import { addMagnifierAt, place } from './placement';
+import { place } from './placement';
 import { TextPanel } from './TextPanel';
 import { PLACE_GRID, placeName } from './camera-names';
+import { SelectedHeader } from './SelectedHeader';
 import { clearZoomSuggestions, noSuggestionMessage, runZoomSuggestions, type ZoomRun } from './zoom-actions';
 import { t } from '../../i18n';
 import { probe } from '../../perf-probe';
@@ -153,9 +154,23 @@ function ZoomTarget({ store, player, item }: { store: EditorStore; player: Playe
     const center = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
     store.apply((p) => updateZoom(p, item.id, { center }), { coalesce: `zt-${item.id}` });
   };
+  const nudge = (e: React.KeyboardEvent) => {
+    const step = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const at = (v: number, d: number) => Math.min(1, Math.max(0, v + d));
+    const center = { x: at(item.center.x, step[0]!), y: at(item.center.y, step[1]!) };
+    store.apply((p) => updateZoom(p, item.id, { center }), { coalesce: `zt-${item.id}` });
+  };
   return (
     <div
       className="zoom-target"
+      role="group"
+      tabIndex={0}
+      aria-label={t('Punto del zoom. Muévelo con las flechas.')}
+      onKeyDown={nudge}
+      onKeyUp={() => store.endGesture()}
       style={{ aspectRatio: String(aspect) }}
       onPointerDown={(e) => {
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -175,12 +190,6 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
   const selection = useEditor(store, (s) => s.selection);
   const playhead = useEditor(store, (s) => s.settledPlayhead);
   if (!selection) return null;
-  const close = () => store.select(null);
-  const timeRange = (start: number, end: number) => (
-    <span className="muted mono">
-      {formatTimecode(start)} – {formatTimecode(end)} · {t('{n} s', { n: (Math.max(0, end - start) / TICKS_PER_SECOND).toFixed(1) })}
-    </span>
-  );
 
   if (selection.kind === 'zoom') {
     const z = project.zooms.find((i) => i.id === selection.id);
@@ -189,15 +198,9 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
       store.apply((p) => updateZoom(p, z.id, patch), commit ? {} : { coalesce: `z-${z.id}` });
     return (
       <div className="selected-panel">
-        <header>
-          <span className="dot" style={{ background: 'var(--track-zoom)' }} />
-          <strong>{t('Zoom')}</strong>
-          {z.origin === 'auto' && <span className="badge badge-accent">{t('Sugerencia')}</span>}
-          <button className="link" onClick={close}>
-            {t('Cerrar')}
-          </button>
-        </header>
-        {timeRange(z.start, z.end)}
+        <SelectedHeader lane="zoom" title={t('Zoom')} start={z.start} end={z.end}>
+          {z.origin === 'auto' && <Badge>{t('Sugerencia')}</Badge>}
+        </SelectedHeader>
         <Segmented<'region' | 'follow'>
           size="sm"
           label={t('Modo')}
@@ -217,7 +220,11 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
           format={(v) => `${v.toFixed(2)}×`}
           onChange={(scale) => set({ scale })}
         />
-        {z.mode === 'region' && <ZoomTarget store={store} player={player} item={z} />}
+        {z.mode === 'region' && (
+          <Field label={t('Punto del zoom')}>
+            <ZoomTarget store={store} player={player} item={z} />
+          </Field>
+        )}
         <TransitionEditor label={t('Entrada')} value={z.enter} onChange={(enter, c) => set({ enter } as never, c)} />
         <TransitionEditor label={t('Salida')} value={z.exit} onChange={(exit, c) => set({ exit } as never, c)} />
         <Button icon="trash" variant="ghost" size="sm" onClick={() => store.apply((p) => removeZoom(p, z.id))}>
@@ -234,14 +241,7 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
     const set = (patch: Parameters<typeof updateMagnifier>[2]) => store.apply((p) => updateMagnifier(p, it.id, patch), { coalesce: `m-${it.id}` });
     return (
       <div className="selected-panel">
-        <header>
-          <span className="dot" style={{ background: 'var(--track-magnifier)' }} />
-          <strong>{t('Lupa')}</strong>
-          <button className="link" onClick={close}>
-            {t('Cerrar')}
-          </button>
-        </header>
-        {timeRange(it.start, it.end)}
+        <SelectedHeader lane="magnifier" title={t('Lupa')} start={it.start} end={it.end} />
         <Slider
           label={t('Tamaño')}
           value={it.size}
@@ -274,7 +274,7 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
 
   if (selection.kind === 'text') {
     const it = project.texts.find((i) => i.id === selection.id);
-    return it ? <TextPanel key={it.id} store={store} item={it} onClose={close} /> : null;
+    return it ? <TextPanel key={it.id} store={store} item={it} /> : null;
   }
 
   if (selection.kind === 'privacy') {
@@ -292,14 +292,7 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
     const pos = timelineToSource(project, playhead, layoutSegments(project));
     return (
       <div className="selected-panel">
-        <header>
-          <span className="dot" style={{ background: 'var(--track-privacy)' }} />
-          <strong>{t('Área de privacidad')}</strong>
-          <button className="link" onClick={close}>
-            {t('Cerrar')}
-          </button>
-        </header>
-        {timeRange(it.start, it.end)}
+        <SelectedHeader lane="privacy" title={t('Área de privacidad')} start={it.start} end={it.end} />
         <Segmented<PrivacyEffect['kind']>
           size="sm"
           label={t('Efecto')}
@@ -397,51 +390,42 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
     if (!it) return null;
     return (
       <div className="selected-panel">
-        <header>
-          <span className="dot" style={{ background: 'var(--track-camera)' }} />
-          <strong>{t('Movimiento de cámara')}</strong>
-          <button className="link" onClick={close}>
-            {t('Cerrar')}
-          </button>
-        </header>
-        {timeRange(it.start, it.end)}
-        <div className="cam-positions">
-          {([1, 2] as const).map((which) => {
-            const pos = which === 1 ? it.layout.position : it.second?.position;
-            const size = which === 1 ? it.layout.size : (it.second?.size ?? it.layout.size);
-            const set = (patch: { position?: { x: number; y: number }; size?: number }, commit = true) =>
-              store.apply((p) => setCameraMovePosition(p, it.id, which, patch), commit ? {} : { coalesce: `c-pos-${it.id}-${which}` });
-            return (
-              <div key={which} className={`cam-position${pos ? '' : ' is-empty'}`}>
-                <header>
-                  <span className="cam-badge">{which}</span>
-                  <strong>{which === 1 ? t('Posición 1') : t('Posición 2')}</strong>
-                  <span className="muted small">{pos ? placeName(pos) : t('Sin elegir')}</span>
-                </header>
-                {!pos && <p className="muted small">{t('Haz clic en la vista previa donde debe ir la cámara, o elige un lugar abajo.')}</p>}
-                <div className="place-grid" role="radiogroup" aria-label={which === 1 ? t('Posición 1') : t('Posición 2')}>
-                  {PLACE_GRID.map((c) => {
-                    const on = !!pos && placeName(pos) === placeName(c);
-                    return (
-                      <button
-                        key={`${c.x}-${c.y}`}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        className={on ? 'is-on' : ''}
-                        title={placeName(c)}
-                        onClick={() => set({ position: c })}
-                      >
-                        <span />
-                      </button>
-                    );
-                  })}
-                </div>
-                {pos && <Slider label={t('Tamaño')} value={size} min={0.1} max={0.95} onChange={(v) => set({ size: v }, false)} format={pct} />}
+        <SelectedHeader lane="camera" title={t('Movimiento de cámara')} start={it.start} end={it.end} />
+        {([1, 2] as const).map((which) => {
+          const pos = which === 1 ? it.layout.position : it.second?.position;
+          const size = which === 1 ? it.layout.size : (it.second?.size ?? it.layout.size);
+          const set = (patch: { position?: { x: number; y: number }; size?: number }, commit = true) =>
+            store.apply((p) => setCameraMovePosition(p, it.id, which, patch), commit ? {} : { coalesce: `c-pos-${it.id}-${which}` });
+          return (
+            <div key={which} className={`cam-position${pos ? '' : ' is-empty'}`}>
+              <header>
+                <span className="cam-badge">{which}</span>
+                <strong>{which === 1 ? t('Posición 1') : t('Posición 2')}</strong>
+                <span className="muted small">{pos ? placeName(pos) : t('Sin elegir')}</span>
+              </header>
+              {!pos && <p className="muted small">{t('Haz clic en la vista previa donde debe ir la cámara, o elige un lugar abajo.')}</p>}
+              <div className="place-grid" role="radiogroup" aria-label={which === 1 ? t('Posición 1') : t('Posición 2')}>
+                {PLACE_GRID.map((c) => {
+                  const on = !!pos && placeName(pos) === placeName(c);
+                  return (
+                    <button
+                      key={`${c.x}-${c.y}`}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      className={on ? 'is-on' : ''}
+                      title={placeName(c)}
+                      onClick={() => set({ position: c })}
+                    >
+                      <span />
+                    </button>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
+              {pos && <Slider label={t('Tamaño')} value={size} min={0.1} max={0.95} onChange={(v) => set({ size: v }, false)} format={pct} />}
+            </div>
+          );
+        })}
         <Slider
           label={t('Momento del movimiento')}
           value={it.split ?? DEFAULT_CAMERA_SPLIT}
@@ -472,19 +456,12 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
   if (!seg) return null;
   return (
     <div className="selected-panel">
-      <header>
-        <span className="dot" style={{ background: 'var(--track-screen)' }} />
-        <strong>{t('Sección')}</strong>
-        <button className="link" onClick={close}>
-          {t('Cerrar')}
-        </button>
-      </header>
-      <span className="muted mono">
-        {t('Dentro de la grabación')} {formatTimecode(seg.sourceStart)} – {formatTimecode(seg.sourceEnd)}
-      </span>
+      <SelectedHeader lane="screen" title={t('Sección')} start={seg.sourceStart} end={seg.sourceEnd} />
       <p className="note">
         <Icon name="info" size={14} />
-        {t('La pantalla, la cámara y el audio se cortan juntos. Dividir:')} <kbd className="kbd">S</kbd>
+        <span>
+          {t('La pantalla, la cámara y el audio se cortan juntos. Dividir:')} <Kbd>S</Kbd>
+        </span>
       </p>
       <Button
         icon="trash"
@@ -530,21 +507,23 @@ function CameraFields({
   return (
     <>
       <Toggle label={t('Visible')} checked={layout.visible} onChange={(visible) => onChange({ visible }, true)} />
-      <div className="shape-grid" role="radiogroup" aria-label={t('Forma')}>
-        {shapes.map((s) => (
-          <button
-            key={s.value}
-            type="button"
-            role="radio"
-            aria-checked={layout.shape === s.value}
-            className={`shape-btn${layout.shape === s.value ? ' is-on' : ''}`}
-            onClick={() => onChange({ shape: s.value }, true)}
-          >
-            <span className={`shape-glyph shape-${s.value}`} />
-            <small>{s.label}</small>
-          </button>
-        ))}
-      </div>
+      <Field label={t('Forma')}>
+        <div className="shape-grid" role="radiogroup" aria-label={t('Forma')}>
+          {shapes.map((s) => (
+            <button
+              key={s.value}
+              type="button"
+              role="radio"
+              aria-checked={layout.shape === s.value}
+              className={`shape-btn${layout.shape === s.value ? ' is-on' : ''}`}
+              onClick={() => onChange({ shape: s.value }, true)}
+            >
+              <span className={`shape-glyph shape-${s.value}`} />
+              <small>{s.label}</small>
+            </button>
+          ))}
+        </div>
+      </Field>
       {!compact && <Slider label={t('Tamaño')} value={layout.size} min={0.1} max={0.95} onChange={(size) => onChange({ size })} format={pct} />}
       {(layout.shape === 'rounded' || layout.shape === 'rect' || layout.shape === 'free') && (
         <Slider
@@ -568,13 +547,15 @@ function CameraFields({
       )}
       <Slider label={t('Zoom de la cámara')} value={layout.zoom} min={1} max={2.5} onChange={(zoom) => onChange({ zoom })} format={(v) => `${v.toFixed(2)}×`} />
       {!compact && (
-        <div className="pos-grid" aria-label={t('Posición')}>
-          {corners.map((c) => (
-            <button key={c.label} type="button" className="pos-btn" title={c.label} onClick={() => onChange({ position: c.pos }, true)}>
-              <span style={{ left: `${c.pos.x * 100}%`, top: `${c.pos.y * 100}%` }} />
-            </button>
-          ))}
-        </div>
+        <Field label={t('Posición')}>
+          <div className="pos-grid" role="group" aria-label={t('Posición')}>
+            {corners.map((c) => (
+              <button key={c.label} type="button" className="pos-btn" title={c.label} aria-label={c.label} onClick={() => onChange({ position: c.pos }, true)}>
+                <span style={{ left: `${c.pos.x * 100}%`, top: `${c.pos.y * 100}%` }} />
+              </button>
+            ))}
+          </div>
+        </Field>
       )}
       <Slider
         label={t('Borde')}
@@ -770,7 +751,6 @@ function StyleTab({ store }: { store: EditorStore }) {
 
 function CameraTab({ store }: { store: EditorStore }) {
   const project = useEditor(store, (s) => s.project);
-  const playhead = useEditor(store, (s) => s.settledPlayhead);
   const variant = activeVariant(project);
   const base = resolvedBaseCamera(project, variant);
   const hasCamera = Object.values(project.recordings).some((r) => r.sources.camera);
@@ -814,16 +794,7 @@ function CameraTab({ store }: { store: EditorStore }) {
         <CameraFields layout={base} onChange={setBase} />
       </Section>
       <Section title={t('Cámara dinámica')}>
-        <p className="muted small">
-          {t(
-            'Cada movimiento de cámara tiene dos posiciones: la posición 1 es donde empieza la cámara y la posición 2, adonde va. Pulsa un momento en la línea de tiempo para añadir un movimiento y luego elige la posición 2 en la vista previa. Al terminar el intervalo, la cámara vuelve a su lugar.',
-          )}
-        </p>
-        <div className="row-actions">
-          <Button size="sm" variant="primary" icon="camera" onClick={() => store.setTool('camera')}>
-            {t('Usar la herramienta de cámara')}
-          </Button>
-        </div>
+        <p className="muted small">{t('La cámara va de una posición a otra y luego vuelve a su lugar. Se añade con la herramienta Cámara dinámica.')}</p>
         <p className="muted small">{t('Movimientos rápidos (empiezan en el cabezal):')}</p>
         <div className="row-actions">
           <Button size="sm" icon="layout" onClick={() => addMoveTo({ position: { x: 0.5, y: 0.5 }, size: Math.min(0.62, base.size * 2.2) })}>
@@ -885,7 +856,6 @@ function CursorTab({ store }: { store: EditorStore }) {
 function MagnifierTab({ store }: { store: EditorStore }) {
   const project = useEditor(store, (s) => s.project);
   const cursors = useEditor(store, (s) => s.cursors);
-  const playhead = useEditor(store, (s) => s.settledPlayhead);
   const m = project.style.magnifier;
   const L = MAGNIFIER_LIMITS;
   const count = project.magnifiers.length;
@@ -901,19 +871,7 @@ function MagnifierTab({ store }: { store: EditorStore }) {
         </p>
       )}
       <Section title={t('Intervalos de lupa')}>
-        <p className="muted small">
-          {t(
-            'La lupa solo aparece en los intervalos de tiempo que elijas: una lente sigue al cursor y amplía la pantalla debajo de él. Dibuja un intervalo arrastrando en la fila Lupa de la línea de tiempo, o pulsa el momento que quieras con la herramienta Lupa.',
-          )}
-        </p>
-        <div className="row-actions">
-          <Button size="sm" variant="primary" icon="magnifier" onClick={() => store.setTool('magnifier')}>
-            {t('Usar la herramienta de lupa')}
-          </Button>
-          <Button size="sm" icon="plus" onClick={() => addMagnifierAt(store, store.getState().playhead)}>
-            {t('Añadir en el cabezal')}
-          </Button>
-        </div>
+        <p className="muted small">{t('Una lente sigue al cursor y amplía lo que hay debajo. Se añade con la herramienta Lupa.')}</p>
         <span className="muted small">
           {count === 0 ? t('Aún no hay intervalos de lupa.') : t('{n} intervalos · haz clic en uno en la línea de tiempo para ajustarlo', { n: count })}
         </span>
@@ -1160,7 +1118,7 @@ function ZoomTab({ store }: { store: EditorStore }) {
           onChange={(s) => store.apply((p) => setZoomSensitivity(p, s))}
         />
         <div className="row-actions">
-          <Button size="sm" variant="primary" icon="sparkle" onClick={run} disabled={busy}>
+          <Button size="sm" icon="sparkle" onClick={run} disabled={busy}>
             {busy ? t('Calculando…') : t('Generar sugerencias')}
           </Button>
           {auto > 0 && (
@@ -1202,22 +1160,52 @@ function ZoomTab({ store }: { store: EditorStore }) {
           onChange={(t, c) => store.apply((p) => setStyle(p, { zoomDefaults: { enter: t, exit: t } } as never), c ? {} : { coalesce: 'zd' })}
         />
         <p className="muted small">
-          {t('Atajo: pulsa')} <kbd className="kbd">Z</kbd> {t('y haz clic en la vista previa para añadir un zoom ahí.')}
+          {t('Atajo: pulsa')} <Kbd>Z</Kbd> {t('y haz clic en la vista previa para añadir un zoom ahí.')}
         </p>
       </Section>
     </>
   );
 }
 
+const ITEMS = { zoom: 'zooms', privacy: 'privacy', camera: 'cameraLayouts', magnifier: 'magnifiers', text: 'texts' } as const;
+
+/** One thing at a time: the selected item, or the project settings when nothing is selected. */
 export function Inspector({ store, player }: { store: EditorStore; player: Player }) {
   probe.count('react:Inspector');
   const tab = useEditor(store, (s) => s.tab);
+  // Undo can take the selected item away; the settings come back then.
+  const showsItem = useEditor(store, ({ selection: sel, project: p }) => {
+    if (!sel) return false;
+    const list: readonly { id: string }[] = sel.kind === 'segment' ? p.sequence.segments : p[ITEMS[sel.kind]];
+    return list.some((i) => i.id === sel.id);
+  });
+  const root = useRef<HTMLElement>(null);
+  if (showsItem)
+    return (
+      <aside className="inspector" ref={root}>
+        <button
+          type="button"
+          className="inspector-back"
+          onClick={() => {
+            store.select(null);
+            // The button goes away with the panel: the focus moves to the tab now shown.
+            requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('.inspector-tabs [aria-checked=true]')?.focus());
+          }}
+        >
+          <Icon name="back" size={15} />
+          {t('Ajustes del proyecto')}
+        </button>
+        <div className="inspector-body">
+          <SelectedPanel store={store} player={player} />
+        </div>
+      </aside>
+    );
   return (
-    <aside className="inspector">
-      <SelectedPanel store={store} player={player} />
+    <aside className="inspector" ref={root}>
       <div className="inspector-tabs">
         <Segmented<InspectorTab>
           size="sm"
+          hideLabel
           label={t('Grupo de ajustes')}
           value={tab}
           onChange={(t) => store.setTab(t)}

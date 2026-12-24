@@ -37,6 +37,12 @@ import { markerTimes } from './markers';
 import { probe } from '../../perf-probe';
 
 const LABEL_W = 140;
+/** Height of a lane with nothing in it. It grows when it gets an item or its tool is on. */
+const THIN = 18;
+/** The button that adds a video after the last clip (.tl-add-clip), and the room on both sides of it. */
+const ADD_W = 124;
+const ADD_GAP = 8;
+const AFTER = ADD_W + 2 * ADD_GAP;
 const DRAG_THRESHOLD = 3; // px before a press becomes a drag
 
 type ItemKind = 'zoom' | 'privacy' | 'camera' | 'magnifier' | 'text';
@@ -127,7 +133,6 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   // placements, and with them the activity strip, which is costly to rebuild on long recordings.
   const segments = project.sequence.segments;
   const placements = useMemo(() => layoutSegments(project), [segments]); // eslint-disable-line react-hooks/exhaustive-deps
-  const width = Math.max(600, (duration / TICKS_PER_SECOND) * pps + 240);
   const x = (t: Ticks) => (t / TICKS_PER_SECOND) * pps;
 
   useEffect(() => () => cleanupRef.current?.(), []);
@@ -165,13 +170,13 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
     [store],
   );
 
-  // Fit the whole recording into view when a project opens.
+  // Fit the whole recording and the button after it into view when a project opens.
   const fitted = useRef(false);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || fitted.current || duration <= 0) return;
     fitted.current = true;
-    store.setPxPerSecond(Math.max(4, (el.clientWidth - LABEL_W - 60) / (duration / TICKS_PER_SECOND)));
+    store.setPxPerSecond(Math.max(4, (el.clientWidth - LABEL_W - AFTER) / (duration / TICKS_PER_SECOND)));
   }, [duration, store]);
 
   const onWheel = (e: React.WheelEvent) => {
@@ -588,6 +593,18 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
             })
           }
           title={t('Sección: pantalla, cámara y audio juntos')}
+          // The screen lane is the keyboard's way to a clip; the others show the same clip.
+          {...(main && {
+            role: 'button',
+            tabIndex: 0,
+            'aria-label': t('Sección de {time}', { time: formatTimecode(pl.timelineEnd - pl.timelineStart) }),
+            onKeyDown: (e: React.KeyboardEvent) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
+              e.stopPropagation();
+              store.select({ kind: 'segment', id: pl.segment.id });
+            },
+          })}
         >
           {main && (
             <span
@@ -628,28 +645,31 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
     );
   }
 
-  const row = (label: string, icon: IconName, cls: string, height: number, children: ReactNode, draw?: { lane: DrawLane; hint: string | null }) => (
-    <div className={`tl-row ${cls}`} style={{ height }}>
-      <div className="tl-row-label">
-        <Icon name={icon} size={14} />
-        <span>{label}</span>
+  const row = (label: string, icon: IconName, cls: string, height: number, children: ReactNode, draw?: { lane: DrawLane; empty: boolean; hint: string }) => {
+    const thin = !!draw?.empty && addLane !== draw.lane;
+    return (
+      <div className={`tl-row ${cls}${thin ? ' is-thin' : ''}`} style={{ height: thin ? THIN : height }}>
+        <div className="tl-row-label">
+          <Icon name={icon} size={thin ? 12 : 14} />
+          <span>{label}</span>
+        </div>
+        {/* Empty space never moves the playhead: it clears the selection, or draws a range on drawable lanes. */}
+        <div
+          className={`tl-row-body${draw ? ' is-drawable' : ''}`}
+          data-lane={draw?.lane}
+          onPointerDown={(e) => trackPress(e, draw?.lane, () => store.select(null))}
+        >
+          {draw?.empty && <span className="tl-lane-hint">{draw.hint}</span>}
+          {children}
+          {draft && draw && draft.lane === draw.lane && (
+            <div className={`tl-draft tl-draft-${draft.lane}`} style={{ left: x(draft.start), width: Math.max(4, x(draft.end) - x(draft.start)) }}>
+              <span className="mono">{t('{n} s', { n: ((draft.end - draft.start) / TICKS_PER_SECOND).toFixed(1) })}</span>
+            </div>
+          )}
+        </div>
       </div>
-      {/* Empty space never moves the playhead: it clears the selection, or draws a range on drawable lanes. */}
-      <div
-        className={`tl-row-body${draw ? ' is-drawable' : ''}`}
-        data-lane={draw?.lane}
-        onPointerDown={(e) => trackPress(e, draw?.lane, () => store.select(null))}
-      >
-        {draw?.hint && <span className="tl-lane-hint">{draw.hint}</span>}
-        {children}
-        {draft && draw && draft.lane === draw.lane && (
-          <div className={`tl-draft tl-draft-${draft.lane}`} style={{ left: x(draft.start), width: Math.max(4, x(draft.end) - x(draft.start)) }}>
-            <span className="mono">{t('{n} s', { n: ((draft.end - draft.start) / TICKS_PER_SECOND).toFixed(1) })}</span>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+    );
+  };
 
   const ZL = 34;
   const TL = 28;
@@ -676,7 +696,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
       <div className="tl-scroll" ref={scrollRef} onWheel={onWheel}>
         <div
           className="tl-content"
-          style={{ width: width + LABEL_W }}
+          style={{ width: LABEL_W + x(duration) + AFTER }}
           onPointerDownCapture={onCutDown}
           onPointerMove={(e) => {
             onCutMove(e);
@@ -720,24 +740,29 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
           </div>
           {row(t('Texto'), 'text', 'tr-text', TL * textLayout.count, itemBlocks('text', textLayout, TL), {
             lane: 'text',
-            hint: textLayout.flat.length === 0 ? t('Arrastra aquí para añadir un texto') : null,
+            empty: textLayout.flat.length === 0,
+            hint: t('Arrastra aquí para añadir un texto'),
           })}
           {row(t('Zoom'), 'zoom', 'tr-zoom', ZL * zoomLayout.count, itemBlocks('zoom', zoomLayout, ZL), {
             lane: 'zoom',
-            hint: zoomLayout.flat.length === 0 ? t('Arrastra aquí para añadir un zoom') : null,
+            empty: zoomLayout.flat.length === 0,
+            hint: t('Arrastra aquí para añadir un zoom'),
           })}
           {row(t('Lupa'), 'magnifier', 'tr-magnifier', ML * magnifierLayout.count, itemBlocks('magnifier', magnifierLayout, ML), {
             lane: 'magnifier',
-            hint: magnifierLayout.flat.length === 0 ? t('Arrastra aquí para añadir una lupa') : null,
+            empty: magnifierLayout.flat.length === 0,
+            hint: t('Arrastra aquí para añadir una lupa'),
           })}
           {hasKind('camera') &&
             row(t('Cámara dinámica'), 'layout', 'tr-camlayout', CL * cameraLayout.count, itemBlocks('camera', cameraLayout, CL), {
               lane: 'camera',
-              hint: cameraLayout.flat.length === 0 ? t('Arrastra en un espacio vacío para añadir un movimiento de cámara') : null,
+              empty: cameraLayout.flat.length === 0,
+              hint: t('Arrastra aquí para añadir un movimiento de cámara'),
             })}
           {row(t('Privacidad'), 'privacy', 'tr-privacy', PL * privacyLayout.count + 4, itemBlocks('privacy', privacyLayout, PL), {
             lane: 'privacy',
-            hint: null,
+            empty: privacyLayout.flat.length === 0,
+            hint: t('Arrastra aquí para ocultar un área'),
           })}
           {row(
             t('Pantalla'),
@@ -749,8 +774,8 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
               {/* End of the timeline: add another video from the computer. */}
               <button
                 type="button"
-                className={`tl-add-clip${importing ? ' is-busy' : ''}`}
-                style={{ left: x(duration) + 10 }}
+                className="tl-add-clip"
+                style={{ left: x(duration) + ADD_GAP, width: ADD_W }}
                 title={t('Añadir un video desde tu computadora')}
                 aria-label={t('Añadir un video desde tu computadora')}
                 disabled={importing}
