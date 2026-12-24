@@ -111,7 +111,7 @@ export async function tellActivationFailed(dir: string): Promise<void> {
   });
 }
 
-export function termsFile(): string {
+function termsFile(): string {
   return app.isPackaged
     ? join(process.resourcesPath, 'licenses', TERMS_FILE)
     : resolve(app.getAppPath(), '..', '..', 'tools', 'notices-supplement', TERMS_FILE);
