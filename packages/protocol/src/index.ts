@@ -21,7 +21,6 @@ const CaptureTarget = z.object({
   /** For 'region': rect in display points relative to the display's top-left. */
   region: z.object({ x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive() }).optional(),
 });
-type CaptureTarget = z.infer<typeof CaptureTarget>;
 
 export const CaptureConfig = z.object({
   projectId: ProjectId.optional(),

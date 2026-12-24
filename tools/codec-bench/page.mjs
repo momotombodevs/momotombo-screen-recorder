@@ -910,7 +910,7 @@ async function comparisonImage(file, crops, order) {
       entry.crops = [];
       for (const i of cropAt) {
         if (!crops[i]) continue;
-        const file = path.join(cfg.filesDir, `${name}-kucuk-yazi-${(i / fps).toFixed(1)}s.png`);
+        const file = path.join(cfg.filesDir, `${name}-small-text-${(i / fps).toFixed(1)}s.png`);
         await comparisonImage(file, crops[i], ['source', ...cfg.runs.map((r) => `${r.codec.toUpperCase()} ${((bitrate * r.factor) / 1e6).toFixed(1)} Mb/s`)]);
         entry.crops.push(path.relative(cfg.root, file));
       }

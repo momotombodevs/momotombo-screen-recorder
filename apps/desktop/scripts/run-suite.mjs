@@ -30,8 +30,8 @@ const repo = resolve(appDir, '..', '..');
 const require = createRequire(import.meta.url);
 
 const SUITES = {
-  smoke: { flag: '--smoke', title: 'Duman testi' },
-  perf: { flag: '--perftest', title: 'Performans testi' },
+  smoke: { flag: '--smoke', title: 'Smoke test' },
+  perf: { flag: '--perftest', title: 'Performance test' },
   ui: { flag: '--uitest', title: 'UI test' },
   docs: { flag: '--docshots', title: 'Docs screenshots' },
 };
@@ -271,7 +271,7 @@ if (suite === 'docs' && report.ok) {
 }
 
 if (suite === 'smoke' && report.capabilities) {
-  console.log('\nYetenekler (WebCodecs, MediaRecorder):');
+  console.log('\nCapabilities (WebCodecs, MediaRecorder):');
   for (const [k, v] of Object.entries(report.capabilities)) console.log(`  ${pad(k, 34)} ${v}`);
 }
 // The capture window's shape report (renderer/capture.ts, "[momotombo:capture-shape] {…}"): what the

@@ -1,6 +1,6 @@
 # Independent audit tests
 
-These tests are separate from the main test suite (`pnpm test`, `pnpm smoke`). They write nothing to the project and use only synthetic data.
+The privacy harness is separate from the main test suite; `pnpm test` also runs `persist.audit.test.ts`. They write nothing to the project and use only synthetic data.
 
 | File                                           | What it does                                                                                                                                                                                                                                                       | How to run                                                   |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |

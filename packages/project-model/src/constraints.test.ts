@@ -94,20 +94,20 @@ const centerX = (p: Project, t: number) => {
 };
 
 describe('dynamic camera: two positions', () => {
-  it('starts where the camera is, moves to the 2. konum at the split, then returns', () => {
+  it('starts where the camera is, moves to the second position at the split, then returns', () => {
     const p0 = withCamera();
     const home = centerX(p0, 1);
     const a = addCameraMoveAt(p0, sec(10), { position: { x: 0.2, y: 0.3 } })!;
     const item = a.project.cameraLayouts[0]!;
     expect([item.start, item.end]).toEqual([sec(10), sec(13)]);
-    expect(item.layout.position).toEqual(newCameraMoveLayout(p0).position); // 1. konum = where the camera sits
+    expect(item.layout.position).toEqual(newCameraMoveLayout(p0).position); // first position = where the camera sits
     expect(cameraSplitTime(item)).toBe(sec(11.5));
-    expect(centerX(a.project, 10.5)).toBeCloseTo(home, 4); // first part: still at the 1. konum
-    expect(centerX(a.project, 12.9)).toBeCloseTo(0.2, 3); // second part: at the 2. konum
+    expect(centerX(a.project, 10.5)).toBeCloseTo(home, 4); // first part: still at the first position
+    expect(centerX(a.project, 12.9)).toBeCloseTo(0.2, 3); // second part: at the second position
     expect(centerX(a.project, 20)).toBeCloseTo(home, 4); // back home afterwards
   });
 
-  it('leaves the 2. konum to be picked, then edits each position on its own', () => {
+  it('leaves the second position to be picked, then edits each position on its own', () => {
     const a = addCameraMoveAt(withCamera(), sec(5))!;
     const item = a.project.cameraLayouts[0]!;
     expect(item.second).toBeUndefined();
@@ -120,7 +120,7 @@ describe('dynamic camera: two positions', () => {
     expect(p.cameraLayouts[0]!.second!.position).toEqual({ x: 1, y: 0 }); // kept on the canvas
   });
 
-  it('chains a following move from the previous 2. konum', () => {
+  it('chains a following move from the previous second position', () => {
     let p = addCameraMoveAt(withCamera(), sec(10), { position: { x: 0.2, y: 0.3 } })!.project;
     p = addCameraMoveAt(p, sec(13))!.project;
     expect(p.cameraLayouts.map((c) => c.start)).toEqual([sec(10), sec(13)]);
@@ -128,7 +128,7 @@ describe('dynamic camera: two positions', () => {
     expect(centerX(p, 13.01)).toBeCloseTo(0.2, 1);
   });
 
-  it('suggests the other side for the 2. konum', () => {
+  it('suggests the other side for the second position', () => {
     expect(suggestedSecondPosition({ x: 0.88, y: 0.8 })).toEqual({ x: 1 - 0.88, y: 0.8 });
     expect(suggestedSecondPosition({ x: 0.5, y: 0.8 }).y).toBeCloseTo(0.2, 6);
   });

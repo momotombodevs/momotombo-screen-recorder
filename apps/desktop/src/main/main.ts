@@ -616,7 +616,7 @@ function registerIpc(): void {
     handleSmoke('smoke:aacFixture', async (_e, p: { projectId: string }) => {
       const src = process.env.MOMOTOMBO_SMOKE_AAC_FIXTURE;
       if (!src) return null;
-      const rel = 'incoming/telefon.mp4';
+      const rel = 'incoming/phone.mp4';
       const dest = store.resolve(p.projectId, rel);
       await mkdir(dirname(dest), { recursive: true });
       await copyFile(src, dest);
