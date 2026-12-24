@@ -1,5 +1,6 @@
 import { FPS_30, secondsToTicks } from '@momotombo/timing';
 import { presetTransition } from './easing';
+import { sourceAspect } from './geometry';
 import type {
   AudioChannel,
   AudioMix,
@@ -163,8 +164,37 @@ export function createProject(name: string, now = new Date()): Project {
   };
 }
 
-/** Adds a recording and appends it to the end of the timeline as one segment. */
+/** Shapes closer than this count as the same: the picture covers the canvas and loses next to nothing. */
+const SAME_SHAPE = 0.02;
+
+/**
+ * Upright variants keep a strip free for the camera and crop a wide screen into the rest. An upright
+ * video without a camera needs neither: it covers a canvas of its shape and is shown whole in others.
+ * A variant whose framing was changed already stays as it is.
+ */
+function framedUpright(variants: Variant[], aspect: number): Variant[] {
+  const untouched = new Map(defaultVariants().map((v) => [v.id, JSON.stringify(v.frameOverride)]));
+  return variants.map((v) => {
+    if (v.width >= v.height || JSON.stringify(v.frameOverride) !== untouched.get(v.id)) return v;
+    const covers = Math.abs((aspect * v.height) / v.width - 1) <= SAME_SHAPE;
+    const area = { x: 0, y: 0, w: 1, h: 1 };
+    return { ...v, frameOverride: covers ? { aspectMode: 'fill', padding: 0, radius: 0, area } : { ...v.frameOverride, aspectMode: 'source', area } };
+  });
+}
+
+/** The upright variant closest in shape to an upright video. */
+function closestVariant(variants: Variant[], aspect: number): Variant | undefined {
+  const off = (v: Variant) => Math.abs(Math.log((aspect * v.height) / v.width));
+  return variants.filter((v) => v.width < v.height).sort((a, b) => off(a) - off(b))[0];
+}
+
+/**
+ * Adds a recording and appends it to the end of the timeline as one segment. When a project starts
+ * with an upright video, its upright formats are framed for it and the closest one is shown.
+ */
 export function addRecording(project: Project, recording: Recording): Project {
+  const aspect = sourceAspect(recording, 'screen', 1);
+  const upright = project.sequence.segments.length === 0 && !recording.sources.camera && aspect < 1;
   const segment: Segment = {
     id: newId('seg'),
     recordingId: recording.id,
@@ -180,6 +210,12 @@ export function addRecording(project: Project, recording: Recording): Project {
       fps: project.sequence.segments.length === 0 ? fps : project.sequence.fps,
       segments: [...project.sequence.segments, segment],
     },
+    ...(upright
+      ? {
+          variants: framedUpright(project.variants, aspect),
+          activeVariantId: closestVariant(project.variants, aspect)?.id ?? project.activeVariantId,
+        }
+      : {}),
   };
 }
 
