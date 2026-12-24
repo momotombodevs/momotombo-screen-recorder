@@ -5,7 +5,7 @@
 	<key>CFBundleIdentifier</key>
 	<string>dev.momotombo.recorder.input</string>
 	<key>CFBundleName</key>
-	<string>Asistente de clics de Momotombo</string>
+	<string>Asistente de clics de Momotombo Record</string>
 	<key>CFBundleShortVersionString</key>
 	<string>0.1.0</string>
 	<key>CFBundleVersion</key>

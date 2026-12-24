@@ -1,4 +1,4 @@
-// Real capture harness. Runs inside the development bundle "Momotombo (development)" so macOS
+// Real capture harness. Runs inside the development bundle "Momotombo Record (development)" so macOS
 // attributes permissions to Momotombo (not to a terminal). Shows the synthetic test pattern,
 // drives the real Swift helper through the app's own HelperClient and writes report.json.
 // Recordings go to config.out (a private temp folder), never into the repository.

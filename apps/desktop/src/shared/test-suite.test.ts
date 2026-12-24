@@ -4,7 +4,7 @@ import { suiteFromArgv } from './test-suite';
 describe('suiteFromArgv', () => {
   it('returns null in normal use', () => {
     expect(suiteFromArgv([])).toBeNull();
-    expect(suiteFromArgv(['/Applications/Momotombo.app/Contents/MacOS/Momotombo', '--some-chromium-switch'])).toBeNull();
+    expect(suiteFromArgv(['/Applications/Momotombo Record.app/Contents/MacOS/Momotombo Record', '--some-chromium-switch'])).toBeNull();
   });
 
   it('maps each flag to its suite', () => {

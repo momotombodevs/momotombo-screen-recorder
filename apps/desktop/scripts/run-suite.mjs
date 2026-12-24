@@ -7,7 +7,7 @@
 //
 // Common options:
 //   --app <path>      run a packaged app instead of the development Electron (no build): the .app
-//                     bundle (macOS), the folder with Momotombo.exe (Windows) or the executable itself
+//                     bundle (macOS), the folder with Momotombo Record.exe (Windows) or the executable itself
 //   --out <folder>    keep the report, the app's log and the screenshots there (CI artifacts)
 //   --timeout <min>   stop the app after this many minutes (default 15)
 //
@@ -80,7 +80,7 @@ function packagedExecutable(p) {
     return name ? join(macos, name) : null;
   }
   if (statSync(full).isDirectory()) {
-    const exe = readdirSync(full).find((f) => /^momotombo\.exe$/i.test(f)) ?? readdirSync(full).find((f) => f.toLowerCase().endsWith('.exe'));
+    const exe = readdirSync(full).find((f) => /^momotombo record\.exe$/i.test(f)) ?? readdirSync(full).find((f) => f.toLowerCase().endsWith('.exe'));
     return exe ? join(full, exe) : null;
   }
   return full;

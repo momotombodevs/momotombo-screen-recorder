@@ -2,10 +2,10 @@
 #
 #   powershell -ExecutionPolicy Bypass -File run-windows-tests.ps1 -App "C:\...\Momotombo" [-Out "C:\...\results"]
 #
-# -App is the unzipped Windows package (the folder with Momotombo.exe). For each configuration the
+# -App is the unzipped Windows package (the folder with Momotombo Record.exe). For each configuration the
 # app runs its smoke test (WebGL2 compositor, preview, editing, export, licenses) and the codec
 # probe (recording formats), and writes JSON results to -Out:
-#   1. bundled      d3dcompiler_47.dll next to Momotombo.exe, as the package ships it today
+#   1. bundled      d3dcompiler_47.dll next to Momotombo Record.exe, as the package ships it today
 #   2. no-dll-d3d11 that DLL moved aside; ANGLE's Direct3D 11 backend (needs a d3dcompiler_47.dll
 #                   from somewhere else, for example the copy Windows itself has)
 #   3. no-dll-vulkan that DLL moved aside; ANGLE's Vulkan backend (no HLSL compiler needed)
@@ -18,8 +18,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $App = (Resolve-Path $App).Path  # Start-Process needs an absolute path
-$exe = Join-Path $App 'Momotombo.exe'
-if (-not (Test-Path $exe)) { throw "Momotombo.exe not found: $exe" }
+$exe = Join-Path $App 'Momotombo Record.exe'
+if (-not (Test-Path $exe)) { throw "Momotombo Record.exe not found: $exe" }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
 $dll = Join-Path $App 'd3dcompiler_47.dll'

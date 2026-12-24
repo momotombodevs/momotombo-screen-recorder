@@ -2,7 +2,7 @@
 # full path, process type (browser, gpu-process, renderer, ...) and file version, once per second,
 # from the moment the app starts until it has been gone for a few seconds.
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File dll-watch.ps1 -Exe <...\Momotombo.exe> -Out <file.json> [-TimeoutSec 1200]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File dll-watch.ps1 -Exe <...\Momotombo Record.exe> -Out <file.json> [-TimeoutSec 1200]
 #
 # Started in the background before the app; writes <file.json> when the app has ended. Also
 # records the file version of the copy next to the app (if any) and of Windows' own copy in

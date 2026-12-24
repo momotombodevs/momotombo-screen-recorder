@@ -11,6 +11,7 @@ import type {
   RecoveryNotice,
   SourceInfo,
 } from "@momotombo/protocol";
+import { APP_NAME } from "../../shared/brand";
 import { localeOf, msg } from "../../shared/i18n";
 import {
   diskBudget,
@@ -165,7 +166,8 @@ export class CaptureManager extends EventEmitter {
           };
         })
         .filter(
-          (s) => s.kind === "display" || !/^(Momotombo|Electron)$/.test(s.name),
+          (s) =>
+            s.kind === "display" || ![APP_NAME, "Electron"].includes(s.name),
         )
         // The main display first: the recording screen preselects the first entry, and the
         // pointer is usually on the main display (recording another screen leaves no zooms).
@@ -178,7 +180,10 @@ export class CaptureManager extends EventEmitter {
     if (config.backend === "native") {
       if (!this.native.info.available)
         throw new Error(
-          tm(this.native.info.reason ?? msg("La grabación nativa no está disponible")),
+          tm(
+            this.native.info.reason ??
+              msg("La grabación nativa no está disponible"),
+          ),
         );
       return this.native;
     }
@@ -195,7 +200,10 @@ export class CaptureManager extends EventEmitter {
     }
   }
 
-  private bytesPerSecond(config: CaptureConfig, backend: CaptureBackend): number {
+  private bytesPerSecond(
+    config: CaptureConfig,
+    backend: CaptureBackend,
+  ): number {
     const t = config.target;
     const display =
       screen.getAllDisplays().find((d) => String(d.id) === t.displayId) ??
@@ -223,8 +231,12 @@ export class CaptureManager extends EventEmitter {
       backend = this.web;
     }
     const free = await this.freeBytes(this.deps.store.root);
-    if (free === null) return { level: "unknown", freeBytes: null, minutesLeft: null };
-    return { ...diskBudget(free, this.bytesPerSecond(config, backend)), freeBytes: free };
+    if (free === null)
+      return { level: "unknown", freeBytes: null, minutesLeft: null };
+    return {
+      ...diskBudget(free, this.bytesPerSecond(config, backend)),
+      freeBytes: free,
+    };
   }
 
   async start(config: CaptureConfig): Promise<void> {
@@ -245,7 +257,9 @@ export class CaptureManager extends EventEmitter {
       if (!live()) return;
       if (disk.level === "insufficient")
         throw new Error(
-          tm("No hay suficiente espacio en disco para grabar. Libera espacio e inténtalo de nuevo."),
+          tm(
+            "No hay suficiente espacio en disco para grabar. Libera espacio e inténtalo de nuevo.",
+          ),
         );
       const store = this.deps.store;
       const projectId =
@@ -388,7 +402,9 @@ export class CaptureManager extends EventEmitter {
       this.state.phase === "recording"
     ) {
       this.set({
-        message: tm("Queda poco espacio en disco; deteniendo la grabación de forma segura."),
+        message: tm(
+          "Queda poco espacio en disco; deteniendo la grabación de forma segura.",
+        ),
       });
       void this.stop();
     }
@@ -518,7 +534,9 @@ export class CaptureManager extends EventEmitter {
     this.statusTimer = null;
     this.set({
       phase: "finishing",
-      message: tm("El asistente de grabación se cerró; recuperando la grabación…"),
+      message: tm(
+        "El asistente de grabación se cerró; recuperando la grabación…",
+      ),
     });
     let failure: Error | null = null;
     try {

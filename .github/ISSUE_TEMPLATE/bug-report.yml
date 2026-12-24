@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a bug in Momotombo.
+description: Report a bug in Momotombo Record.
 labels: ["bug"]
 body:
   - type: markdown
@@ -11,8 +11,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Momotombo version
-      placeholder: "0.1.0"
+      label: Momotombo Record version
+      placeholder: "0.2.0"
     validations:
       required: true
   - type: input

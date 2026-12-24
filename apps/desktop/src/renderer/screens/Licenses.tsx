@@ -24,15 +24,15 @@ export function LicensesSection() {
   return (
     <section className="licenses">
       <h2>{t("Licencias y software de terceros")}</h2>
-      <p className="muted">{t("Momotombo se distribuye con los componentes de terceros de abajo. Cada componente está sujeto a su propia licencia.")}</p>
+      <p className="muted">{t("Momotombo Record se distribuye con los componentes de terceros de abajo. Cada componente está sujeto a su propia licencia.")}</p>
       {error && <p className="note is-error"><Icon name="warning" size={14} />{t("No se pudo leer la información de licencias: {msg}", { msg: error })}</p>}
       {info && (
         <>
           <div className={info.ownLicense ? 'license-own is-set' : 'license-own'}>
-            <div><strong>{t("Licencia propia de Momotombo")}</strong><Badge tone={info.ownLicense ? 'success' : 'warning'}>{info.ownLicense ?? t("Aún sin elegir")}</Badge></div>
+            <div><strong>{t("Licencia propia de Momotombo Record")}</strong><Badge tone={info.ownLicense ? 'success' : 'warning'}>{info.ownLicense ?? t("Aún sin elegir")}</Badge></div>
             {info.ownNotice?.map((l) => <p key={l} className="muted small">{l}</p>)}
             <p className="muted small">{info.ownLicense
-              ? t("Gratis para personas y empresas. La licencia no reclama ningún derecho sobre los videos que haces con Momotombo ni limita su uso comercial. El único fin que no permite es ofrecer un producto que compita con Momotombo; un producto ofrecido como sustituto de Momotombo compite aunque sea gratis. Lo que vale es el texto de la licencia.")
+              ? t("Gratis para personas y empresas. La licencia no reclama ningún derecho sobre los videos que haces con Momotombo Record ni limita su uso comercial. El único fin que no permite es ofrecer un producto que compita con este software o con el software original en el que se basa (consulta NOTICE); un producto ofrecido como sustituto compite aunque sea gratis. Lo que vale es el texto de la licencia.")
               : t("Todavía no se ha decidido la licencia propia de la app. Esta sección solo enumera componentes de terceros.")}</p>
           </div>
 

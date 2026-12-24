@@ -1,6 +1,25 @@
 # Changelog
 
-This file lists notable changes in each Momotombo release.
+This file lists notable changes in each Momotombo Record release (called Momotombo until 0.1.0).
+
+## 0.2.0 — unreleased
+
+macOS on Apple silicon only.
+
+### Changes
+- The app is now called **Momotombo Record**. Settings from Momotombo are copied on the first start; projects stay in `Proyectos Momotombo`.
+- macOS packages can be signed with a Developer ID and notarized. macOS asks for the recording permissions once more after this update.
+- `momotombo-edit`, the command-line editor: list, describe, edit, analyze, open and export projects. It ships inside the app, so it no longer needs a source checkout.
+- Text overlays, voice enhancement and a recording quality analysis.
+
+### Security
+- Each window can only call the app functions it needs, and recordings are served to the app with a token that changes on every start.
+
+### Fixes
+- `momotombo-edit analyze` no longer reports that the microphone track could not be analyzed for takes of some lengths.
+
+### Removed
+- Moving projects and settings from names older than Momotombo.
 
 ## 0.1.0 — 2026-11-13
 

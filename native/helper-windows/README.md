@@ -1,6 +1,6 @@
 # Momotombo Windows helper
 
-A small program Momotombo uses on Windows. It has three jobs:
+A small program Momotombo Record uses on Windows. It has three jobs:
 
 - **`--input`:** Reports mouse buttons and the wheel during a screen recording (for automatic zoom). It uses Windows' low-level mouse hook (`WH_MOUSE_LL`); it does not swallow events, they pass to other apps unchanged. It does not read the keyboard, write to disk or connect to the network.
   - **`--input --window <HWND>`:** In window recording it also reads the visible frame of the recorded window (`DwmGetWindowAttribute`, `DWMWA_EXTENDED_FRAME_BOUNDS`; `GetWindowRect` as a fallback) about 30 times a second and reports it when it changes. The app writes the pointer and clicks relative to the window. Nothing else is read from the window.

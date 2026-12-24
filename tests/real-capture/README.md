@@ -10,7 +10,7 @@ node tests/real-capture/run-real-capture.mjs --only window-30fps --results resul
 
 ## How it works
 
-1. `harness/` is started inside the Momotombo development bundle (`open -n -W`). This way macOS attributes permissions to Momotombo, not to the app that started it (for example the terminal).
+1. `harness/` is started inside the Momotombo Record development bundle (`open -n -W`). This way macOS attributes permissions to Momotombo Record, not to the app that started it (for example the terminal).
 2. The harness opens a synthetic **test pattern** window (`pattern/index.html`): a constantly moving square, a sync square that flashes white every 2 seconds together with a 1 kHz beep, and numbered click targets. The pattern contains no personal data.
 3. The helper is driven by the app's own `HelperClient` class (`apps/desktop/src/main/capture/helper-client.ts`).
 4. `media-probe.swift` (AVFoundation) measures the files: frame count and intervals, the moments the flashes appear, the moments the tone starts. The tool was verified with known files produced by `make-fixture.swift`: the flashes and tones at 1.000 s and 3.000 s were found at exactly those moments.
@@ -28,7 +28,7 @@ Several regions in one video are separated by `;` (`screen.webm:x,y,w,h;x,y,w,h`
 | Name | What it measures |
 |---|---|
 | `region-60fps-all-sources` | Screen region at 60 fps, camera, microphone, system audio, pause, markers, clicks (6 targets) |
-| `system-audio-without-momotombo` | That with default settings Momotombo's own sound does not get into the system audio |
+| `system-audio-without-momotombo` | That with default settings Momotombo Record's own sound does not get into the system audio |
 | `window-30fps` | Single window recording |
 | `long-recording` | 3 minutes: time drift, CPU and memory |
 | `sync-opus` | Window recording (60 fps) + system audio + microphone, no camera, 90 s (`--sync-seconds`): picture-sound sync with Opus audio files. For the microphone measurement the beep must be heard from the speaker |

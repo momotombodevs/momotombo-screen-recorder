@@ -201,7 +201,7 @@ jobs:
         id: pkg_terms
         if: env.PACKAGED == 'true' && steps.package.outcome == 'success'
         continue-on-error: true
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/windows-terms/terms-flow.ps1 -Exe apps/desktop/out/mp4/win32-x64/Momotombo.exe -Out "$env:OUT\packaged-terms"
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/windows-terms/terms-flow.ps1 -Exe 'apps/desktop/out/mp4/win32-x64/Momotombo Record.exe' -Out "$env:OUT\packaged-terms"
 
       # The terms dialog in Spanish: the app's own language setting (settings.json "language": "es", as a
       # user picks it under Settings), on a copy of the package with the DLL set aside again. Windows'
@@ -216,7 +216,7 @@ jobs:
           Copy-Item -Recurse -Path apps/desktop/out/mp4/win32-x64 -Destination $copy
           $active = Join-Path $copy 'd3dcompiler_47.dll'
           if (Test-Path $active) { Move-Item $active "$active.terms-pending" -Force }
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/windows-terms/terms-flow.ps1 -Exe (Join-Path $copy 'Momotombo.exe') -Out "$env:OUT\packaged-terms-es" -Language es -Only 'decline,accept' -ExpectTitle 'Términos de un componente de Microsoft' -ExpectButtons 'Acepto|Leer los términos|No acepto'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/windows-terms/terms-flow.ps1 -Exe (Join-Path $copy 'Momotombo Record.exe') -Out "$env:OUT\packaged-terms-es" -Language es -Only 'decline,accept' -ExpectTitle 'Términos de un componente de Microsoft' -ExpectButtons 'Acepto|Leer los términos|No acepto'
 
       - name: Smoke (packaged)
         id: pkg_smoke
@@ -225,7 +225,7 @@ jobs:
         # dll-watch.ps1 records which d3dcompiler_47.dll the app's processes load meanwhile (path, type, version).
         run: |
           New-Item -ItemType Directory -Force -Path "$env:OUT\packaged" | Out-Null
-          $exe = (Resolve-Path apps/desktop/out/mp4/win32-x64/Momotombo.exe).Path
+          $exe = (Resolve-Path 'apps/desktop/out/mp4/win32-x64/Momotombo Record.exe').Path
           $watch = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tests/windows-terms/dll-watch.ps1', '-Exe', $exe, '-Out', "$env:OUT\packaged\dll-watch-smoke.json")
           node apps/desktop/scripts/run-suite.mjs smoke --app apps/desktop/out/mp4/win32-x64 --out "$env:OUT\packaged" --timeout 25
           $code = $LASTEXITCODE
@@ -279,7 +279,7 @@ jobs:
             [ordered]@{ removedCopy = [ordered]@{ name = (Split-Path $dll -Leaf); fileVersion = $v.FileVersion; productVersion = $v.ProductVersion; sha256 = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLower() } } | ConvertTo-Json | Set-Content -Encoding UTF8 "$env:OUT\packaged-nodll\removed-dll.json"
           }
           Remove-Item (Join-Path $copy 'd3dcompiler_47.dll'), (Join-Path $copy 'd3dcompiler_47.dll.terms-pending') -ErrorAction SilentlyContinue
-          $exe = Join-Path $copy 'Momotombo.exe'
+          $exe = Join-Path $copy 'Momotombo Record.exe'
           $watch = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tests/windows-terms/dll-watch.ps1', '-Exe', $exe, '-Out', "$env:OUT\packaged-nodll\dll-watch-smoke.json")
           node apps/desktop/scripts/run-suite.mjs smoke --app $copy --out "$env:OUT\packaged-nodll" --timeout 25
           $code = $LASTEXITCODE

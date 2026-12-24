@@ -110,7 +110,7 @@ describe.skipIf(!zip || !existsSync(zip))("Electron for Windows executable's ico
   let exe: Buffer;
   beforeAll(() => { exe = execFileSync('unzip', ['-p', zip!, 'electron.exe'], { maxBuffer: 512 * 1024 * 1024 }); }, 120_000);
 
-  it("fits Momotombo's icon in place of Electron's", async () => {
+  it("fits Momotombo Record's icon in place of Electron's", async () => {
     const { appIcon } = await import('../main/png');
     const buf = Buffer.from(exe);
     const sizes = setIcons(buf, appIcon);

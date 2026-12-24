@@ -23,7 +23,7 @@ export function appIconPng() {
 export function writeIcns(target) {
   const png = appIconPng();
   const work = mkdtempSync(join(tmpdir(), 'momotombo-icon-'));
-  const iconset = join(work, 'Momotombo.iconset');
+  const iconset = join(work, 'Momotombo Record.iconset');
   mkdirSync(iconset);
   for (const [name, size] of ICONSET) writeFileSync(join(iconset, name), png(size));
   try {

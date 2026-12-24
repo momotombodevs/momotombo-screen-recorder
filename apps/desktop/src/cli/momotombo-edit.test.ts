@@ -254,9 +254,9 @@ describe('export', () => {
 
   it('exits 6 when the app refuses and 7 when the export fails', async () => {
     await saveProject('a', 'Demo', '2026-11-01T00:00:00.000Z');
-    const refused = await exportCli(['latest'], async (r, file) => writeFile(file, status(r.requestId, { state: 'refused', reason: 'recording', error: 'Momotombo is recording.' })));
+    const refused = await exportCli(['latest'], async (r, file) => writeFile(file, status(r.requestId, { state: 'refused', reason: 'recording', error: 'Momotombo Record is recording.' })));
     expect(refused.code).toBe(EXIT.refused);
-    expect(refused.err).toMatch(/refused the export \(recording\): Momotombo is recording/);
+    expect(refused.err).toMatch(/refused the export \(recording\): Momotombo Record is recording/);
     const failed = await exportCli(['latest'], async (r, file) => writeFile(file, status(r.requestId, { state: 'failed', error: 'disk full' })));
     expect(failed.code).toBe(EXIT.failed);
     expect(failed.err).toMatch(/disk full/);

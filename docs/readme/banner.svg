@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="t d">
-  <title id="t">Momotombo</title>
+  <title id="t">Momotombo Record</title>
   <desc id="d">Record once — zoom, frame and hide afterwards.</desc>
   <defs>
     <radialGradient id="glowOrange" gradientUnits="userSpaceOnUse" cx="90" cy="-60" r="620">
@@ -51,7 +51,7 @@
   </g>
 
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif">
-    <text x="306" y="168" font-size="80" font-weight="700" fill="#EBEBEB" letter-spacing="-1.5">Momotombo</text>
+    <text x="306" y="168" font-size="80" font-weight="700" fill="#EBEBEB" letter-spacing="-1.5">Momotombo <tspan fill="#E84E0F">Record</tspan></text>
     <text x="309" y="216" font-size="29" font-weight="600" fill="url(#accentText)">Record once — zoom, frame and hide afterwards.</text>
 
     <g font-size="15" font-weight="500" fill="#B8B8B8" text-anchor="middle">

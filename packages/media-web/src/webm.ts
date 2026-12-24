@@ -124,8 +124,8 @@ export class WebmWriter {
     this.infoPos = w.pos - this.segmentDataStart;
     el(w, ID.Info, (i) => {
       uint(i, ID.TimecodeScale, 1_000_000);
-      str(i, ID.MuxingApp, 'Momotombo');
-      str(i, ID.WritingApp, 'Momotombo');
+      str(i, ID.MuxingApp, 'Momotombo Record');
+      str(i, ID.WritingApp, 'Momotombo Record');
       writeId(i, ID.Duration);
       writeSize(i, 8);
       this.durationRel = i.pos;

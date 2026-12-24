@@ -10,12 +10,12 @@ const root = '/Users/me/Movies/Momotombo';
 
 describe('exportRequestPathFromArgv', () => {
   it('finds the request file wherever Chromium left the argument', () => {
-    expect(exportRequestPathFromArgv(['Momotombo', '--allow-file-access', `${EXPORT_REQUEST_FLAG}/tmp/r.json`, '/app'])).toBe('/tmp/r.json');
+    expect(exportRequestPathFromArgv(['Momotombo Record', '--allow-file-access', `${EXPORT_REQUEST_FLAG}/tmp/r.json`, '/app'])).toBe('/tmp/r.json');
   });
 
   it('is null in normal use and for an empty value', () => {
-    expect(exportRequestPathFromArgv(['Momotombo', '/app'])).toBeNull();
-    expect(exportRequestPathFromArgv(['Momotombo', EXPORT_REQUEST_FLAG])).toBeNull();
+    expect(exportRequestPathFromArgv(['Momotombo Record', '/app'])).toBeNull();
+    expect(exportRequestPathFromArgv(['Momotombo Record', EXPORT_REQUEST_FLAG])).toBeNull();
   });
 });
 

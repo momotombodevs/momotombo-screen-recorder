@@ -1,7 +1,7 @@
 {
   "name": "momotombo-workspace",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "Momotombo Devs",
   "license": "PolyForm-Shield-1.0.0",
   "type": "module",

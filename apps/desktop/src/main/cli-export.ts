@@ -268,7 +268,7 @@ export class CliExports {
 
   windowLost(): Promise<void> {
     const active = this.active;
-    return active?.taken ? this.finish(active, { state: 'failed', error: 'The Momotombo window closed during the export.' }) : this.writes;
+    return active?.taken ? this.finish(active, { state: 'failed', error: 'The Momotombo Record window closed during the export.' }) : this.writes;
   }
 
   failNow(error: string): void {

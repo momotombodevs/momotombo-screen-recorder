@@ -1,4 +1,4 @@
-# Momotombo audio helper (macOS)
+# Momotombo Record audio helper (macOS)
 
 A small program that decodes the sound of a video added from the computer (for example the AAC in phone and camera videos) with macOS's own decoder (AVFoundation) and rewrites it as Opus. It is needed because the app's media library (Electron's FFmpeg build without codecs) cannot decode AAC.
 
