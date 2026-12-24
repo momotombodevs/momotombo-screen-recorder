@@ -60,7 +60,7 @@ Surfaces are flat: a step in grey and a hairline separate them. `--shadow-pop` i
 ### Colour
 
 - **Accent `#E84E0F`:** the one main action of a screen, the playhead, and a control that is on (switch, slider, picked source). Selected tabs and tools use a lighter grey and white text.
-- **Text on the accent is `--accent-ink`** (5.2:1). White on the accent is 3.8:1 and fails.
+- **Text on the accent is `--accent-ink`** (5.4:1). White on the accent is 3.8:1 and fails.
 - **Accent text and links use `--accent-text` `#FF6A2B`,** which passes 4.5:1 on every surface. `#E84E0F` as text does not.
 - **Red is only for recording.** Errors and destructive actions use an icon, words and `--warning`.
 - Lane colours identify a type of item, always next to its name.
