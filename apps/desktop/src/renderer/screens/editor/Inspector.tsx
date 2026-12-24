@@ -20,6 +20,8 @@ import {
   setStyle,
   setSyncOffset,
   setZoomSensitivity,
+  setSegmentSpeed,
+  speedOf,
   timelineToSource,
   updateCameraLayout,
   updateMagnifier,
@@ -54,6 +56,7 @@ import { Badge, Button, ColorInput, Field, Section, Segmented, Select, Slider, S
 import { Icon } from '../../ui/icons';
 import { place } from './placement';
 import { CaptionPanel } from './CaptionPanel';
+import { speedText } from './timeline-scale';
 import { TextPanel } from './TextPanel';
 import { PLACE_GRID, placeName } from './camera-names';
 import { SelectedHeader } from './SelectedHeader';
@@ -65,6 +68,8 @@ import { VOICE_PRESET, normalizeGainDb } from '../../audio/voice-chain';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const secs = (v: number) => t('{n} s', { n: v.toFixed(2) });
+
+const SPEEDS = [0.5, 1, 1.5, 2, 4, 8];
 
 type TransitionChoice = 'smooth' | 'fast' | 'custom' | 'instant';
 
@@ -504,6 +509,13 @@ function SelectedPanel({ store, player }: { store: EditorStore; player: Player }
   return (
     <div className="selected-panel">
       <SelectedHeader lane="screen" title={t('Sección')} timesOf={t('Dentro de la grabación')} start={seg.sourceStart} end={seg.sourceEnd} />
+      <Segmented
+        label={t('Velocidad')}
+        size="sm"
+        value={String(speedOf(seg))}
+        options={[...new Set([...SPEEDS, speedOf(seg)])].sort((a, b) => a - b).map((v) => ({ value: String(v), label: speedText(v) }))}
+        onChange={(v) => store.apply((p) => setSegmentSpeed(p, seg.id, Number(v)))}
+      />
       <Button
         icon="trash"
         variant="ghost"
@@ -817,7 +829,7 @@ function CameraTab({ store }: { store: EditorStore }) {
     place(store, 'cameraLayouts', {
       recordingId: pos.recordingId,
       start: pos.sourceTime,
-      end: Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + DEFAULT_CAMERA_MOVE),
+      end: Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + DEFAULT_CAMERA_MOVE * speedOf(pos.placement.segment)),
       origin: 'manual',
       layout,
       enter: presetTransition('smooth'),

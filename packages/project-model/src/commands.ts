@@ -1,6 +1,6 @@
 import { frameDuration, type Ticks } from '@momotombo/timing';
 import { TEXT_PRESETS, newId, type TextPresetId } from './factory';
-import { layoutSegments, timelineToSource } from './mapping';
+import { SPEED_LIMITS, layoutSegments, speedOf, timelineToSource, type SegmentPlacement } from './mapping';
 import { regroupCaptions, rewriteLine } from './captions';
 import type {
   AudioMix,
@@ -51,7 +51,7 @@ export function splitAt(project: Project, t: Ticks): Project {
   const pos = timelineToSource(project, t);
   if (!pos) return project;
   const { segment } = pos.placement;
-  const minLen = frameDuration(project.sequence.fps);
+  const minLen = frameDuration(project.sequence.fps) * speedOf(segment);
   if (pos.sourceTime - segment.sourceStart < minLen || segment.sourceEnd - pos.sourceTime < minLen) return project;
   const left = { ...segment, sourceEnd: pos.sourceTime };
   const right = { ...segment, id: newId('seg'), sourceStart: pos.sourceTime };
@@ -68,13 +68,24 @@ export function removeSegment(project: Project, segmentId: ID): Project {
 
 /** Moves one edge of a segment to a new source time, keeping at least one frame. */
 export function trimSegment(project: Project, segmentId: ID, edge: 'start' | 'end', sourceTime: Ticks): Project {
-  const minLen = frameDuration(project.sequence.fps);
   const segments = project.sequence.segments.map((s) => {
     if (s.id !== segmentId) return s;
+    const minLen = Math.ceil(frameDuration(project.sequence.fps) * speedOf(s));
     const rec = project.recordings[s.recordingId];
     const max = rec ? rec.duration : s.sourceEnd;
     if (edge === 'start') return { ...s, sourceStart: Math.max(0, Math.min(sourceTime, s.sourceEnd - minLen)) };
     return { ...s, sourceEnd: Math.min(max, Math.max(sourceTime, s.sourceStart + minLen)) };
+  });
+  return { ...project, sequence: { ...project.sequence, segments } };
+}
+
+/** Plays a segment faster or slower than it was recorded; what is on it follows. */
+export function setSegmentSpeed(project: Project, segmentId: ID, speed: number): Project {
+  const to = Math.max(SPEED_LIMITS.min, Math.min(SPEED_LIMITS.max, speed));
+  const segments = project.sequence.segments.map((s) => {
+    if (s.id !== segmentId) return s;
+    const { speed: _speed, ...plain } = s;
+    return to === 1 ? plain : { ...plain, speed: to };
   });
   return { ...project, sequence: { ...project.sequence, segments } };
 }
@@ -91,8 +102,14 @@ export function moveSegment(project: Project, segmentId: ID, toIndex: number): P
 /** Removes the timeline range [start, end), splitting segments as needed (ripple delete). */
 export function removeTimelineRange(project: Project, start: Ticks, end: Ticks): Project {
   let p = splitAt(splitAt(project, start), end);
-  const placements = layoutSegments(p);
-  const keep = placements.filter((pl) => pl.timelineEnd <= start || pl.timelineStart >= end).map((pl) => pl.segment);
+  // By the middle of each piece: with a speed the cuts may land a tick away from the range.
+  const removed = (pl: SegmentPlacement) => {
+    const middle = (pl.timelineStart + pl.timelineEnd) / 2;
+    return middle >= start && middle < end;
+  };
+  const keep = layoutSegments(p)
+    .filter((pl) => !removed(pl))
+    .map((pl) => pl.segment);
   p = { ...p, sequence: { ...p.sequence, segments: keep } };
   return p;
 }

@@ -114,15 +114,15 @@ function draw(canvas: HTMLCanvasElement, scroller: HTMLElement, labelWidth: numb
       continue;
     }
     const { peaks } = state;
-    const fileAt = (column: number) => slice.fileStart + (left + column / dpr) / pxPerSecond - startSec;
+    const fileAt = (column: number) => slice.fileStart + ((left + column / dpr) / pxPerSecond - startSec) * slice.speed;
 
     if (kind === 'mic' && gain > 0) {
       const firstFile = fileAt(c0);
       const lastFile = fileAt(c1);
       for (const [a, b] of silenceOf(memo, peaks, SILENCE_LEVEL / gain)) {
         if (b <= firstFile || a >= lastFile) continue;
-        const x0 = Math.max(c0, Math.round(c0 + (a - firstFile) * pxPerSecond * dpr));
-        const x1 = Math.min(c1, Math.round(c0 + (b - firstFile) * pxPerSecond * dpr));
+        const x0 = Math.max(c0, Math.round(c0 + ((a - firstFile) / slice.speed) * pxPerSecond * dpr));
+        const x1 = Math.min(c1, Math.round(c0 + ((b - firstFile) / slice.speed) * pxPerSecond * dpr));
         ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
         ctx.fillRect(x0, 0, x1 - x0, h);
         if (hatch) {
@@ -134,7 +134,7 @@ function draw(canvas: HTMLCanvasElement, scroller: HTMLElement, labelWidth: numb
 
     for (let c = c0; c < c1; c++) {
       const from = fileAt(c);
-      const lv = columnLevel(peaks, from, from + colSeconds);
+      const lv = columnLevel(peaks, from, from + colSeconds * slice.speed);
       if (!lv) continue;
       const peak = lv.peak * gain;
       const clipped = peak >= 1;

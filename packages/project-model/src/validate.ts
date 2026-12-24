@@ -1,3 +1,4 @@
+import { SPEED_LIMITS } from './mapping';
 import type { Transition } from './easing';
 import { AUDIO_LIMITS, CAPTION_LIMITS, MAGNIFIER_LIMITS, MUSIC_LIMITS, TEXT_LIMITS } from './factory';
 import { sortedByStart, sortedByTime } from './sorting';
@@ -335,6 +336,7 @@ export function validateSequence(v: unknown, recordings: Project['recordings']):
     const start = tick(o.sourceStart, `${path}.sourceStart`, 0);
     const end = tick(o.sourceEnd, `${path}.sourceEnd`, 0);
     if (end <= start) fail(path, { kind: 'order', later: 'sourceEnd', earlier: 'sourceStart' });
+    if (o.speed !== undefined) num(o.speed, `${path}.speed`, SPEED_LIMITS);
   });
 }
 

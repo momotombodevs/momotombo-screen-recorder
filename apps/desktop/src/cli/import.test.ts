@@ -277,3 +277,18 @@ describe('captions', () => {
     expect(await captions()).toBeNull();
   });
 });
+
+describe('speed', () => {
+  it('plays a section faster and says so', async () => {
+    const { id } = (await cli(['import', video])).json();
+    const before = (await cli(['describe', id])).json();
+    const file = join(home, 'ops.json');
+    await writeFile(file, JSON.stringify([{ op: 'setSpeed', id: before.segments[0].id, speed: 2 }]));
+    expect((await cli(['apply', id, file])).code).toBe(EXIT.ok);
+    const after = (await cli(['describe', id])).json();
+    expect(after.segments[0].speed).toBe(2);
+    expect(after.durationSeconds).toBeCloseTo(before.durationSeconds / 2, 2);
+    await writeFile(file, JSON.stringify([{ op: 'setSpeed', id: before.segments[0].id, speed: 20 }]));
+    expect((await cli(['apply', id, file])).code).toBe(EXIT.invalid);
+  });
+});

@@ -3,6 +3,7 @@ import {
   musicGainAt,
   musicTimeAt,
   sequenceDuration,
+  speedOf,
   type MusicTrack,
   type Project,
   type Recording,
@@ -12,6 +13,7 @@ import {
 import { TICKS_PER_SECOND, secondsToTicks } from '@momotombo/timing';
 import { LoudnessMeter } from '../audio/loudness';
 import { SPEECH_RATE, curveAt, speechCurve } from '../audio/speech';
+import { stretch } from '../audio/stretch';
 import { VoiceChain, channelGain, softLimit } from '../audio/voice-chain';
 import { t } from '../i18n';
 
@@ -54,7 +56,7 @@ export const audible = (project: Project, k: AudioKind) => !project.audio[k].mut
 
 /** Everything that decides which sound of `kind` is where on the timeline. */
 export function timelineKey(project: Project, kind: AudioKind): string {
-  const segments = project.sequence.segments.map((s) => `${s.recordingId}:${s.sourceStart}:${s.sourceEnd}`).join(',');
+  const segments = project.sequence.segments.map((s) => `${s.recordingId}:${s.sourceStart}:${s.sourceEnd}:${speedOf(s)}`).join(',');
   const sources = Object.values(project.recordings)
     .map((r) => `${r.id}:${r.sources[kind]?.file}:${r.sources[kind]?.startOffset}:${r.syncOffsets[kind] ?? 0}`)
     .join(',');
@@ -96,13 +98,20 @@ export async function decodeTimelineAudio(
 const timelineLength = (project: Project) => Math.ceil((sequenceDuration(project) / TICKS_PER_SECOND) * SAMPLE_RATE);
 
 const continues = (a: SegmentPlacement | undefined, b: SegmentPlacement | undefined) =>
-  !!a && !!b && a.segment.recordingId === b.segment.recordingId && a.segment.sourceEnd === b.segment.sourceStart;
+  !!a &&
+  !!b &&
+  a.segment.recordingId === b.segment.recordingId &&
+  a.segment.sourceEnd === b.segment.sourceStart &&
+  speedOf(a.segment) === 1 &&
+  speedOf(b.segment) === 1;
 
 interface Piece {
   outStart: number;
   count: number;
   inStart: number;
+  /** Samples of the source per sample of the output, speed included. */
   ratio: number;
+  speed: number;
   c0: Float32Array;
   c1: Float32Array;
   fade: number;
@@ -133,7 +142,8 @@ function planTrack(project: Project, kind: AudioKind, decoded: DecodedSources, u
       outStart: Math.round((pl.timelineStart / TICKS_PER_SECOND) * SAMPLE_RATE),
       count,
       inStart: Math.round(((pl.segment.sourceStart - offset) / TICKS_PER_SECOND) * buf.sampleRate),
-      ratio: buf.sampleRate / SAMPLE_RATE,
+      ratio: (buf.sampleRate / SAMPLE_RATE) * speedOf(pl.segment),
+      speed: speedOf(pl.segment),
       c0,
       c1: buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0,
       fade,
@@ -142,6 +152,30 @@ function planTrack(project: Project, kind: AudioKind, decoded: DecodedSources, u
     });
   });
   return pieces.length > 0 ? { pieces, stereo } : null;
+}
+
+/**
+ * Sections with another speed as they are heard: at their own pitch. Without this they come out
+ * higher or lower, which is enough for measuring and much cheaper.
+ */
+function atPitch(plan: TrackPlan): TrackPlan {
+  const pieces = plan.pieces.map((p): Piece => {
+    if (p.speed === 1) return p;
+    const ratio = p.ratio / p.speed;
+    const read = (c: Float32Array) => {
+      const x = new Float32Array(Math.round(p.count * p.speed));
+      for (let i = 0; i < x.length; i++) {
+        const pos = p.inStart + i * ratio;
+        const j = Math.floor(pos);
+        if (j < 0 || j >= c.length) continue;
+        x[i] = c[j]! + (c[Math.min(j + 1, c.length - 1)]! - c[j]!) * (pos - j);
+      }
+      return x;
+    };
+    const [c0, c1] = stretch(p.c1 === p.c0 ? [read(p.c0)] : [read(p.c0), read(p.c1)], p.count, p.speed);
+    return { ...p, c0: c0!, c1: c1 ?? c0!, inStart: 0, ratio: 1, speed: 1 };
+  });
+  return { ...plan, pieces };
 }
 
 function renderBlock(plan: TrackPlan, from: number, L: Float32Array, R: Float32Array): void {
@@ -275,7 +309,7 @@ function mixDecoded(project: Project, decoded: DecodedSources, song: DecodedAudi
     any = true;
     const ch = project.audio[k];
     const gain = channelGain(ch, ch.normalize.enabled ? runToEnd(measureSteps(project, k, decoded)) : null);
-    for (const b of processedBlocks(project, k, plan, length)) {
+    for (const b of processedBlocks(project, k, atPitch(plan), length)) {
       for (let i = 0; i < b.L.length; i++) {
         L[b.from + i]! += b.L[i]! * gain;
         R[b.from + i]! += b.R[i]! * gain;

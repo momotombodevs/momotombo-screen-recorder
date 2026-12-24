@@ -1,4 +1,4 @@
-import type { Project, SegmentPlacement } from '@momotombo/project-model';
+import { timelineAt, type Project, type SegmentPlacement } from '@momotombo/project-model';
 import type { Ticks } from '@momotombo/timing';
 
 export function markerTimes(recordings: Project['recordings'], placements: readonly SegmentPlacement[]): Ticks[] {
@@ -6,7 +6,7 @@ export function markerTimes(recordings: Project['recordings'], placements: reado
   for (const r of Object.values(recordings)) {
     for (const m of r.markers) {
       const pl = placements.find((p) => p.segment.recordingId === r.id && m >= p.segment.sourceStart && m < p.segment.sourceEnd);
-      if (pl) times.add(pl.timelineStart + (m - pl.segment.sourceStart));
+      if (pl) times.add(timelineAt(pl, m));
     }
   }
   return [...times].sort((a, b) => a - b);

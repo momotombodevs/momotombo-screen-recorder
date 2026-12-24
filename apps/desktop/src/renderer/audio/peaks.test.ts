@@ -179,7 +179,7 @@ const slicesOf = (p: Project, from = 0, to = sec(1000)) =>
 describe('audioSlices', () => {
   it('maps each segment to its own range of the source file, including the start offset', () => {
     const p = addRecording(createProject('A'), recording('r1', 10, 0.5));
-    expect(slicesOf(p)).toEqual([{ file: 'media/r1/mic.m4a', timelineStart: 0, timelineEnd: 10, fileStart: -0.5 }]);
+    expect(slicesOf(p)).toEqual([{ file: 'media/r1/mic.m4a', timelineStart: 0, timelineEnd: 10, fileStart: -0.5, speed: 1 }]);
   });
 
   it('follows a cut: the material after a removed section moves left but keeps its file time', () => {
@@ -187,8 +187,8 @@ describe('audioSlices', () => {
     p = splitAt(splitAt(p, sec(2)), sec(5));
     p = removeSegment(p, p.sequence.segments[1]!.id);
     expect(slicesOf(p)).toEqual([
-      { file: 'media/r1/mic.m4a', timelineStart: 0, timelineEnd: 2, fileStart: 0 },
-      { file: 'media/r1/mic.m4a', timelineStart: 2, timelineEnd: 7, fileStart: 5 },
+      { file: 'media/r1/mic.m4a', timelineStart: 0, timelineEnd: 2, fileStart: 0, speed: 1 },
+      { file: 'media/r1/mic.m4a', timelineStart: 2, timelineEnd: 7, fileStart: 5, speed: 1 },
     ]);
   });
 
@@ -197,8 +197,8 @@ describe('audioSlices', () => {
     const [a, b] = p.sequence.segments;
     p = { ...p, sequence: { ...p.sequence, segments: [b!, a!] } };
     expect(slicesOf(p)).toEqual([
-      { file: 'media/r2/mic.m4a', timelineStart: 0, timelineEnd: 3, fileStart: 0 },
-      { file: 'media/r1/mic.m4a', timelineStart: 3, timelineEnd: 7, fileStart: 0 },
+      { file: 'media/r2/mic.m4a', timelineStart: 0, timelineEnd: 3, fileStart: 0, speed: 1 },
+      { file: 'media/r1/mic.m4a', timelineStart: 3, timelineEnd: 7, fileStart: 0, speed: 1 },
     ]);
     expect(slicesOf(p, sec(3.5), sec(5)).map((s) => s.file)).toEqual(['media/r1/mic.m4a']);
   });

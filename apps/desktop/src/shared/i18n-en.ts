@@ -483,6 +483,7 @@ export const EN: Record<string, string> = {
   'Música: {name}': 'Music: {name}',
   'Añadir música': 'Add music',
   Volumen: 'Volume',
+  Velocidad: 'Speed',
   Silenciar: 'Mute',
   'Quitar música': 'Remove music',
   'Bajar cuando hay voz': 'Lower under the voice',

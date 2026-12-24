@@ -15,6 +15,7 @@ import {
   setCameraMovePosition,
   sourceToCanvas,
   suggestedSecondPosition,
+  speedOf,
   timelineToSource,
   updateCameraLayout,
   updatePrivacy,
@@ -366,7 +367,7 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
         return;
       }
       const d = s.project.style.zoomDefaults;
-      const end = Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3));
+      const end = Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3) * speedOf(pos.placement.segment));
       if (end - pos.sourceTime < secondsToTicks(0.2)) {
         store.notify(t('Aquí no hay espacio.'));
         return;
@@ -491,7 +492,7 @@ export function Preview({ store, player }: { store: EditorStore; player: Player 
       const pos = timelineToSource(s.project, s.playhead, layoutSegments(s.project));
       if (a && b && pos && Math.abs(drag.current.x - drag.start.x) > 6 && Math.abs(drag.current.y - drag.start.y) > 6) {
         const region = clampRectTo01(normalizeRect({ x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }));
-        const end = Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3));
+        const end = Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3) * speedOf(pos.placement.segment));
         place(store, 'privacy', {
           recordingId: pos.recordingId,
           start: pos.sourceTime,

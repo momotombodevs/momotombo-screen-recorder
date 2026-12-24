@@ -11,6 +11,8 @@ import {
   lineText,
   sequenceDuration,
   sourceToTimeline,
+  speedOf,
+  timelineToSource,
   splitAt,
   trimSegment,
   updateCameraLayout,
@@ -31,7 +33,7 @@ import { DEFAULT_PRIVACY_REGION, placeRange } from './placement';
 import { placeName } from './camera-names';
 import { createCaptions, spokenRecordings } from './captions';
 import { importMusic, importVideo } from './import-media';
-import { activityBins, niceStep, tickLabel } from './timeline-scale';
+import { ACTIVITY_BIN_SECONDS, activityBins, niceStep, speedText, tickLabel } from './timeline-scale';
 import { t } from '../../i18n';
 import { waveGain } from '../../audio/peaks';
 import { WaveformPeaks, projectPeaksIo } from '../../audio/waveform-peaks';
@@ -67,6 +69,8 @@ interface Drag {
   start0: Ticks;
   end0: Ticks;
   window: { lo: Ticks; hi: Ticks };
+  /** Of the section under the press. */
+  speed: number;
   active: boolean;
 }
 
@@ -230,15 +234,20 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
     });
   };
 
-  const timelineAt = (clientX: number): Ticks => {
+  const timelineTimeAt = (clientX: number): Ticks => {
     const el = scrollRef.current!;
     const px = clientX - el.getBoundingClientRect().left + el.scrollLeft - LABEL_W;
     return (px / store.getState().pxPerSecond) * TICKS_PER_SECOND;
   };
 
+  const speedAt = (t: Ticks): number => {
+    const pos = timelineToSource(store.project, t);
+    return pos ? speedOf(pos.placement.segment) : 1;
+  };
+
   /** Cut position under the pointer: snapped to frames, the playhead and segment edges (6 px). */
   const cutTimeAt = (clientX: number): Ticks | null => {
-    const raw = timelineAt(clientX);
+    const raw = timelineTimeAt(clientX);
     if (raw <= 0 || raw >= duration) return null;
     const snapPx = 6;
     const near = (t: Ticks) => Math.abs(x(t) - x(raw)) <= snapPx;
@@ -277,10 +286,11 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   /** Applies the current drag. Items stay inside their free window, so nothing can overlap. */
   const applyDrag = (d: Drag, clientX: number) => {
     if (d.kind === 'playhead') {
-      store.setPlayhead(timelineAt(clientX));
+      store.setPlayhead(timelineTimeAt(clientX));
       return;
     }
-    const dt = ((clientX - d.x0) / store.getState().pxPerSecond) * TICKS_PER_SECOND;
+    // Items and edges live in the recording, which moves faster under a faster section.
+    const dt = ((clientX - d.x0) / store.getState().pxPerSecond) * TICKS_PER_SECOND * d.speed;
     const key = `${d.kind}-${d.id}`;
     if (d.kind === 'split') {
       const len = d.end0 - d.start0;
@@ -303,7 +313,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   };
 
   /** Press on an item, an edge, or the playhead. Tracking runs on the window so it never gets stuck. */
-  const press = (e: RPointerEvent, d: Omit<Drag, 'x0' | 'window' | 'active'>) => {
+  const press = (e: RPointerEvent, d: Omit<Drag, 'x0' | 'window' | 'active' | 'speed'>) => {
     if (e.button !== 0) return;
     // With a tool on, pressing an item of another kind adds the tool's item at that moment.
     const lane = toolLane();
@@ -325,7 +335,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
       const item = (store.project[TRACK[d.kind]] as TrackItem[]).find((i) => i.id === d.id);
       if (item) win = freeWindow(store.project, TRACK[d.kind], item);
     }
-    const drag: Drag = { ...d, x0: e.clientX, window: win, active: d.kind === 'playhead' };
+    const drag: Drag = { ...d, x0: e.clientX, window: win, speed: speedAt(timelineTimeAt(e.clientX)), active: d.kind === 'playhead' };
     dragRef.current = drag;
     if (drag.active) applyDrag(drag, e.clientX);
     const move = (ev: PointerEvent) => {
@@ -391,16 +401,16 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
     e.preventDefault();
     cleanupRef.current?.();
     const x0 = e.clientX;
-    const from = timelineAt(e.clientX);
+    const from = timelineTimeAt(e.clientX);
     let active = false;
-    const rangeTo = (clientX: number) => rangeOn(lane, from, timelineAt(clientX));
+    const rangeTo = (clientX: number) => rangeOn(lane, from, timelineTimeAt(clientX));
     const move = (ev: PointerEvent) => {
       if (!active && Math.abs(ev.clientX - x0) < DRAG_THRESHOLD) return;
       active = true;
       setAddHover(null);
       const r = rangeTo(ev.clientX);
       const at = r ? sourceToTimeline(store.project, r.recordingId, r.start) : null;
-      setDraft(r && at !== null ? { lane, start: at, end: at + (r.end - r.start) } : null);
+      setDraft(r && at !== null ? { lane, start: at, end: at + (r.end - r.start) / speedAt(at) } : null);
     };
     const end = (ev: PointerEvent) => {
       cleanupRef.current?.();
@@ -469,7 +479,7 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
       setAddHover(null);
       return;
     }
-    const at = timelineAt(e.clientX);
+    const at = timelineTimeAt(e.clientX);
     setAddHover(at >= 0 && at < duration ? at : null);
   };
 
@@ -639,7 +649,12 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
               onPointerDown={(e) => press(e, { kind: 'segment', id: pl.segment.id, mode: 'start', start0: pl.segment.sourceStart, end0: pl.segment.sourceEnd })}
             />
           )}
-          {main && <span className="tl-label">{formatTimecode(pl.timelineEnd - pl.timelineStart)}</span>}
+          {main && (
+            <span className="tl-label">
+              {formatTimecode(pl.timelineEnd - pl.timelineStart)}
+              {speedOf(pl.segment) !== 1 && ` · ${speedText(speedOf(pl.segment))}`}
+            </span>
+          )}
           {main && (
             <span
               className="tl-grip end"
@@ -654,7 +669,10 @@ export function Timeline({ store, player }: { store: EditorStore; player: Player
   const activityStrip = useMemo(
     () =>
       activityBins(placements, cursors).map((b, i) => (
-        <span key={i} style={{ left: (b.t / TICKS_PER_SECOND) * pps, width: Math.max(1, pps * 0.5 - 1), height: 2 + b.v * 9, opacity: 0.25 + b.v * 0.75 }} />
+        <span
+          key={i}
+          style={{ left: (b.t / TICKS_PER_SECOND) * pps, width: Math.max(1, pps * ACTIVITY_BIN_SECONDS - 1), height: 2 + b.v * 9, opacity: 0.25 + b.v * 0.75 }}
+        />
       )),
     [placements, cursors, pps],
   );

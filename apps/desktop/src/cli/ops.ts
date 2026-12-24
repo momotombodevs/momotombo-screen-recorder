@@ -54,6 +54,9 @@ import {
   TEXT_PRESET_IDS,
   TEXT_WEIGHTS,
   CAPTION_LIMITS,
+  SPEED_LIMITS,
+  setSegmentSpeed,
+  speedOf,
   MUSIC_LIMITS,
   captionLines,
   captionLook,
@@ -161,6 +164,7 @@ export const Op = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('split'), at: Seconds }),
   z.strictObject({ op: z.literal('removeSegment'), id: Id }),
   z.strictObject({ op: z.literal('moveSegment'), id: Id, toIndex: z.number().int().min(0) }),
+  z.strictObject({ op: z.literal('setSpeed'), id: Id, speed: z.number().min(SPEED_LIMITS.min).max(SPEED_LIMITS.max) }),
   z.strictObject({ op: z.literal('trimSegment'), id: Id, start: Seconds.optional(), end: Seconds.optional() }),
   z.strictObject({
     op: z.literal('addZoom'),
@@ -517,6 +521,9 @@ function applyOp(p: Project, op: Op, ctx: OpContext): Step {
       const from = p.sequence.segments.findIndex((s) => s.id === op.id);
       return { project: from < 0 || from === Math.min(op.toIndex, p.sequence.segments.length - 1) ? p : moveSegment(p, op.id, op.toIndex) };
     }
+    case 'setSpeed':
+      if (!p.sequence.segments.some((s) => s.id === op.id)) throw new OpError(`no segment with id ${op.id}`);
+      return { project: setSegmentSpeed(p, op.id, op.speed) };
     case 'trimSegment':
       return trim(p, op);
     case 'addZoom': {
@@ -664,7 +671,7 @@ function setCaptionsOp(p: Project, { words, language, look, highlight, wordsPerL
       if (!at) throw new OpError(`the word "${w.text}" is past the end of the video`);
       heard.set(at.recordingId, [
         ...(heard.get(at.recordingId) ?? []),
-        { text: w.text, start: at.sourceTime, end: at.sourceTime + secondsToTicks(w.end) - secondsToTicks(w.start) },
+        { text: w.text, start: at.sourceTime, end: at.sourceTime + (secondsToTicks(w.end) - secondsToTicks(w.start)) * speedOf(at.placement.segment) },
       ]);
     }
     const lines = [...heard].flatMap(([id, list]) => captionLines(id, list, wordsPerLine ?? base.wordsPerLine));
@@ -842,6 +849,7 @@ export function describeProject(project: Project) {
       end: seconds(pl.timelineEnd),
       sourceStart: seconds(pl.segment.sourceStart),
       sourceEnd: seconds(pl.segment.sourceEnd),
+      speed: speedOf(pl.segment),
     })),
     zooms: project.zooms.map((z) => ({ id: z.id, shown: shown(z), origin: z.origin, mode: z.mode, scale: z.scale, center: z.center })),
     privacy: project.privacy.map((a) => ({ id: a.id, shown: shown(a), region: a.region, effect: a.effect })),

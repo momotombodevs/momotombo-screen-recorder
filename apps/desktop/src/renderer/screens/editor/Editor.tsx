@@ -18,6 +18,7 @@ import {
   setMusic,
   setActiveVariant,
   splitAt,
+  speedOf,
   timelineToSource,
 } from '@momotombo/project-model';
 import type { OpenedProject } from '@momotombo/protocol';
@@ -265,7 +266,7 @@ export function Editor({
     placeRange(store, key, {
       recordingId: pos.recordingId,
       start: pos.sourceTime,
-      end: Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3)),
+      end: Math.min(pos.placement.segment.sourceEnd, pos.sourceTime + secondsToTicks(3) * speedOf(pos.placement.segment)),
     });
   };
   const hasCamera = Object.values(project.recordings).some((r) => r.sources.camera);

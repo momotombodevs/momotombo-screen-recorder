@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import {
   AUDIO_LIMITS,
   MAX_AUDIO_GAIN,
-  layoutSegments,
+  itemTimelineRanges,
   parseCursorLog,
   sequenceDuration,
   type Project,
@@ -362,20 +362,11 @@ export function deadTimeRanges(rec: Pick<RecordingAnalysis, 'audio' | 'video' | 
   return quiet;
 }
 
-function toTimeline(project: Project, recordingId: string, range: Range): Range[] {
-  return layoutSegments(project).flatMap((p) => {
-    if (p.segment.recordingId !== recordingId) return [];
-    const start = Math.max(secondsToTicks(range.start), p.segment.sourceStart);
-    const end = Math.min(secondsToTicks(range.end), p.segment.sourceEnd);
-    if (end <= start) return [];
-    return [
-      {
-        start: round(ticksToSeconds(p.timelineStart + start - p.segment.sourceStart)),
-        end: round(ticksToSeconds(p.timelineStart + end - p.segment.sourceStart)),
-      },
-    ];
-  });
-}
+const toTimeline = (project: Project, recordingId: string, range: Range): Range[] =>
+  itemTimelineRanges(project, { recordingId, start: secondsToTicks(range.start), end: secondsToTicks(range.end) }).map((r) => ({
+    start: round(ticksToSeconds(r.start)),
+    end: round(ticksToSeconds(r.end)),
+  }));
 
 export function suggestCuts(project: Project, dead: (Range & { recordingId: string })[]): Op[] {
   const timeline = dead

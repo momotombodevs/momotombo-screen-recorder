@@ -82,6 +82,8 @@ export interface Segment {
   recordingId: ID;
   sourceStart: Ticks;
   sourceEnd: Ticks;
+  /** How many times faster than recorded it plays; left out when it plays as recorded. */
+  speed?: number;
 }
 
 export interface Sequence {
