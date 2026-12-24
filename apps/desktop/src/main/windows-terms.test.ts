@@ -7,17 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('electron', () => ({ app: {}, dialog: {}, shell: {} }));
 vi.mock('./settings', () => ({ tm: (s: string) => s }));
 
-const {
-  DLL_NAME,
-  DLL_PENDING,
-  TERMS_ID,
-  TERMS_VERSION,
-  activateDll,
-  dllFiles,
-  recordAcceptance,
-  startupAction,
-  termsAccepted,
-} = await import('./windows-terms');
+const { DLL_NAME, DLL_PENDING, TERMS_ID, TERMS_VERSION, activateDll, dllFiles, recordAcceptance, startupAction, termsAccepted } =
+  await import('./windows-terms');
 
 const dirs: string[] = [];
 const temp = () => {

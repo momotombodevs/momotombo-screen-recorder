@@ -7,8 +7,8 @@
 // instead of silently losing the sound.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { app } from 'electron';
+import { dirname, join } from 'node:path';
+import { helperPath } from './native-helper';
 
 interface ExtractedAudio {
   file: string;
@@ -54,10 +54,8 @@ export function missingHelperResult(videoName: string): ImportAudio {
 }
 
 function helper(): { path: string; out: string; mime: string } | null {
-  const bin = (name: string, dev: string) =>
-    app.isPackaged ? join(process.resourcesPath, 'bin', name) : resolve(app.getAppPath(), '..', '..', 'native', dev, 'bin', name);
-  if (process.platform === 'darwin') return { path: bin('momotombo-audio', 'audio-macos'), out: 'sound.m4a', mime: 'audio/mp4' };
-  if (process.platform === 'win32') return { path: bin('momotombo-win.exe', 'helper-windows'), out: 'sound.wav', mime: 'audio/wav' };
+  if (process.platform === 'darwin') return { path: helperPath('momotombo-audio'), out: 'sound.m4a', mime: 'audio/mp4' };
+  if (process.platform === 'win32') return { path: helperPath('momotombo-win.exe'), out: 'sound.wav', mime: 'audio/wav' };
   return null;
 }
 
